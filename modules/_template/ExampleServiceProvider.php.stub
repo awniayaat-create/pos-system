@@ -1,0 +1,23 @@
+<?php
+
+namespace Modules\Example;
+
+use App\Core\Modules\ModuleServiceProvider;
+
+class ExampleServiceProvider extends ModuleServiceProvider
+{
+    protected function moduleName(): string
+    {
+        return 'Example';
+    }
+
+    public function register(): void
+    {
+        // Bind this module's contracts: $this->app->bind(Contracts\Thing::class, Services\Thing::class);
+    }
+
+    protected function bootModule(): void
+    {
+        // Listen to other modules' events, add hooks, register settings.
+    }
+}

@@ -1,0 +1,1 @@
+{ "name": "Alpha", "title": { "en": "Alpha", "ar": "ألفا" }, "version": "1.0.0", "core": true, "requires": [], "permissions": ["alpha.view"] }

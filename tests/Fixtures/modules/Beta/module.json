@@ -1,0 +1,1 @@
+{ "name": "Beta", "title": { "en": "Beta" }, "version": "1.0.0", "core": false, "requires": ["Alpha"] }

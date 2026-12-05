@@ -1,0 +1,20 @@
+@import '../js/ui/tokens/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { @apply bg-bg text-ink; }
+    /* Arabic text first in Arabic, so Latin digits still come from Inter. */
+    html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; }
+    .num { font-variant-numeric: tabular-nums; font-family: 'Inter', system-ui, sans-serif; }
+}
+
+@layer components {
+    .ui-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+    .ui-field {
+        @apply block w-full rounded-control border-line bg-surface text-ink shadow-sm placeholder:text-muted/70
+               focus:border-primary focus:ring-primary disabled:opacity-60;
+    }
+}

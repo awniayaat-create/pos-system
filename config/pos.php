@@ -1,0 +1,35 @@
+<?php
+
+// Point-of-sale settings. Amounts are stored as integers in the currency's
+// smallest unit (see docs/adr/0001-money-as-integers.md).
+return [
+    'currency' => env('POS_CURRENCY', 'IQD'),
+    'currency_decimals' => (int) env('POS_CURRENCY_DECIMALS', 0),
+
+    // Round cash totals to this step in minor units (e.g. 250 IQD). 0 = none.
+    'cash_rounding' => (int) env('POS_CASH_ROUNDING', 0),
+
+    // Allow selling below zero stock. Offline sales are always accepted.
+    'allow_negative_stock' => (bool) env('POS_ALLOW_NEGATIVE_STOCK', true),
+
+    // Folders that hold modules (each module is a folder with a module.json).
+    'module_paths' => [base_path('modules')],
+
+    'sync' => [
+        'batch_size' => 50,
+        'changes_poll_seconds' => 60,
+    ],
+
+    // Local hardware bridge (hardware-bridge/, Rust).
+    'bridge_url' => env('POS_BRIDGE_URL', 'http://127.0.0.1:9100'),
+
+    'pin' => [
+        'max_attempts' => 5,
+        'lock_minutes' => 5,
+    ],
+
+    'locales' => [
+        'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
+        'en' => ['name' => 'English', 'dir' => 'ltr'],
+    ],
+];

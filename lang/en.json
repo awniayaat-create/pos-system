@@ -1,0 +1,14 @@
+{
+    "IQD": "IQD",
+    "role.owner": "Owner",
+    "role.manager": "Manager",
+    "role.cashier": "Cashier",
+    "role.waiter": "Waiter",
+    "role.stock_keeper": "Stock keeper",
+    "role.accountant": "Accountant",
+    "users.manage": "Manage users",
+    "roles.manage": "Manage roles & permissions",
+    "settings.manage": "Manage settings & modules",
+    "activity.view": "View the activity log",
+    "admin.access": "Open the back office"
+}

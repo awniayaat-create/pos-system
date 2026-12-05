@@ -1,0 +1,38 @@
+/*
+ * Design tokens: the only place colours, radii and sizes are defined.
+ * Components use them through Tailwind (bg-primary, text-muted, rounded-card ...),
+ * never raw hex values. See docs/adr/0005-design-system.md.
+ * Colours are "R G B" triples so Tailwind can add opacity (bg-primary/10).
+ */
+:root {
+    --color-primary: 79 70 229;        /* replaced at runtime by the shop's brand colour */
+    --color-primary-fg: 255 255 255;
+    --color-success: 5 150 105;
+    --color-warning: 217 119 6;
+    --color-danger: 220 38 38;
+    --color-info: 2 132 199;
+
+    --color-bg: 244 245 247;
+    --color-surface: 255 255 255;
+    --color-surface-2: 248 249 251;
+    --color-border: 226 229 234;
+    --color-text: 17 24 39;
+    --color-muted: 107 114 128;
+
+    --radius-control: 0.625rem;
+    --radius-card: 0.875rem;
+    --touch-target: 3rem;               /* smallest button on the cashier screen */
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+    --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.16);
+}
+
+.dark {
+    --color-bg: 11 15 25;
+    --color-surface: 20 26 38;
+    --color-surface-2: 27 34 48;
+    --color-border: 42 51 68;
+    --color-text: 236 239 244;
+    --color-muted: 148 157 172;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+}
