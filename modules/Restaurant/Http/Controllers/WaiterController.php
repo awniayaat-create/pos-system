@@ -16,7 +16,8 @@ class WaiterController extends Controller
     public function index(Request $request, PosSessions $sessions, ProductCatalog $catalog, RestaurantCatalog $restaurant): Response
     {
         $registers = collect($sessions->registers())->map(fn ($r) => ['id' => $r['config']->id, 'name' => $r['config']->name])->values();
-        $configId = (int) ($request->query('config') ?: ($registers->first()['id'] ?? 0));
+        // By default the first register that has a floor plan.
+        $configId = (int) ($request->query('config') ?: ($registers->first(fn ($r) => $restaurant->floors($r['id']))['id'] ?? $registers->first()['id'] ?? 0));
 
         return Inertia::render('Restaurant::Waiter', [
             'registers' => $registers,

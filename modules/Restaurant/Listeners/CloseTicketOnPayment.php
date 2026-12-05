@@ -2,8 +2,8 @@
 
 namespace Modules\Restaurant\Listeners;
 
-use Modules\Orders\Events\OrderPaid;
 use Illuminate\Support\Facades\DB;
+use Modules\Orders\Events\OrderPaid;
 use Modules\Restaurant\Models\Ticket;
 
 /** A table's bill was paid (the order carries the ticket's uuid): the table is free again. */

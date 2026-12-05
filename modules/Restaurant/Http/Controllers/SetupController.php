@@ -119,6 +119,7 @@ class SetupController extends Controller
                 'options' => $g->options->map->only(['id', 'name', 'price'])->all(),
                 'products' => collect($g->productIds())->map(fn ($id) => ['id' => $id, 'name' => $names[$id] ?? '#'.$id])->all(),
             ]),
+            'products' => array_map(fn ($p) => ['id' => $p['id'], 'name' => $p['name']], $catalog->posCatalog()['products']),
         ]);
     }
 
