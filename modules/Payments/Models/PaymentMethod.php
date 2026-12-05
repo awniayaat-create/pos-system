@@ -8,7 +8,7 @@ use Modules\Payments\Enums\PaymentType;
 
 class PaymentMethod extends Model
 {
-    protected $fillable = ['name', 'type', 'is_active', 'sort', 'journal_code'];
+    protected $fillable = ['name', 'type', 'is_active', 'sort', 'journal_code', 'currency'];
 
     protected function casts(): array
     {
@@ -17,6 +17,6 @@ class PaymentMethod extends Model
 
     public function toData(): PaymentMethodData
     {
-        return new PaymentMethodData($this->id, $this->name, $this->type, $this->is_active);
+        return new PaymentMethodData($this->id, $this->name, $this->type, $this->is_active, $this->currency);
     }
 }

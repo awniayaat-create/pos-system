@@ -7,10 +7,12 @@ use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Money\Money;
 use Illuminate\Support\Facades\Event;
 use Modules\Customers\Contracts\CustomerDirectory;
+use Modules\Customers\Contracts\CustomerStatements;
 use Modules\Customers\Listeners\PostCreditSales;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Services\EloquentCustomerAccounts;
 use Modules\Customers\Services\EloquentCustomerDirectory;
+use Modules\Customers\Services\LedgerStatements;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Events\OrderPaid;
 
@@ -25,6 +27,7 @@ class CustomersServiceProvider extends ModuleServiceProvider
     {
         $this->app->singleton(CustomerAccounts::class, EloquentCustomerAccounts::class);
         $this->app->singleton(CustomerDirectory::class, EloquentCustomerDirectory::class);
+        $this->app->singleton(CustomerStatements::class, LedgerStatements::class);
     }
 
     protected function bootModule(): void

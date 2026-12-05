@@ -141,6 +141,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 <span class="text-lg font-semibold">{{ t('Total') }}</span>
                 <span class="num text-3xl font-bold" :class="isRefund ? 'text-danger' : 'text-ink'">{{ money(priced?.total ?? 0) }}</span>
             </div>
+            <template v-for="ext in extensions" :key="ext.key"><component :is="ext.TotalInfo" v-if="ext.TotalInfo" :total="priced?.total ?? 0" /></template>
         </div>
 
         <!-- numpad -->

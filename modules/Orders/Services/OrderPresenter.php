@@ -67,6 +67,8 @@ class OrderPresenter
                 'name' => $methods[$p->payment_method_id]?->name ?? '',
                 'amount' => $p->amount,
                 'tendered' => $p->tendered,
+                'currency' => $p->currency,
+                'foreign_amount' => $p->foreign_amount !== null ? (int) $p->foreign_amount : null,
             ])->all(),
         ];
     }

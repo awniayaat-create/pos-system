@@ -34,3 +34,16 @@ describe('money', () => {
         }
     });
 });
+
+describe('convert (foreign banknotes)', () => {
+    it('turns dollars into dinars at the day rate and back', async () => {
+        const { convert, convertBack } = await import('../../resources/js/pos-app/engine/money');
+        expect(convert(2000, 2, '1310', 0)).toBe(26200); // $20 at 1,310
+        expect(convert(1, 2, '1310.5', 0)).toBe(13); // one cent rounds half up
+        expect(convert(-500, 2, '1310', 0)).toBe(-6550);
+        expect(convert(100000000, 2, '1310', 0)).toBe(1310000000); // $1M stays exact
+        const cents = convertBack(22000, 0, '1310', 2);
+        expect(convert(cents, 2, '1310', 0)).toBeGreaterThanOrEqual(22000);
+        expect(convert(cents - 1, 2, '1310', 0)).toBeLessThan(22000);
+    });
+});

@@ -6,6 +6,7 @@ use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Contracts\OrderHistory;
+use Modules\Orders\Contracts\OrderReceipts;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Contracts\StoredValue;
@@ -16,6 +17,7 @@ use Modules\Orders\Services\NoProductOptions;
 use Modules\Orders\Services\NoPromotions;
 use Modules\Orders\Services\NoStoredValue;
 use Modules\Orders\Services\OrderSessionSales;
+use Modules\Orders\Services\PresentedOrderReceipts;
 use Modules\Sessions\Contracts\SessionSalesProvider;
 
 class OrdersServiceProvider extends ModuleServiceProvider
@@ -29,6 +31,7 @@ class OrdersServiceProvider extends ModuleServiceProvider
     {
         $this->app->singleton(SessionSalesProvider::class, OrderSessionSales::class);
         $this->app->singleton(OrderHistory::class, EloquentOrderHistory::class);
+        $this->app->singleton(OrderReceipts::class, PresentedOrderReceipts::class);
         // The Customers module replaces this with real accounts.
         $this->app->singletonIf(CustomerAccounts::class, NoCustomerAccounts::class);
         $this->app->singletonIf(PromotionPolicy::class, NoPromotions::class);

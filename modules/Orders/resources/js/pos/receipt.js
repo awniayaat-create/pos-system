@@ -25,6 +25,8 @@ export function buildReceipt(order, ctx) {
         company: settings.company,
         header: ctx.config.receipt_header,
         footer: ctx.config.receipt_footer,
+        uid: order.uid ?? order.client_uuid ?? null,
+        customer_phone: order.customer_phone ?? null,
         number: order.number,
         date: new Date(order.ordered_at ?? Date.now()).toLocaleString('en-GB'),
         cashier: order.cashier,

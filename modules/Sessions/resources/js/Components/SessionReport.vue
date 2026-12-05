@@ -6,7 +6,8 @@ import { useMoney } from '@/Composables/useMoney';
 
 defineProps({ report: { type: Object, required: true } });
 const { t } = useTrans();
-const { money } = useMoney();
+const { money, foreignMoney } = useMoney();
+const foreign = (p) => foreignMoney(p.foreign_amount, p.currency);
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 </script>
 
@@ -30,7 +31,8 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
         <div>
             <p class="mb-2 font-semibold">{{ t('Payments') }}</p>
             <div v-for="p in report.payments" :key="p.method_id" class="flex justify-between border-b border-line/60 py-1.5 last:border-0">
-                <span>{{ p.name }}</span><span class="num">{{ money(p.amount) }}</span>
+                <span>{{ p.name }}</span>
+                <span class="num"><span v-if="p.foreign_amount != null" class="me-2 font-semibold" dir="ltr">{{ foreign(p) }}</span>{{ money(p.amount) }}</span>
             </div>
             <p v-if="!report.payments.length" class="text-muted">—</p>
         </div>

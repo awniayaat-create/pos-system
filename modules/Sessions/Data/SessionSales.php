@@ -22,6 +22,7 @@ final class SessionSales
         public readonly array $payments = [],
         public readonly array $taxes = [],
         public readonly int $pendingOrders = 0,
+        public readonly array $foreign = [], // payment method id => banknotes received in its currency (minor units)
     ) {}
 
     public function total(): int

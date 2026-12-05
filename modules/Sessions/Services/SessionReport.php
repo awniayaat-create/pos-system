@@ -29,7 +29,8 @@ class SessionReport
             if ($method?->type->countsInDrawer()) {
                 $cashPayments += $amount;
             }
-            $payments[] = ['method_id' => $methodId, 'name' => $method?->name ?? '#'.$methodId, 'type' => $method?->type->value, 'amount' => $amount];
+            $payments[] = ['method_id' => $methodId, 'name' => $method?->name ?? '#'.$methodId, 'type' => $method?->type->value, 'amount' => $amount]
+                + (isset($sales->foreign[$methodId]) ? ['currency' => $method?->currency, 'foreign_amount' => $sales->foreign[$methodId]] : []);
         }
 
         return [
