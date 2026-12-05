@@ -23,7 +23,7 @@ abstract class ModuleServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadMigrationsFrom($this->modulePath('database/migrations'));
+        $this->loadMigrationsFrom($this->modulePath('Database/migrations'));
         $this->loadJsonTranslationsFrom($this->modulePath('lang'));
 
         if (! $this->app->routesAreCached()) {

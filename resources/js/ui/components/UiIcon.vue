@@ -1,12 +1,12 @@
 <script setup>
 import { computed } from 'vue';
-import * as icons from 'lucide-vue-next';
+import { icons } from '../icons';
 
-// <UiIcon name="shopping-cart" /> — any Lucide icon by its kebab-case name.
+// <UiIcon name="shopping-cart" /> — a Lucide icon from resources/js/ui/icons.js.
 const props = defineProps({ name: { type: String, required: true }, size: { type: [Number, String], default: 18 } });
 const component = computed(() => {
-    const pascal = props.name.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase());
-    return icons[pascal] ?? icons[`${pascal}Icon`] ?? icons.Circle;
+    if (!icons[props.name] && import.meta.env.DEV) console.warn(`Icon "${props.name}" is not registered in resources/js/ui/icons.js`);
+    return icons[props.name] ?? icons.circle;
 });
 </script>
 

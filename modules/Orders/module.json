@@ -1,0 +1,15 @@
+{
+    "name": "Orders",
+    "title": { "ar": "الطلبات والكاشير", "en": "Orders & cashier" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": ["Catalog", "Pricing", "Payments", "Sessions", "Receipts"],
+    "provider": "Modules\\Orders\\OrdersServiceProvider",
+    "permissions": [
+        { "key": "pos.refund", "defaults": ["manager"] },
+        { "key": "orders.view", "defaults": ["manager", "accountant"] }
+    ],
+    "menu": [
+        { "key": "orders", "route": "admin.orders.index", "label": "Orders", "icon": "receipt", "group": "sales", "permission": "orders.view", "order": 10 }
+    ]
+}

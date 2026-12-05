@@ -1,0 +1,15 @@
+{
+    "Payment methods": "طرق الدفع",
+    "payments.configure": "إدارة طرق الدفع",
+    "How customers can pay at the cashier.": "طرق الدفع المتاحة عند الكاشير.",
+    "New method": "طريقة جديدة",
+    "Edit method": "تعديل الطريقة",
+    "Cash": "نقد",
+    "Card": "بطاقة",
+    "Transfer / wallet": "تحويل / محفظة",
+    "Customer account (debt)": "حساب الزبون (آجل)",
+    "Voucher": "قسيمة",
+    "Accounting code": "رمز المحاسبة",
+    "Optional, for the accounting export.": "اختياري، لتصدير القيود المحاسبية.",
+    "Payment method saved.": "تم حفظ طريقة الدفع."
+}

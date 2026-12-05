@@ -1,0 +1,71 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { UiIcon } from '@/ui/components';
+import { useTrans } from '@/Composables/useTrans';
+import { useMoney } from '@/Composables/useMoney';
+
+const props = defineProps({ products: Array, categories: Array });
+const emit = defineEmits(['add']);
+const search = defineModel('search', { type: String, default: '' });
+const { t } = useTrans();
+const { money } = useMoney();
+const category = ref(null);
+
+const childrenOf = (id) => props.categories.filter((c) => c.parent_id === id).map((c) => c.id);
+const inCategory = (p) => {
+    if (!category.value) return true;
+    const ids = [category.value, ...childrenOf(category.value)];
+    return ids.includes(p.category_id);
+};
+const visible = computed(() => {
+    const q = search.value.trim().toLowerCase();
+    return props.products.filter((p) =>
+        q ? p.name.toLowerCase().includes(q) || p.name_alt?.toLowerCase().includes(q) || p.sku?.toLowerCase() === q || p.barcodes.some((b) => b.barcode === q) : inCategory(p),
+    );
+});
+const topCategories = computed(() => props.categories.filter((c) => !c.parent_id));
+const colorOf = (p) => p.color ?? props.categories.find((c) => c.id === p.category_id)?.color ?? null;
+</script>
+
+<template>
+    <div class="flex h-full min-h-0 flex-col">
+        <div class="flex gap-2 overflow-x-auto border-b border-line bg-surface px-3 py-2">
+            <button type="button" class="shrink-0 rounded-full px-4 py-2 text-sm font-medium" :class="!category ? 'bg-primary text-primary-fg' : 'bg-surface-2 hover:bg-ink/5'" @click="category = null">{{ t('All') }}</button>
+            <button
+                v-for="c in topCategories"
+                :key="c.id"
+                type="button"
+                class="flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
+                :class="category === c.id ? 'bg-primary text-primary-fg' : 'bg-surface-2 hover:bg-ink/5'"
+                @click="category = c.id; search = ''"
+            >
+                <span class="h-2.5 w-2.5 rounded-full" :style="{ background: c.color ?? '#94a3b8' }" />{{ c.name }}
+            </button>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto p-3">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+                <button
+                    v-for="p in visible"
+                    :key="p.id"
+                    type="button"
+                    class="group relative flex flex-col overflow-hidden rounded-card border border-line bg-surface text-start shadow-card transition hover:border-primary/60 active:scale-[0.97]"
+                    @click="emit('add', p)"
+                >
+                    <div class="flex aspect-[4/3] items-center justify-center bg-surface-2" :style="!p.image && colorOf(p) ? { background: `${colorOf(p)}22` } : null">
+                        <img v-if="p.image" :src="p.image" class="h-full w-full object-cover" alt="" loading="lazy" />
+                        <span v-else class="text-2xl font-semibold" :style="{ color: colorOf(p) ?? 'rgb(var(--color-muted))' }">{{ p.name.charAt(0) }}</span>
+                    </div>
+                    <div class="flex flex-1 flex-col justify-between gap-1 p-2.5">
+                        <p class="line-clamp-2 text-sm font-medium leading-snug">{{ p.name }}</p>
+                        <p class="num text-sm font-semibold text-primary">{{ money(p.price) }}<span v-if="p.uom !== 'unit'" class="text-xs font-normal text-muted"> / {{ t(p.uom) }}</span></p>
+                    </div>
+                    <UiIcon v-if="p.weighable" name="scale" :size="14" class="absolute end-2 top-2 text-muted" />
+                </button>
+            </div>
+            <div v-if="!visible.length" class="py-16 text-center text-muted">
+                <UiIcon name="search-x" :size="32" class="mx-auto mb-2" />
+                {{ t('No product matches') }}
+            </div>
+        </div>
+    </div>
+</template>

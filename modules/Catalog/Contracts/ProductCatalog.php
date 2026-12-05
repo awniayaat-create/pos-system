@@ -1,0 +1,31 @@
+<?php
+
+namespace Modules\Catalog\Contracts;
+
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Modules\Catalog\Data\ProductData;
+
+/** How other modules read products. */
+interface ProductCatalog
+{
+    public function find(int $id): ?ProductData;
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, ProductData> keyed by id (deleted products included, for history)
+     */
+    public function findMany(array $ids): array;
+
+    /** Everything the cashier screen needs: sellable products, categories, taxes. */
+    public function posCatalog(): array;
+
+    /**
+     * Active products matching a search (name, SKU or barcode), one page.
+     *
+     * @return LengthAwarePaginator<int, ProductData>
+     */
+    public function paginate(?string $search = null, ?int $categoryId = null, int $perPage = 30, bool $stockableOnly = false);
+
+    /** A product (and quantity) for a scanned barcode, including scale barcodes. */
+    public function lookupBarcode(string $barcode): ?array;
+}

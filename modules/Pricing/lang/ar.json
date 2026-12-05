@@ -1,0 +1,9 @@
+{
+    "Pricing": "التسعير",
+    "pos.discount": "إعطاء خصم",
+    "pos.discount_over_limit": "خصم أعلى من الحد المسموح",
+    "pos.price_override": "تغيير السعر يدوياً",
+    "Sales": "المبيعات",
+    "Highest discount without manager approval (%)": "أعلى خصم بدون موافقة المدير (%)",
+    "Round cash totals to (e.g. 250)": "تقريب المبلغ النقدي إلى (مثلاً 250)"
+}

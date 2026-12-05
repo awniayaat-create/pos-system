@@ -1,0 +1,84 @@
+<?php
+
+namespace Modules\Catalog\Services;
+
+use App\Models\Setting;
+use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Catalog\Data\ProductData;
+use Modules\Catalog\Models\Category;
+use Modules\Catalog\Models\Product;
+use Modules\Catalog\Models\ProductBarcode;
+use Modules\Catalog\Models\Tax;
+use Modules\Catalog\Support\ScaleBarcode;
+
+class EloquentProductCatalog implements ProductCatalog
+{
+    public function find(int $id): ?ProductData
+    {
+        return Product::withTrashed()->with(['taxes', 'barcodes'])->find($id)?->toData();
+    }
+
+    public function findMany(array $ids): array
+    {
+        return Product::withTrashed()->with(['taxes', 'barcodes'])->whereIn('id', array_unique($ids))->get()
+            ->mapWithKeys(fn (Product $p) => [$p->id => $p->toData()])
+            ->all();
+    }
+
+    public function posCatalog(): array
+    {
+        return [
+            'products' => Product::sellable()->with(['taxes', 'barcodes'])->orderBy('sort')->orderBy('name')->get()
+                ->map(fn (Product $p) => $p->toData()->toArray())->all(),
+            'categories' => Category::where('pos_visible', true)->orderBy('sort')->orderBy('name')
+                ->get(['id', 'parent_id', 'name', 'name_alt', 'color'])->toArray(),
+            'taxes' => Tax::where('is_active', true)->orderBy('sequence')->get()->map(fn (Tax $t) => $t->toData()->toArray())->all(),
+            'scale' => [
+                'prefixes' => $this->scalePrefixes(),
+                'mode' => Setting::get('catalog.scale_mode', 'weight'),
+            ],
+        ];
+    }
+
+    public function paginate(?string $search = null, ?int $categoryId = null, int $perPage = 30, bool $stockableOnly = false)
+    {
+        return Product::query()
+            ->with(['taxes', 'barcodes'])
+            ->where('is_active', true)
+            ->when($stockableOnly, fn ($q) => $q->where('type', 'stockable'))
+            ->when($search, fn ($q, $term) => $q->where(fn ($q) => $q
+                ->where('name', 'like', "%{$term}%")
+                ->orWhere('name_alt', 'like', "%{$term}%")
+                ->orWhere('sku', $term)
+                ->orWhereHas('barcodes', fn ($b) => $b->where('barcode', $term))))
+            ->when($categoryId, fn ($q, $c) => $q->where('category_id', $c))
+            ->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(fn (Product $p) => $p->toData());
+    }
+
+    public function lookupBarcode(string $barcode): ?array
+    {
+        $barcode = trim($barcode);
+        $row = ProductBarcode::with('product.taxes', 'product.barcodes')->where('barcode', $barcode)->first();
+        if ($row?->product?->is_active) {
+            return ['product' => $row->product->toData(), 'quantity' => (string) $row->quantity, 'price' => null];
+        }
+
+        $scale = ScaleBarcode::parse($barcode, $this->scalePrefixes());
+        if ($scale && ($row = ProductBarcode::with('product.taxes', 'product.barcodes')->where('barcode', $scale['code'])->first())?->product?->is_active) {
+            return Setting::get('catalog.scale_mode', 'weight') === 'price'
+                ? ['product' => $row->product->toData(), 'quantity' => '1', 'price' => $scale['value']]
+                : ['product' => $row->product->toData(), 'quantity' => number_format($scale['value'] / 1000, 3, '.', ''), 'price' => null];
+        }
+
+        return null;
+    }
+
+    /** @return list<string> */
+    private function scalePrefixes(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) Setting::get('catalog.scale_prefixes', '')))));
+    }
+}

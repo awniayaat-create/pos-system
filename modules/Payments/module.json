@@ -1,0 +1,14 @@
+{
+    "name": "Payments",
+    "title": { "ar": "طرق الدفع", "en": "Payment methods" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": [],
+    "provider": "Modules\\Payments\\PaymentsServiceProvider",
+    "permissions": [
+        { "key": "payments.configure", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "payment-methods", "route": "admin.payment-methods.index", "label": "Payment methods", "icon": "wallet", "group": "sales", "permission": "payments.configure", "order": 40 }
+    ]
+}

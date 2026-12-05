@@ -1,0 +1,13 @@
+{
+    "name": "Pricing",
+    "title": { "ar": "التسعير", "en": "Pricing" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": ["Catalog"],
+    "provider": "Modules\\Pricing\\PricingServiceProvider",
+    "permissions": [
+        { "key": "pos.discount", "defaults": ["manager", "cashier"] },
+        { "key": "pos.discount_over_limit", "defaults": ["manager"] },
+        { "key": "pos.price_override", "defaults": ["manager"] }
+    ]
+}

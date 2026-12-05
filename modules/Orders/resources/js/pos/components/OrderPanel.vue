@@ -1,0 +1,151 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import { UiIcon } from '@/ui/components';
+import { useTrans } from '@/Composables/useTrans';
+import { useMoney } from '@/Composables/useMoney';
+import { useCan } from '@/Composables/useCan';
+import { usePos } from '../store';
+
+const emit = defineEmits(['pay', 'need-approval']);
+const pos = usePos();
+const { current, priced, selectedKey } = storeToRefs(pos);
+const { t } = useTrans();
+const { money, major } = useMoney();
+const { can } = useCan();
+
+const mode = ref('qty'); // qty | discount | price
+const buffer = ref(null); // null = the next key replaces the value
+watch(selectedKey, () => (buffer.value = null));
+watch(mode, () => (buffer.value = null));
+
+const lineTotal = (i) => priced.value?.lines[i]?.total ?? 0;
+const isRefund = computed(() => !!current.value?.refund_of);
+
+function apply(value) {
+    const line = pos.selectedLine;
+    if (!line) return;
+    if (mode.value === 'qty') pos.setQuantity(line, value);
+    else if (mode.value === 'discount') pos.setDiscount(line, value);
+    else pos.setPrice(line, value);
+}
+
+/** Before a discount or price change: does it need a manager? */
+function guard(next) {
+    if (mode.value === 'discount' && !isRefund.value) {
+        const pct = parseFloat(next) || 0;
+        const permission = pct > pos.settings.max_discount_percent ? 'pos.discount_over_limit' : 'pos.discount';
+        if (pct > 0 && !can(permission) && !current.value.approvals.discount) {
+            emit('need-approval', { permission, kind: 'discount' });
+            return false;
+        }
+    }
+    if (mode.value === 'price' && !can('pos.price_override') && !current.value.approvals.price) {
+        emit('need-approval', { permission: 'pos.price_override', kind: 'price' });
+        return false;
+    }
+    return true;
+}
+
+function key(k) {
+    const line = pos.selectedLine;
+    if (!line) return;
+    if (k === 'back') {
+        if (buffer.value === null || buffer.value === '') {
+            if (mode.value === 'qty') return pos.removeLine(line);
+            buffer.value = '';
+        } else buffer.value = buffer.value.slice(0, -1);
+        return apply(buffer.value || '0');
+    }
+    const next = (buffer.value ?? '') + k;
+    if (k === '.' && (buffer.value ?? '').includes('.')) return;
+    if (!guard(next)) return;
+    buffer.value = next;
+    apply(next === '.' ? '0' : next);
+}
+
+// Keyboard digits go to the numpad when nothing else has focus.
+function onKeydown(e) {
+    if (e.target.closest('input, textarea, select, [role=dialog]')) return;
+    if (/^[0-9.]$/.test(e.key)) key(e.key);
+    else if (e.key === 'Backspace') key('back');
+}
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+
+const modeLabel = { qty: 'Qty', discount: 'Disc. %', price: 'Price' };
+const modes = computed(() => (isRefund.value ? ['qty'] : ['qty', 'discount', 'price']));
+const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
+</script>
+
+<template>
+    <div class="flex h-full min-h-0 flex-col bg-surface">
+        <!-- lines -->
+        <div class="min-h-0 flex-1 overflow-y-auto">
+            <div v-if="isRefund" class="flex items-center gap-2 bg-warning/10 px-4 py-2 text-sm font-medium text-warning">
+                <UiIcon name="undo-2" /> {{ t('Refund of') }} {{ current.refund_of.number }}
+            </div>
+            <button
+                v-for="(line, i) in current?.lines ?? []"
+                :key="line.key"
+                type="button"
+                class="block w-full border-b border-line/70 px-4 py-2.5 text-start transition"
+                :class="line.key === selectedKey ? 'bg-primary/10' : 'hover:bg-surface-2'"
+                @click="pos.selectedKey = line.key"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <p class="font-medium leading-snug">{{ line.name }}</p>
+                    <p class="num font-semibold">{{ money(lineTotal(i)) }}</p>
+                </div>
+                <p class="num mt-0.5 text-sm text-muted">
+                    <span :class="{ 'font-semibold text-ink': line.key === selectedKey && mode === 'qty' }">{{ parseFloat(line.quantity) }} {{ line.uom !== 'unit' ? t(line.uom) : '' }}</span>
+                    × <span :class="{ 'text-warning': line.price_overridden, 'font-semibold text-ink': line.key === selectedKey && mode === 'price' }">{{ money(line.unit_price) }}</span>
+                    <span v-if="parseFloat(line.discount_percent)" class="ms-2 text-success" :class="{ 'font-semibold': line.key === selectedKey && mode === 'discount' }">−{{ parseFloat(line.discount_percent) }}%</span>
+                </p>
+            </button>
+            <div v-if="!current?.lines.length" class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-muted">
+                <UiIcon name="scan-barcode" :size="40" />
+                <p>{{ t('Scan a barcode or tap a product') }}</p>
+            </div>
+        </div>
+
+        <!-- totals -->
+        <div class="border-t border-line px-4 py-3">
+            <div v-if="priced?.tax" class="flex justify-between text-sm text-muted"><span>{{ t('Taxes') }}</span><span class="num">{{ money(priced.tax) }}</span></div>
+            <div v-if="priced?.discount" class="flex justify-between text-sm text-success"><span>{{ t('Discounts') }}</span><span class="num">−{{ money(priced.discount) }}</span></div>
+            <div class="flex items-baseline justify-between">
+                <span class="text-lg font-semibold">{{ t('Total') }}</span>
+                <span class="num text-3xl font-bold" :class="isRefund ? 'text-danger' : 'text-ink'">{{ money(priced?.total ?? 0) }}</span>
+            </div>
+        </div>
+
+        <!-- numpad -->
+        <div class="grid grid-cols-4 gap-2 border-t border-line bg-surface-2 p-3" dir="ltr">
+            <div class="col-span-3 grid grid-cols-3 gap-2">
+                <button v-for="k in keys" :key="k" type="button" class="num min-h-touch rounded-control border border-line bg-surface text-xl font-medium hover:bg-bg active:scale-95 disabled:opacity-40" :disabled="!pos.selectedLine" @click="key(k)">
+                    <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
+                </button>
+            </div>
+            <div class="grid grid-rows-3 gap-2">
+                <button
+                    v-for="m in modes"
+                    :key="m"
+                    type="button"
+                    class="rounded-control border text-sm font-semibold"
+                    :class="mode === m ? 'border-primary bg-primary text-primary-fg' : 'border-line bg-surface hover:bg-bg'"
+                    @click="mode = m"
+                >{{ t(modeLabel[m]) }}</button>
+            </div>
+            <button
+                type="button"
+                class="col-span-4 flex min-h-[3.75rem] items-center justify-between rounded-control px-5 text-lg font-bold shadow-sm transition active:scale-[0.99] disabled:opacity-50"
+                :class="isRefund ? 'bg-danger text-white' : 'bg-success text-white'"
+                :disabled="!current?.lines.length"
+                @click="emit('pay')"
+            >
+                <span class="flex items-center gap-2"><UiIcon name="banknote" :size="22" /> {{ isRefund ? t('Refund') : t('Payment') }}</span>
+                <span class="num" dir="auto">{{ money(priced?.total ?? 0) }}</span>
+            </button>
+        </div>
+    </div>
+</template>

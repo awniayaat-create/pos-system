@@ -82,5 +82,7 @@
     "Log in": "تسجيل الدخول",
     "Remember me": "تذكرني",
     "Forgot your password?": "نسيت كلمة المرور؟",
-    "These credentials do not match our records.": "بيانات الدخول غير صحيحة."
+    "These credentials do not match our records.": "بيانات الدخول غير صحيحة.",
+    "Wrong PIN or not allowed to approve this.": "رمز PIN خاطئ أو غير مسموح له بالموافقة.",
+    "Too many wrong PINs. Try again in a few minutes.": "محاولات خاطئة كثيرة. حاول بعد دقائق."
 }
