@@ -1,0 +1,11 @@
+{
+    "name": "Nuqta Manager",
+    "short_name": "Manager",
+    "start_url": "/manager",
+    "scope": "/manager",
+    "display": "standalone",
+    "background_color": "#f8fafc",
+    "theme_color": "#4f46e5",
+    "dir": "rtl",
+    "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

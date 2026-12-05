@@ -1,0 +1,10 @@
+{
+    "name": "Wallets",
+    "title": { "ar": "المحافظ الإلكترونية", "en": "Wallets" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Payments", "Orders"],
+    "provider": "Modules\\Wallets\\WalletsServiceProvider",
+    "permissions": [],
+    "menu": []
+}

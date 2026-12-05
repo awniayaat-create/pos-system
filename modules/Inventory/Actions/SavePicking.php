@@ -12,7 +12,7 @@ use Modules\Inventory\Models\StockLocation;
 class SavePicking
 {
     /**
-     * @param  array{type: string, supplier_id?: ?int, from_location_id?: ?int, to_location_id: int, reference?: ?string, note?: ?string, lines: list<array{product_id: int, quantity: string, unit_cost?: ?int}>}  $data
+     * @param  array{type: string, supplier_id?: ?int, from_location_id?: ?int, to_location_id: int, reference?: ?string, note?: ?string, lines: list<array{product_id: int, quantity: string, unit_cost?: ?int, lot_code?: ?string, expires_on?: ?string}>}  $data
      */
     public function __invoke(?Picking $picking, array $data, User $user): Picking
     {
@@ -41,6 +41,8 @@ class SavePicking
                     'product_id' => $line['product_id'],
                     'quantity' => $line['quantity'],
                     'unit_cost' => (int) ($line['unit_cost'] ?? 0),
+                    'lot_code' => $type === Picking::RECEIPT ? ($line['lot_code'] ?? null) : null,
+                    'expires_on' => $type === Picking::RECEIPT ? ($line['expires_on'] ?? null) : null,
                 ]);
             }
 

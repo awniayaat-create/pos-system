@@ -10,7 +10,7 @@ class PickingLine extends Model
 
     protected $table = 'stock_picking_lines';
 
-    protected $fillable = ['stock_picking_id', 'product_id', 'quantity', 'unit_cost'];
+    protected $fillable = ['stock_picking_id', 'product_id', 'quantity', 'unit_cost', 'lot_code', 'expires_on'];
 
     protected function casts(): array
     {

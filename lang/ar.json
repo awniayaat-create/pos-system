@@ -109,5 +109,22 @@
     "Activation failed, please try again.": "فشل التفعيل، حاول مرة ثانية.",
     "The server reply was not valid, please try again.": "رد السيرفر غير صالح، حاول مرة ثانية.",
     "The system is activated for :name.": "تم تفعيل النظام لـ :name.",
-    "The system is not activated on this computer.": "النظام غير مفعّل على هذا الحاسوب."
+    "The system is not activated on this computer.": "النظام غير مفعّل على هذا الحاسوب.",
+    "Against yesterday at the same hour": "مقارنة بالأمس في نفس الساعة",
+    "Best sellers today": "الأكثر مبيعًا اليوم",
+    "Cash counted": "النقد المعدود",
+    "Cash that should be in the drawer": "النقد المفروض في الدرج",
+    "Close :name": "إغلاق :name",
+    "Close register": "إغلاق الكاشير",
+    "Closed from the manager app": "أُغلق من تطبيق المدير",
+    "Expected in the drawer": "المتوقع في الدرج",
+    "Manager app": "تطبيق المدير",
+    "No open delivery orders.": "لا طلبات توصيل مفتوحة.",
+    "No register is open.": "لا يوجد كاشير مفتوح.",
+    "No sales yet today.": "لا مبيعات اليوم بعد.",
+    "Open registers": "الكاشيرات المفتوحة",
+    "Received": "استُلم",
+    "Register closed.": "أُغلق الكاشير.",
+    "Today so far": "اليوم حتى الآن",
+    "Updated :time": "آخر تحديث :time"
 }

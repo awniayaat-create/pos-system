@@ -106,5 +106,22 @@
     "Stock movements": "حركات المخزون",
     "Validate": "تأكيد",
     "Validated": "منجز",
-    "Goods receipts": "الاستلامات"
+    "Goods receipts": "الاستلامات",
+    ":count days": ":count يوم",
+    ":count days left": "باقي :count يوم",
+    ":count lots already expired": ":count دفعات منتهية",
+    "Already expired": "منتهية الصلاحية",
+    "Cancelled.": "أُلغي.",
+    "Expiring soon": "قريبة الانتهاء",
+    "Give receipts an expiry date to follow lots here.": "أضف تاريخ الانتهاء في إيصالات الاستلام لتتابع الدفعات هنا.",
+    "Lot": "الدفعة",
+    "Lots on the shelves that expire within :days days. Sales take the lot that expires first.": "دفعات على الرفوف تنتهي خلال :days يوم. البيع يأخذ من الدفعة الأقرب انتهاءً أولًا.",
+    "Lots to sell first": "دفعات تُباع أولًا",
+    "Nothing expiring": "لا شيء قريب الانتهاء",
+    "Only drafts can be cancelled.": "تُلغى المسودات فقط.",
+    "Throw away :quantity of :product?": "إتلاف :quantity من :product؟",
+    "Value at risk": "قيمة معرضة للتلف",
+    "Warn about lots expiring within (days)": "نبّه عن الدفعات المنتهية خلال (أيام)",
+    "Write off": "إتلاف",
+    "Written off.": "أُتلفت."
 }

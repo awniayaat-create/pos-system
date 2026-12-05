@@ -54,6 +54,7 @@ class ValidatePicking
                 $this->ledger->move($product->id, $picking->from, $picking->to, $qty, [
                     'type' => $picking->type, 'id' => $picking->id, 'reference' => $picking->number,
                     'unit_cost' => $unitCost, 'user_id' => $user->id,
+                    'lot' => $picking->type === Picking::RECEIPT ? ['code' => $line->lot_code, 'expires_on' => $line->expires_on ? substr((string) $line->expires_on, 0, 10) : null] : null,
                 ]);
             }
 

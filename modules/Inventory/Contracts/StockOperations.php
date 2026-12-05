@@ -2,7 +2,7 @@
 
 namespace Modules\Inventory\Contracts;
 
-/** Stock changes other modules make: producing in a kitchen and throwing away (waste). */
+/** Stock changes other modules make: producing in a kitchen, throwing away (waste), receiving bought goods. */
 interface StockOperations
 {
     /** @return list<array{id: int, name: string}> shelves (internal locations) */
@@ -19,4 +19,18 @@ interface StockOperations
 
     /** Throws stock away (spoiled, burnt, dropped). @return int the value lost */
     public function scrap(int $productId, string $quantity, ?int $shelfId, string $reason, array $reference = []): int;
+
+    /** @return list<array{id: int, name: string, phone: ?string}> active suppliers */
+    public function suppliers(): array;
+
+    /** @return list<array{product_id: int, on_hand: string, to_order: string}> products at or below their reorder level, all shelves together */
+    public function reorderNeeds(): array;
+
+    /**
+     * Receives bought goods onto a shelf through a validated goods receipt (average cost follows).
+     *
+     * @param  list<array{product_id: int, quantity: string, unit_cost: int, lot_code?: ?string, expires_on?: ?string}>  $lines
+     * @return string the receipt's number
+     */
+    public function receive(array $lines, ?int $shelfId, ?int $supplierId, string $reference, int $userId): string;
 }

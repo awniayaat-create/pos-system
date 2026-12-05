@@ -42,7 +42,7 @@ watch(search, (q) => {
 function add(product) {
     const existing = form.lines.find((l) => l.product_id === product.id);
     if (existing) existing.quantity = String(parseFloat(existing.quantity || 0) + 1);
-    else form.lines.push({ product_id: product.id, name: product.name, uom: product.uom, quantity: '1', unit_cost: major(product.cost) });
+    else form.lines.push({ product_id: product.id, name: product.name, uom: product.uom, quantity: '1', unit_cost: major(product.cost), lot_code: '', expires_on: '' });
     search.value = '';
     results.value = [];
 }
@@ -78,8 +78,8 @@ const title = computed(() => props.picking.number ?? (isReceipt.value ? t('New r
             <UiBadge v-if="picking.id" :tone="states[picking.state][1]">{{ t(states[picking.state][0]) }}</UiBadge>
         </UiPageHeader>
 
-        <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
-            <UiCard :padded="false">
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <UiCard :padded="false" class="min-w-0">
                 <div v-if="editable" class="relative border-b border-line p-4">
                     <UiInput v-model="search" type="search" :placeholder="t('Add a product: name, SKU or barcode')" @keydown.enter.prevent="pickFirst" />
                     <ul v-if="results.length" class="absolute inset-x-4 top-full z-10 max-h-72 overflow-y-auto rounded-control border border-line bg-surface shadow-pop">
@@ -91,12 +91,14 @@ const title = computed(() => props.picking.number ?? (isReceipt.value ? t('New r
                         </li>
                     </ul>
                 </div>
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto"><table class="w-full text-sm">
                     <thead class="border-b border-line text-muted">
                         <tr>
                             <th class="px-4 py-2 text-start font-medium">{{ t('Product') }}</th>
                             <th class="w-32 px-2 py-2 text-end font-medium">{{ t('Quantity') }}</th>
                             <th v-if="isReceipt" class="w-36 px-2 py-2 text-end font-medium">{{ t('Unit cost') }}</th>
+                            <th v-if="isReceipt" class="w-28 px-2 py-2 text-start font-medium">{{ t('Lot') }}</th>
+                            <th v-if="isReceipt" class="w-40 px-2 py-2 text-start font-medium">{{ t('Expires') }}</th>
                             <th class="w-10" />
                         </tr>
                     </thead>
@@ -108,14 +110,16 @@ const title = computed(() => props.picking.number ?? (isReceipt.value ? t('New r
                             </td>
                             <td class="px-2 py-2"><input v-model="line.quantity" :disabled="!editable" inputmode="decimal" class="ui-field num h-9 text-end" /></td>
                             <td v-if="isReceipt" class="px-2 py-2"><input v-model="line.unit_cost" :disabled="!editable" inputmode="decimal" class="ui-field num h-9 text-end" /></td>
+                            <td v-if="isReceipt" class="px-2 py-2"><input v-model="line.lot_code" :disabled="!editable" dir="ltr" class="ui-field num h-9" /></td>
+                            <td v-if="isReceipt" class="px-2 py-2"><input v-model="line.expires_on" :disabled="!editable" type="date" dir="ltr" class="ui-field num h-9" /></td>
                             <td class="px-2"><button v-if="editable" type="button" class="text-muted hover:text-danger" @click="form.lines.splice(i, 1)"><UiIcon name="x" :size="16" /></button></td>
                         </tr>
-                        <tr v-if="!form.lines.length"><td colspan="4" class="px-4 py-10 text-center text-muted">{{ t('Search above to add products.') }}</td></tr>
+                        <tr v-if="!form.lines.length"><td colspan="6" class="px-4 py-10 text-center text-muted">{{ t('Search above to add products.') }}</td></tr>
                     </tbody>
                     <tfoot v-if="isReceipt && form.lines.length" class="border-t border-line">
-                        <tr><td class="px-4 py-3 font-semibold">{{ t('Total cost') }}</td><td /><td class="num px-2 py-3 text-end font-semibold">{{ money(total) }}</td><td /></tr>
+                        <tr><td class="px-4 py-3 font-semibold">{{ t('Total cost') }}</td><td /><td class="num px-2 py-3 text-end font-semibold">{{ money(total) }}</td><td colspan="3" /></tr>
                     </tfoot>
-                </table>
+                </table></div>
                 <p v-if="form.errors.lines" class="px-4 pb-4 text-sm text-danger">{{ form.errors.lines }}</p>
                 <p v-if="form.errors.state" class="px-4 pb-4 text-sm text-danger">{{ form.errors.state }}</p>
             </UiCard>

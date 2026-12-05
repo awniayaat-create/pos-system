@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/ui/layouts/AdminLayout.vue';
 import { UiButton, UiCard, UiIcon, UiInput, UiModal, UiPageHeader, UiSelect, UiToggle } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
@@ -8,8 +8,13 @@ import { useMoney } from '@/Composables/useMoney';
 
 const props = defineProps({ product: Object, categories: Array, taxes: Array, types: Array, uoms: Array });
 const { t } = useTrans();
-const { currency } = useMoney();
+const { currency, money } = useMoney();
 const p = props.product;
+
+const variant = useForm({ variant: '', sku: '', barcode: '', price: '' });
+function addVariant() {
+    variant.post(route('admin.products.variants.store', p.id), { preserveScroll: true, onSuccess: () => variant.reset() });
+}
 
 const form = useForm({
     name: p?.name ?? '',
@@ -108,6 +113,23 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
                         <UiButton variant="secondary" size="sm" icon="plus" @click="form.barcodes.push({ barcode: '', quantity: '1' })">{{ t('Add barcode') }}</UiButton>
                     </div>
                 </UiCard>
+                <UiCard v-if="p?.id && !p.parent" :title="t('Variants')" :description="t('Sizes or colours, each with its own SKU, barcode, price and stock. The cashier taps the product and picks one.')">
+                    <ul v-if="p.variants.length" class="mb-4 divide-y divide-line rounded-control border border-line">
+                        <li v-for="v in p.variants" :key="v.id" class="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                            <Link :href="route('admin.products.edit', v.id)" class="font-medium hover:text-primary">{{ v.variant }}</Link>
+                            <span class="num text-muted">{{ v.sku ?? '' }} {{ v.barcode ? '· ' + v.barcode : '' }}</span>
+                            <span class="num ms-auto">{{ money(v.price) }}</span>
+                        </li>
+                    </ul>
+                    <div class="grid gap-3 sm:grid-cols-4">
+                        <UiInput v-model="variant.variant" :placeholder="t('e.g. Large, Red / M')" :error="variant.errors.variant" class="sm:col-span-2" />
+                        <UiInput v-model="variant.sku" dir="ltr" :placeholder="t('SKU')" :error="variant.errors.sku" />
+                        <UiInput v-model="variant.price" inputmode="decimal" dir="ltr" :placeholder="t('Price')" :error="variant.errors.price" />
+                        <UiInput v-model="variant.barcode" dir="ltr" :placeholder="t('Scan or type a barcode')" :error="variant.errors.barcode" class="sm:col-span-3" />
+                        <UiButton variant="secondary" icon="plus" :loading="variant.processing" :disabled="!variant.variant" @click="addVariant">{{ t('Add variant') }}</UiButton>
+                    </div>
+                </UiCard>
+                <p v-if="p?.parent" class="text-sm text-muted">{{ t('A variant of') }} <Link :href="route('admin.products.edit', p.parent.id)" class="font-medium text-primary">{{ p.parent.name }}</Link></p>
             </div>
 
             <div class="space-y-6">
