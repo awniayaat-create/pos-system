@@ -40,6 +40,15 @@ interface ProductCatalog
     /** A new selling price set by another module (prices kept in dollars follow the day's rate). */
     public function setPrice(int $productId, int $price, string $reason): void;
 
+    /**
+     * @param  list<string>  $skus
+     * @return array<string, ProductData> active products keyed by SKU
+     */
+    public function findBySkus(array $skus): array;
+
+    /** Sold out ("86") or back in, everywhere the product is sold. */
+    public function setAvailable(int $productId, bool $available, ?int $userId = null): void;
+
     /** Inventory keeps the average cost up to date (AVCO). */
     public function setCost(int $productId, int $cost): void;
 

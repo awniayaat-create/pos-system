@@ -12,13 +12,15 @@ final class Roles
 
     public const WAITER = 'waiter';
 
+    public const DRIVER = 'driver';
+
     public const STOCK_KEEPER = 'stock_keeper';
 
     public const ACCOUNTANT = 'accountant';
 
     /** Every role. The owner is allowed everything and is not in the matrix. */
-    public const ALL = [self::OWNER, self::MANAGER, self::CASHIER, self::WAITER, self::STOCK_KEEPER, self::ACCOUNTANT];
+    public const ALL = [self::OWNER, self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT];
 
     /** Roles whose permissions are set in the matrix. */
-    public const CONFIGURABLE = [self::MANAGER, self::CASHIER, self::WAITER, self::STOCK_KEEPER, self::ACCOUNTANT];
+    public const CONFIGURABLE = [self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT];
 }

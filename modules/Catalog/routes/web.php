@@ -1,9 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Catalog\Http\Controllers\AvailabilityController;
 use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\ProductController;
 use Modules\Catalog\Http\Controllers\TaxController;
+
+Route::middleware(['auth', 'permission:products.availability'])
+    ->post('products/{product}/availability', AvailabilityController::class)->name('products.availability');
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('products', [ProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');

@@ -56,6 +56,7 @@ export const usePos = defineStore('pos', {
         customers: [],        // kept on the device for offline search (Customers module)
         customersEnabled: false,
         optionPicker: null,   // set by a module (Restaurant): product => Promise<options[] | null>
+        printKitchen: null,   // set by a module (Restaurant): kitchen tickets => prints them at the stations
         beforePay: [],        // modules' async (order) => void, run before an order is recorded (send to kitchen…)
         afterPay: [],         // modules' (order, payments, priced) => void, once it is saved on the device (points…)
     }),
@@ -291,7 +292,21 @@ export const usePos = defineStore('pos', {
         scan(code) {
             const hit = lookupBarcode(code.trim(), this.barcodeIndex, this.scale);
             if (!hit) return null;
+            if (hit.product.available === false) return 'sold_out';
             return this.addProduct(hit.product, hit.quantity);
+        },
+
+        /** Sold out ("86") or back in: needs the server, since every channel must hear of it. */
+        async setAvailability(product, available) {
+            try {
+                const { data } = await axios.post(route('products.availability', product.id), { available }, { headers: { Accept: 'application/json' } });
+                const local = this.products.find((p) => p.id === product.id);
+                if (local) local.available = data.product.available;
+                await this.saveSnapshot();
+                return true;
+            } catch {
+                return false;
+            }
         },
 
         setQuantity(line, qty) {
@@ -404,6 +419,7 @@ export const usePos = defineStore('pos', {
                 refunded_order_id: order.refund_of?.id ?? null,
                 order_discount_percent: order.discount_percent,
                 note: order.note || null,
+                channel: order.channel ?? null,
                 total: priced.total,
                 approvals: order.approvals,
                 lines: lines.map((l) => ({

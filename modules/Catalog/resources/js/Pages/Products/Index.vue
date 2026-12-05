@@ -33,7 +33,7 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
             <div class="grid gap-3 border-b border-line p-4 sm:grid-cols-3">
                 <UiInput v-model="filters.q" :placeholder="t('Search name, SKU or barcode')" />
                 <UiSelect v-model="filters.category" :options="categories.map((c) => ({ value: c.id, label: c.name }))" :placeholder="t('All categories')" />
-                <UiSelect v-model="filters.status" :options="{ active: t('Active'), inactive: t('Inactive') }" :placeholder="t('All')" />
+                <UiSelect v-model="filters.status" :options="{ active: t('Active'), inactive: t('Inactive'), sold_out: t('Sold out') }" :placeholder="t('All')" />
             </div>
             <UiTable
                 :clickable="can('products.edit')"
@@ -52,7 +52,7 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
                         <img v-if="row.image" :src="row.image" class="h-10 w-10 rounded-control object-cover" alt="" />
                         <span v-else class="flex h-10 w-10 items-center justify-center rounded-control bg-surface-2 text-muted"><UiIcon name="package" /></span>
                         <div>
-                            <p class="font-medium">{{ row.name }} <UiBadge v-if="!row.is_active" tone="neutral">{{ t('Inactive') }}</UiBadge></p>
+                            <p class="font-medium">{{ row.name }} <UiBadge v-if="!row.is_active" tone="neutral">{{ t('Inactive') }}</UiBadge> <UiBadge v-if="!row.available" tone="danger">{{ t('Sold out') }}</UiBadge></p>
                             <p class="num text-xs text-muted">{{ row.barcode ?? row.sku ?? '' }}</p>
                         </div>
                     </div>
@@ -60,7 +60,19 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
                 <template #cell-category="{ row }"><span class="text-muted">{{ row.category ?? '—' }}</span></template>
                 <template #cell-type="{ row }"><UiBadge>{{ t(typeLabel[row.type]) }}</UiBadge></template>
                 <template #cell-cost="{ row }"><span class="text-muted">{{ money(row.cost) }}</span></template>
-                <template #cell-price="{ row }"><span class="font-medium">{{ money(row.price) }}</span></template>
+                <template #cell-price="{ row }">
+                    <div class="flex items-center justify-end gap-2">
+                        <span class="font-medium">{{ money(row.price) }}</span>
+                        <UiButton
+                            v-if="can('products.availability')"
+                            size="sm"
+                            :variant="row.available ? 'ghost' : 'secondary'"
+                            :icon="row.available ? 'ban' : 'rotate-ccw'"
+                            :title="row.available ? t('Mark sold out') : t('Back on sale')"
+                            @click.stop="router.post(route('products.availability', row.id), { available: !row.available }, { preserveScroll: true })"
+                        />
+                    </div>
+                </template>
                 <template #empty>
                     <UiEmptyState icon="package" :title="t('No products found')" :description="t('Add your first product to start selling.')">
                         <UiButton v-if="can('products.edit')" icon="plus" :href="route('admin.products.create')">{{ t('New product') }}</UiButton>

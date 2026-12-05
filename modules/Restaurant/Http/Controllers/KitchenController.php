@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Orders\Events\KitchenOrderReady;
 use Modules\Restaurant\Models\KitchenTicket;
 use Modules\Restaurant\Services\RestaurantCatalog;
 
@@ -39,6 +40,10 @@ class KitchenController extends Controller
             'ready_at' => $data['state'] === 'new' ? null : ($kitchenTicket->ready_at ?? now()),
             'served_at' => $data['state'] === 'served' ? now() : null,
         ]);
+        if ($kitchenTicket->reference && $data['state'] !== 'new'
+            && ! KitchenTicket::where('reference', $kitchenTicket->reference)->where('state', 'new')->exists()) {
+            KitchenOrderReady::dispatch($kitchenTicket->reference); // a delivery order is ready for its driver
+        }
 
         return response()->json(['ticket' => $kitchenTicket->load('station', 'ticket')->toKds()]);
     }

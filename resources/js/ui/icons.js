@@ -1,7 +1,7 @@
 // The icons the app uses, imported one by one so the bundle only carries these.
 // To use a new Lucide icon (https://lucide.dev/icons), add it here, or call
 // registerIcons() from a module's own code.
-import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload, TabletSmartphone, KeyRound, Usb, Plug, ListPlus, Armchair, Send, Split, MoveRight, Clock, Minus, Award, ConciergeBell, Pencil, Maximize, RotateCcw, Hourglass, Copy, DollarSign, MessageCircle, CalendarDays, Coins } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload, TabletSmartphone, KeyRound, Usb, Plug, ListPlus, Armchair, Send, Split, MoveRight, Clock, Minus, Award, ConciergeBell, Pencil, Maximize, RotateCcw, Hourglass, Copy, DollarSign, MessageCircle, CalendarDays, Coins, Ban, Bike, Phone, MapPin, Headset, PackageCheck, Webhook } from 'lucide-vue-next';
 
 export const icons = {
     'arrow-left': ArrowLeft,
@@ -97,6 +97,13 @@ export const icons = {
     'gift': Gift,
     'wifi-off': WifiOff,
     'cloud-upload': CloudUpload,
+    'ban': Ban,
+    'bike': Bike,
+    'phone': Phone,
+    'map-pin': MapPin,
+    'headset': Headset,
+    'package-check': PackageCheck,
+    'webhook': Webhook,
 };
 
 export function registerIcons(more) {

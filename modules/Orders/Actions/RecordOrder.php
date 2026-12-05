@@ -194,6 +194,7 @@ class RecordOrder
                 'number' => $input['local_number'] ?? $this->nextNumber($session->id, $session->name()),
                 'user_id' => $cashier->id,
                 'customer_id' => $input['customer_id'] ?? null,
+                'channel' => $input['channel'] ?? null,
                 'state' => 'paid',
                 'is_refund' => $isRefund,
                 'refunded_order_id' => $refundOf?->id,

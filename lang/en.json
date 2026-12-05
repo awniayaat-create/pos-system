@@ -4,6 +4,7 @@
     "role.manager": "Manager",
     "role.cashier": "Cashier",
     "role.waiter": "Waiter",
+    "role.driver": "Driver",
     "role.stock_keeper": "Stock keeper",
     "role.accountant": "Accountant",
     "users.manage": "Manage users",

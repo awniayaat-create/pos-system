@@ -5,11 +5,13 @@ namespace Modules\Restaurant;
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
+use Modules\Orders\Contracts\KitchenQueue;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Events\OrderPaid;
 use Modules\Restaurant\Listeners\CloseTicketOnPayment;
 use Modules\Restaurant\Services\EloquentProductOptions;
 use Modules\Restaurant\Services\RestaurantCatalog;
+use Modules\Restaurant\Services\StationKitchenQueue;
 
 class RestaurantServiceProvider extends ModuleServiceProvider
 {
@@ -21,6 +23,7 @@ class RestaurantServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(ProductOptions::class, EloquentProductOptions::class);
+        $this->app->singleton(KitchenQueue::class, StationKitchenQueue::class);
     }
 
     protected function bootModule(): void

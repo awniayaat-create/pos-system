@@ -72,6 +72,7 @@
     "role.manager": "المدير",
     "role.cashier": "الكاشير",
     "role.waiter": "النادل",
+    "role.driver": "السائق",
     "role.stock_keeper": "أمين المخزن",
     "role.accountant": "المحاسب",
     "users.manage": "إدارة المستخدمين",

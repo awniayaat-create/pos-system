@@ -1,0 +1,15 @@
+{
+    "name": "Channels",
+    "title": { "ar": "قنوات الطلب والتوصيل", "en": "Order channels" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Payments", "Pricing"],
+    "provider": "Modules\\Channels\\ChannelsServiceProvider",
+    "permissions": [
+        { "key": "channels.handle", "defaults": ["manager", "cashier"] },
+        { "key": "channels.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "channels", "route": "admin.channels.index", "label": "Order channels", "icon": "webhook", "group": "sales", "permission": "channels.manage", "order": 70 }
+    ]
+}

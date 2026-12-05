@@ -24,5 +24,6 @@ final class OrderData
         public readonly array $payments,
         public readonly CarbonImmutable $orderedAt,
         public readonly ?string $clientUuid = null,
+        public readonly ?string $channel = null,
     ) {}
 }
