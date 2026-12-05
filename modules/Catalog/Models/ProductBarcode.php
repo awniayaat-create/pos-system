@@ -9,6 +9,8 @@ class ProductBarcode extends Model
 {
     protected $fillable = ['product_id', 'barcode', 'quantity'];
 
+    protected $touches = ['product'];
+
     protected function casts(): array
     {
         return ['quantity' => 'decimal:3'];

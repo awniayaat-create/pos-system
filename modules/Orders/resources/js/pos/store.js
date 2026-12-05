@@ -4,10 +4,26 @@ import { priceOrder } from '@modules/Pricing/resources/js/pricing';
 import { buildBarcodeIndex, lookupBarcode } from '@modules/Catalog/resources/js/barcode';
 import { fromMajor } from '@/pos-app/engine/money';
 import { outbox } from './outbox';
+import { kv } from './db';
+import { mergeCatalog, isEmptyChange } from './catalog-sync';
 import { uuid } from './uuid';
+
+export const APP_VERSION = '2.0.0';
+let timers = null;
 
 const emptyOrder = () => ({ uid: uuid(), lines: [], discount_percent: '0', note: '', refund_of: null, approvals: {}, customer_id: null, created_at: Date.now() });
 const storageKey = (configId) => `pos.orders.${configId}`;
+const snapshotKey = (configId) => `snapshot.${configId}`;
+
+/** This browser's id, kept for good: the server counts the orders each device still holds. */
+export function deviceId() {
+    let id = localStorage.getItem('pos.device');
+    if (!id) {
+        id = uuid();
+        localStorage.setItem('pos.device', id);
+    }
+    return id;
+}
 
 /**
  * The cashier screen's state: the open orders (tabs), the catalog, the
@@ -21,6 +37,8 @@ export const usePos = defineStore('pos', {
         products: [],
         categories: [],
         paymentMethods: [],
+        taxes: [],
+        catalogVersion: 0,
         barcodeIndex: new Map(),
         scale: null,
         cashier: null,        // who is selling now ({id, name})
@@ -32,6 +50,7 @@ export const usePos = defineStore('pos', {
         pendingCount: 0,
         rejectedCount: 0,
         syncing: false,
+        fromSnapshot: false,  // the page came from the device's cache (offline start)
     }),
 
     getters: {
@@ -48,25 +67,121 @@ export const usePos = defineStore('pos', {
     },
 
     actions: {
-        boot(props) {
+        /**
+         * Starts the screen from the page props. When the device holds a newer
+         * snapshot (the page itself came from the offline cache), that wins.
+         */
+        async boot(props) {
             this.config = props.config;
-            this.session = props.session;
-            this.settings = props.settings;
-            this.products = props.catalog.products;
-            this.categories = props.catalog.categories;
-            this.scale = props.catalog.scale;
-            this.paymentMethods = props.paymentMethods;
-            this.barcodeIndex = buildBarcodeIndex(this.products);
             this.cashier = props.cashier;
+            this.applyServerState(props);
 
             const saved = JSON.parse(localStorage.getItem(storageKey(this.config.id)) ?? 'null');
             this.orders = saved?.orders?.length ? saved.orders : [emptyOrder()];
             this.currentUid = this.orders.find((o) => o.uid === saved?.currentUid)?.uid ?? this.orders[0].uid;
-            this.refreshCounts();
-
-            window.addEventListener('online', () => { this.online = true; this.sync(); });
-            window.addEventListener('offline', () => (this.online = false));
             this.$subscribe(() => this.persist(), { detached: true });
+
+            window.addEventListener('online', () => { this.online = true; this.sync(); this.heartbeat(); });
+            window.addEventListener('offline', () => (this.online = false));
+
+            try {
+                const snapshot = await kv.get(snapshotKey(this.config.id));
+                if (snapshot && snapshot.saved_at > (props.served_at ?? 0)) {
+                    this.applyServerState(snapshot);
+                    this.fromSnapshot = true;
+                } else {
+                    await this.saveSnapshot();
+                }
+            } catch {
+                // IndexedDB unavailable (private mode): the screen still works online.
+            }
+            await this.refreshCounts();
+            this.startTimers();
+        },
+
+        applyServerState(state) {
+            this.session = state.session;
+            this.settings = { ...this.settings, ...state.settings };
+            this.paymentMethods = state.paymentMethods;
+            this.setCatalog(state.catalog);
+        },
+
+        setCatalog(catalog) {
+            this.products = catalog.products;
+            this.categories = catalog.categories;
+            this.taxes = catalog.taxes ?? [];
+            this.scale = catalog.scale;
+            this.catalogVersion = catalog.version ?? 0;
+            this.barcodeIndex = buildBarcodeIndex(this.products);
+        },
+
+        catalogState() {
+            return { products: this.products, categories: this.categories, taxes: this.taxes, scale: this.scale, version: this.catalogVersion };
+        },
+
+        /** What the screen needs to start again without the server. */
+        async saveSnapshot() {
+            if (!this.config) return;
+            const { currency, ...settings } = this.settings;
+            await kv.set(snapshotKey(this.config.id), {
+                saved_at: Date.now(),
+                session: this.session,
+                settings: { ...settings, currency },
+                paymentMethods: this.paymentMethods,
+                catalog: this.catalogState(),
+            });
+        },
+
+        startTimers() {
+            if (timers) return;
+            const every = (seconds, fn) => setInterval(fn, Math.max(15, seconds) * 1000);
+            timers = [
+                every(this.settings.heartbeat_seconds ?? 60, () => this.heartbeat()),
+                every(this.settings.catalog_refresh_seconds ?? 60, () => this.refreshCatalog()),
+                every(30, () => this.sync()),
+            ];
+            this.heartbeat();
+            if (this.fromSnapshot || navigator.onLine) this.refreshCatalog();
+            this.sync();
+        },
+
+        /** Pulls product changes from the server; quiet when offline. */
+        async refreshCatalog() {
+            try {
+                const { data } = await axios.get(route('pos.catalog'), { params: { since: this.catalogVersion } });
+                this.online = true;
+                if (isEmptyChange(data)) return false;
+                this.setCatalog(mergeCatalog(this.catalogState(), data));
+                await this.saveSnapshot();
+                return true;
+            } catch (e) {
+                if (!e.response) this.online = false;
+                return false;
+            }
+        },
+
+        /** Tells the server this device is alive and how many orders it still holds. */
+        async heartbeat() {
+            await this.refreshCounts();
+            try {
+                const { data } = await axios.post(route('pos.heartbeat'), {
+                    device_id: deviceId(),
+                    name: localStorage.getItem('pos.device.name') || null,
+                    config_id: this.config.id,
+                    session_id: this.session?.id ?? null,
+                    pending: this.pendingCount,
+                    rejected: this.rejectedCount,
+                    app_version: APP_VERSION,
+                });
+                this.online = true;
+                if (this.session && data.session_state === 'closed') {
+                    // Closed from another screen or by a manager.
+                    this.session = null;
+                    await this.saveSnapshot();
+                }
+            } catch (e) {
+                if (!e.response) this.online = false;
+            }
         },
 
         persist() {
@@ -209,7 +324,8 @@ export const usePos = defineStore('pos', {
                 })),
                 payments: payments.map((p) => ({ method_id: p.method_id, amount: p.amount, reference: p.reference ?? null })),
             };
-            outbox.add(payload);
+            // Saved on the device before anything else: the receipt only prints once the order is safe.
+            await outbox.add(payload);
 
             const tendered = payments.reduce((s, p) => s + p.amount, 0);
             const change = order.refund_of ? 0 : Math.max(0, tendered - priced.total);
@@ -228,44 +344,54 @@ export const usePos = defineStore('pos', {
                 total: pricedAll.total,
                 payments: payments.map((p) => ({ name: this.paymentMethods.find((m) => m.id === p.method_id)?.name, amount: p.amount, tendered: p.amount })),
                 change,
+                open_drawer: payments.some((p) => this.paymentMethods.find((m) => m.id === p.method_id)?.type === 'cash'),
             };
 
             this.discardOrder(order.uid);
-            this.refreshCounts();
+            await this.refreshCounts();
             this.sync();
             return done;
         },
 
         async sync() {
-            if (this.syncing || !outbox.pending().length) return;
+            if (this.syncing || !(await outbox.count())) return;
             this.syncing = true;
             try {
-                const results = await outbox.flush(route('pos.orders.sync'), 50);
+                const results = await outbox.flush(route('pos.orders.sync'), this.settings.sync_batch ?? 50);
                 this.online = true;
+                if (results.length) setTimeout(() => this.heartbeat()); // the server should know this device is clear
                 return results;
-            } catch {
-                this.online = false;
+            } catch (e) {
+                if (!e.response) this.online = false;
             } finally {
                 this.syncing = false;
-                this.refreshCounts();
+                await this.refreshCounts();
             }
         },
 
-        refreshCounts() {
-            this.pendingCount = outbox.pending().length;
-            this.rejectedCount = outbox.rejected().length;
+        async refreshCounts() {
+            try {
+                this.pendingCount = await outbox.count();
+                this.rejectedCount = await outbox.rejectedCount();
+            } catch {
+                // IndexedDB unavailable
+            }
         },
 
         // ---- session ----
         async openSession(openingCash) {
             const { data } = await axios.post(route('pos.sessions.open', this.config.id), { opening_cash: openingCash });
             this.session = data.session;
+            await this.saveSnapshot();
+            this.heartbeat();
         },
-        async closeSession(countedCash, reason) {
+        async closeSession(countedCash, reason, force = false) {
             await this.sync();
-            if (outbox.pending().length) throw new Error('pending');
-            const { data } = await axios.post(route('pos.sessions.close', this.session.id), { counted_cash: countedCash, reason });
+            if (await outbox.pendingForSession(this.session.id)) throw new Error('pending');
+            await this.heartbeat();
+            const { data } = await axios.post(route('pos.sessions.close', this.session.id), { counted_cash: countedCash, reason, device_id: deviceId(), force });
             this.session = null;
+            await this.saveSnapshot();
             this.orders = [emptyOrder()];
             this.currentUid = this.orders[0].uid;
             return data.report;

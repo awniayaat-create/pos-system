@@ -1,7 +1,7 @@
 // The icons the app uses, imported one by one so the bundle only carries these.
 // To use a new Lucide icon (https://lucide.dev/icons), add it here, or call
 // registerIcons() from a module's own code.
-import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload, TabletSmartphone, KeyRound, Usb, Plug } from 'lucide-vue-next';
 
 export const icons = {
     'arrow-left': ArrowLeft,
@@ -52,6 +52,10 @@ export const icons = {
     'sun-moon': SunMoon,
     'ticket': Ticket,
     'trash-2': Trash2,
+    'tablet-smartphone': TabletSmartphone,
+    'key-round': KeyRound,
+    'usb': Usb,
+    'plug': Plug,
     'triangle-alert': TriangleAlert,
     'undo-2': Undo2,
     'user-plus': UserPlus,

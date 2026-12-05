@@ -5,5 +5,8 @@
     "Paper width": "عرض الورق",
     "Show the tax breakdown": "إظهار تفاصيل الضرائب",
     "Print a QR code with the order number": "طباعة رمز QR برقم الطلب",
-    "Print automatically after payment": "الطباعة تلقائياً بعد الدفع"
+    "Print automatically after payment": "الطباعة تلقائياً بعد الدفع",
+    "Hardware": "الأجهزة الطرفية",
+    "Address of the hardware bridge on the cashier computer": "عنوان جسر الأجهزة على حاسوب الكاشير",
+    "Hardware bridge token (optional)": "رمز جسر الأجهزة (اختياري)"
 }

@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use App\Models\Setting;
+use Illuminate\Support\Carbon;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\ProductData;
 use Modules\Catalog\Models\Category;
@@ -37,6 +38,48 @@ class EloquentProductCatalog implements ProductCatalog
                 'prefixes' => $this->scalePrefixes(),
                 'mode' => Setting::get('catalog.scale_mode', 'weight'),
             ],
+            'version' => $this->version(),
+        ];
+    }
+
+    public function version(): int
+    {
+        $latest = array_filter([
+            Product::withTrashed()->max('updated_at'),
+            Product::onlyTrashed()->max('deleted_at'),
+            Category::max('updated_at'),
+            Tax::max('updated_at'),
+        ]);
+
+        return $latest ? max(array_map(fn ($t) => Carbon::parse($t)->getTimestamp(), $latest)) : 0;
+    }
+
+    public function changesSince(int $version): array
+    {
+        $since = Carbon::createFromTimestamp($version);
+        $taxesChanged = Tax::where('updated_at', '>=', $since)->exists();
+        $categoriesChanged = Category::where('updated_at', '>=', $since)->exists();
+
+        if ($taxesChanged || $version === 0) {
+            // A tax change touches the price of many products: send everything.
+            $catalog = $this->posCatalog();
+
+            return ['version' => $catalog['version'], 'full' => true, 'products' => $catalog['products'], 'removed' => [],
+                'categories' => $catalog['categories'], 'taxes' => $catalog['taxes']];
+        }
+
+        $changed = Product::withTrashed()->with(['taxes', 'barcodes'])
+            ->where(fn ($q) => $q->where('updated_at', '>=', $since)->orWhere('deleted_at', '>=', $since))
+            ->get();
+        [$sellable, $gone] = $changed->partition(fn (Product $p) => ! $p->trashed() && $p->is_active && $p->pos_visible);
+
+        return [
+            'version' => $this->version(),
+            'full' => false,
+            'products' => $sellable->map(fn (Product $p) => $p->toData()->toArray())->values()->all(),
+            'removed' => $gone->pluck('id')->values()->all(),
+            'categories' => $categoriesChanged ? $this->posCatalog()['categories'] : null,
+            'taxes' => null,
         ];
     }
 

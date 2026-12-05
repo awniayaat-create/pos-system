@@ -1,14 +1,36 @@
 # pos-bridge (Rust)
 
-برنامج محلي يعمل على حاسوب الكاشير ويستمع على `127.0.0.1:9100`:
+برنامج صغير يشتغل على حاسوب الكاشير ويستمع على `127.0.0.1:9100`. شاشة الكاشير بالمتصفح تكلمه
+حتى تطبع الوصل وتفتح درج النقود وتقرأ الميزان.
+
+**العربي بالوصل:** الطابعات الحرارية ما تعرف تشكّل الحروف العربية. لذلك المتصفح يرسم الوصل كصورة
+(`modules/Receipts/resources/js/raster.js`) والجسر يحولها لنقاط ESC/POS (`GS v 0`) ويرسلها للطابعة.
 
 | المسار | الوظيفة |
 |---|---|
-| `POST /print/receipt` | طباعة وصل (العربي يُرسم كصورة مع تشكيل صحيح) |
-| `POST /drawer/open` | فتح درج النقود |
-| `GET /scale/weight` | قراءة الميزان |
-| `POST /display` | شاشة الزبون |
-| `GET /status` | حالة الأجهزة |
+| `GET /status` | الاسم والإصدار والأجهزة المضبوطة |
+| `POST /print` | `{ "image": "<PNG base64>", "cut": true, "open_drawer": false }` |
+| `POST /drawer` | فتح درج النقود (عبر الطابعة) |
+| `GET /scale` | `{ "grams": 1250, "stable": true }` |
 
-المكتبات المقترحة: axum, tokio, serialport, image, ab_glyph, rustybuzz.
-يقبل الطلبات من localhost فقط وبتوكن اقتران.
+## التشغيل
+
+```bash
+cargo build --release                 # أو --features scale لدعم الميزان
+cp bridge.example.toml target/release/bridge.toml
+./target/release/pos-bridge
+```
+
+على ويندوز: `pos-bridge.exe` مع `bridge.toml` بنفس المجلد، ويمكن تشغيله كخدمة (NSSM أو Task Scheduler عند الدخول).
+
+## الأمان
+- يستمع على 127.0.0.1 فقط.
+- `allowed_origins` يحدد المواقع المسموح لها تكلمه، و`token` اختياري (يُرسل بالترويسة `X-Bridge-Token`).
+- يرد على طلبات Chrome الخاصة بالشبكة المحلية (`Access-Control-Allow-Private-Network`).
+
+## الاختبارات
+
+```bash
+cargo test
+cargo clippy --all-targets -- -D warnings
+```

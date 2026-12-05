@@ -9,6 +9,8 @@ import { useTheme } from '@/Composables/useTheme';
 import { useMoney } from '@/Composables/useMoney';
 import { printReceipt } from '@modules/Receipts/resources/js/print';
 import { usePos } from '../../pos/store';
+import { registerOffline } from '../../pos/offline';
+import { connectBridge } from '@modules/Receipts/resources/js/bridge';
 import { buildReceipt } from '../../pos/receipt';
 import ProductGrid from '../../pos/components/ProductGrid.vue';
 import OrderPanel from '../../pos/components/OrderPanel.vue';
@@ -92,6 +94,23 @@ function beep(ok) {
     }
 }
 
+// Weighable products read the scale through the bridge when one is connected.
+async function addFromGrid(product) {
+    if (product.weighable && window.posBridge?.info?.scale) {
+        try {
+            const { grams, stable } = await window.posBridge.readScale();
+            if (grams > 0) {
+                pos.addProduct(product, String(grams / 1000));
+                if (!stable) window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message: t('The scale was still moving: check the weight.') } }));
+                return;
+            }
+        } catch {
+            window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: t('Could not read the scale: type the weight.') } }));
+        }
+    }
+    pos.addProduct(product);
+}
+
 // ---- approvals ----
 function needApproval(request) {
     pinRequest.value = request;
@@ -129,15 +148,13 @@ function refund(order) {
     pos.startRefund(order);
 }
 
-let syncTimer;
 onMounted(() => {
     window.addEventListener('keydown', onKeydown);
-    syncTimer = setInterval(() => pos.sync(), 15000);
-    pos.sync();
+    registerOffline(page.version);
+    connectBridge(pos.settings.bridge_url, { token: pos.settings.bridge_token || null });
 });
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
-    clearInterval(syncTimer);
 });
 </script>
 
@@ -203,7 +220,7 @@ onBeforeUnmount(() => {
             <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" />
             <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
             <div v-else class="grid h-full min-h-0 grid-cols-1 md:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
-                <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="(p) => pos.addProduct(p)" />
+                <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="addFromGrid" />
                 <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" />
             </div>
         </main>

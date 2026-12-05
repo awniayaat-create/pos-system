@@ -1,7 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\TokenController;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Core API. Each module adds its own routes under /api/v1 from modules/<Name>/routes/api.php.
-Route::middleware('auth:sanctum')->get('/me', fn (Request $request) => $request->user()->only(['id', 'name', 'email', 'role', 'locale']))->name('api.v1.me');
+Route::post('auth/token', [TokenController::class, 'store'])->middleware('throttle:10,1')->name('api.v1.auth.token');
+
+Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
+    Route::delete('auth/token', [TokenController::class, 'destroy'])->name('api.v1.auth.logout');
+    Route::get('me', fn (Request $request) => $request->user()->only(['id', 'name', 'email', 'role', 'locale']))->name('api.v1.me');
+});
