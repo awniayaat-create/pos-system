@@ -417,7 +417,7 @@ export const usePos = defineStore('pos', {
                     note: l.note || null,
                     refunded_line_id: l.refunded_line_id ?? null,
                 })),
-                payments: payments.map((p) => ({ method_id: p.method_id, amount: p.amount, reference: p.reference ?? null })),
+                payments: payments.map((p) => ({ method_id: p.method_id, amount: p.amount, reference: p.reference ?? null, ...(p.foreign_amount ? { foreign_amount: p.foreign_amount, rate: p.rate } : {}) })),
             };
             // Saved on the device before anything else: the receipt only prints once the order is safe.
             await outbox.add(payload);
@@ -426,6 +426,7 @@ export const usePos = defineStore('pos', {
             const change = order.refund_of ? 0 : Math.max(0, tendered - priced.total);
             const pricedAll = priceOrder(lines, order.discount_percent, this.settings.cash_rounding ?? 0);
             const done = {
+                uid: order.uid,
                 number: payload.local_number,
                 is_refund: !!order.refund_of,
                 refund_of: order.refund_of?.number,
@@ -440,7 +441,8 @@ export const usePos = defineStore('pos', {
                 payments: payments.map((p) => ({ name: [this.paymentMethods.find((m) => m.id === p.method_id)?.name, p.label].filter(Boolean).join(' · '), amount: p.amount, tendered: p.amount })),
                 change,
                 customer: order.customer?.name ?? null,
-                open_drawer: payments.some((p) => this.paymentMethods.find((m) => m.id === p.method_id)?.type === 'cash'),
+                customer_phone: order.customer?.phone ?? null,
+                open_drawer: payments.some((p) => ['cash', 'foreign_cash'].includes(this.paymentMethods.find((m) => m.id === p.method_id)?.type)),
             };
 
             // What the customer owes changes right away on this device.

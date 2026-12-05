@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue';
+import { inject, onMounted } from 'vue';
 import { UiButton, UiIcon } from '@/ui/components';
 import Receipt from '@modules/Receipts/resources/js/Receipt.vue';
 import { printReceipt } from '@modules/Receipts/resources/js/print';
@@ -10,6 +10,7 @@ const props = defineProps({ receipt: Object, labels: Object, autoPrint: Boolean 
 const emit = defineEmits(['next']);
 const { t } = useTrans();
 const { money } = useMoney();
+const extensions = inject('posExtensions', []);
 const print = () => printReceipt(props.receipt, props.labels);
 onMounted(() => props.autoPrint && print());
 
@@ -30,6 +31,7 @@ onMounted(() => window.addEventListener('keydown', onKey, { once: true }));
             <UiButton variant="secondary" size="touch" icon="printer" @click="print">{{ t('Print receipt') }}</UiButton>
             <UiButton size="touch" icon="plus" @click="emit('next')">{{ t('New order') }}</UiButton>
         </div>
+        <template v-for="ext in extensions" :key="ext.key"><component :is="ext.ReceiptActions" v-if="ext.ReceiptActions" :receipt="receipt" /></template>
         <div class="rounded-card bg-white shadow-pop"><Receipt :receipt="receipt" :labels="labels" /></div>
     </div>
 </template>

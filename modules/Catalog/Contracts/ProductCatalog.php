@@ -37,6 +37,9 @@ interface ProductCatalog
      */
     public function paginate(?string $search = null, ?int $categoryId = null, int $perPage = 30, bool $stockableOnly = false);
 
+    /** A new selling price set by another module (prices kept in dollars follow the day's rate). */
+    public function setPrice(int $productId, int $price, string $reason): void;
+
     /** Inventory keeps the average cost up to date (AVCO). */
     public function setCost(int $productId, int $cost): void;
 

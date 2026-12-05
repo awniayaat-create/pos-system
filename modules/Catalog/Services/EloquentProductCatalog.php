@@ -2,6 +2,7 @@
 
 namespace Modules\Catalog\Services;
 
+use App\Core\Audit\Audit;
 use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Modules\Catalog\Contracts\ProductCatalog;
@@ -99,6 +100,17 @@ class EloquentProductCatalog implements ProductCatalog
             ->paginate($perPage)
             ->withQueryString()
             ->through(fn (Product $p) => $p->toData());
+    }
+
+    public function setPrice(int $productId, int $price, string $reason): void
+    {
+        $product = Product::find($productId);
+        if (! $product || $product->price === $price) {
+            return;
+        }
+        $old = $product->price;
+        $product->update(['price' => max(0, $price)]); // updated_at moves: cashier screens take the new price
+        Audit::log('product.price_changed', $product, ['from' => $old, 'to' => $product->price, 'reason' => $reason]);
     }
 
     public function setCost(int $productId, int $cost): void

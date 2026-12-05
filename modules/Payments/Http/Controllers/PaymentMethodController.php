@@ -18,6 +18,7 @@ class PaymentMethodController extends Controller
         return Inertia::render('Payments::Index', [
             'methods' => PaymentMethod::orderBy('sort')->orderBy('id')->get(),
             'types' => array_column(PaymentType::cases(), 'value'),
+            'currencies' => array_keys(config('pos.foreign_currencies')),
         ]);
     }
 
@@ -43,6 +44,7 @@ class PaymentMethodController extends Controller
             'is_active' => ['boolean'],
             'sort' => ['nullable', 'integer', 'min:0'],
             'journal_code' => ['nullable', 'string', 'max:32'],
-        ]);
+            'currency' => ['nullable', 'required_if:type,foreign_cash', Rule::in(array_keys(config('pos.foreign_currencies')))],
+        ]) + ['currency' => null];
     }
 }

@@ -12,5 +12,7 @@
     "Accounting code": "رمز المحاسبة",
     "Optional, for the accounting export.": "اختياري، لتصدير القيود المحاسبية.",
     "Payment method saved.": "تم حفظ طريقة الدفع.",
-    "Loyalty points": "نقاط الولاء"
+    "Loyalty points": "نقاط الولاء",
+    "Foreign banknotes": "عملة أجنبية نقداً",
+    "Currency": "العملة"
 }

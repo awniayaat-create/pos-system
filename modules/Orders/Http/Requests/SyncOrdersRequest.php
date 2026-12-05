@@ -46,6 +46,8 @@ class SyncOrdersRequest extends FormRequest
             'orders.*.payments.*.method_id' => ['required', 'integer'],
             'orders.*.payments.*.amount' => ['required', 'integer'],
             'orders.*.payments.*.reference' => ['nullable', 'string', 'max:120'],
+            'orders.*.payments.*.foreign_amount' => ['nullable', 'integer'],
+            'orders.*.payments.*.rate' => ['nullable', 'numeric', 'gt:0', 'max:1000000000'],
         ];
     }
 }

@@ -37,6 +37,9 @@ class OrderSessionSales implements SessionSalesProvider
                 ->groupBy('payment_method_id')->selectRaw('payment_method_id, SUM(amount) as total')
                 ->pluck('total', 'payment_method_id')->map(fn ($v) => (int) $v)->all(),
             taxes: array_values($taxes),
+            foreign: DB::table('pos_payments')->where('pos_session_id', $sessionId)->whereNotNull('foreign_amount')
+                ->groupBy('payment_method_id')->selectRaw('payment_method_id, SUM(foreign_amount) as total')
+                ->pluck('total', 'payment_method_id')->map(fn ($v) => (int) $v)->all(),
         );
     }
 }

@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'locales' => config('pos.locales'),
                 'primaryColor' => Setting::get('appearance.primary_color'),
                 'currency' => ['code' => Money::currency(), 'decimals' => Money::decimals(), 'symbol' => __(Money::currency())],
+                'foreignCurrencies' => config('pos.foreign_currencies'),
             ],
             'menu' => fn () => app(MenuRegistry::class)->for($user),
             'translations' => fn () => $this->translations($locale),

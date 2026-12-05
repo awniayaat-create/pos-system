@@ -81,6 +81,18 @@ final class Money
         return $negative ? -$q : $q;
     }
 
+    /**
+     * An amount in another currency (its minor units and decimals) in this currency's
+     * minor units, at a rate of local major units per one foreign major unit ("1310.5").
+     */
+    public static function convert(int $foreignMinor, int $foreignDecimals, string|int|float $rate, ?int $decimals = null): int
+    {
+        $decimals ??= self::decimals();
+        $rateMicro = self::fromMajor((string) $rate, 6);
+
+        return self::divRound($foreignMinor * $rateMicro * (10 ** $decimals), (10 ** $foreignDecimals) * 1_000_000);
+    }
+
     /** A percentage (may have decimals, e.g. "7.5") of an amount, rounded. */
     public static function percent(int $amount, string|int|float $percent): int
     {

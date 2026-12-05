@@ -57,4 +57,12 @@ class MoneyTest extends TestCase
             $this->assertSame($amount, array_sum(Money::allocate($amount, $weights)));
         }
     }
+
+    public function test_convert_matches_the_js_twin(): void
+    {
+        $this->assertSame(26200, Money::convert(2000, 2, '1310', 0));
+        $this->assertSame(13, Money::convert(1, 2, '1310.5', 0));
+        $this->assertSame(-6550, Money::convert(-500, 2, '1310', 0));
+        $this->assertSame(1310000000, Money::convert(100000000, 2, '1310', 0));
+    }
 }

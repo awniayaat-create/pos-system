@@ -1,0 +1,15 @@
+{
+    "name": "Currencies",
+    "title": { "ar": "الدولار وسعر الصرف", "en": "Dollars & exchange rate" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Payments"],
+    "provider": "Modules\\Currencies\\CurrenciesServiceProvider",
+    "permissions": [
+        { "key": "currencies.view", "defaults": ["manager", "cashier", "accountant"] },
+        { "key": "currencies.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "exchange-rate", "route": "admin.currencies.index", "label": "Exchange rate", "icon": "dollar-sign", "group": "sales", "permission": "currencies.view", "order": 60 }
+    ]
+}

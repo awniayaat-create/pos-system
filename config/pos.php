@@ -6,6 +6,12 @@ return [
     'currency' => env('POS_CURRENCY', 'IQD'),
     'currency_decimals' => (int) env('POS_CURRENCY_DECIMALS', 0),
 
+    // Other currencies the shop takes as banknotes (payment type foreign_cash). Rates: Currencies module.
+    'foreign_currencies' => [
+        'USD' => ['decimals' => 2, 'symbol' => '$'],
+        'EUR' => ['decimals' => 2, 'symbol' => '€'],
+    ],
+
     // Round cash totals to this step in minor units (e.g. 250 IQD). 0 = none.
     'cash_rounding' => (int) env('POS_CASH_ROUNDING', 0),
 

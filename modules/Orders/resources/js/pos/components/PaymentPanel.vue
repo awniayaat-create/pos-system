@@ -32,7 +32,8 @@ const methods = computed(() => pos.paymentMethods.filter((m) => {
 }));
 const paid = computed(() => lines.value.reduce((s, l) => s + l.amount, 0));
 const remaining = computed(() => Math.max(0, due.value - paid.value));
-const hasCash = computed(() => lines.value.some((l) => l.method.type === 'cash'));
+// Local cash gives change; so do foreign banknotes (the change comes out of the local drawer).
+const hasCash = computed(() => lines.value.some((l) => l.method.type === 'cash' || l.givesChange));
 const change = computed(() => (hasCash.value && !isRefund.value ? Math.max(0, paid.value - due.value) : 0));
 const canValidate = computed(() => lines.value.length && (isRefund.value ? paid.value === due.value : paid.value >= due.value && (paid.value === due.value || hasCash.value)));
 
@@ -68,9 +69,14 @@ function key(k) {
     if (!line) return;
     let buf = line.buffer ?? '';
     if (k === 'back') buf = buf.slice(0, -1);
-    else if (k === '.' && (dec() === 0 || buf.includes('.'))) return;
+    else if (k === '.' && ((line.decimals ?? dec()) === 0 || buf.includes('.'))) return;
     else buf += k;
     line.buffer = buf;
+    if (line.fromInput) {
+        // The keypad types the line's own currency (dollars); the line works out its local worth.
+        Object.assign(line, line.fromInput(buf));
+        return;
+    }
     line.amount = buf ? fromMajor(buf === '.' ? '0' : buf, dec()) : 0;
     if (line.max != null && line.amount > line.max) {
         line.amount = line.max; // no more than the card or the points cover
@@ -115,7 +121,7 @@ async function validate() {
     error.value = '';
     try {
         const sign = isRefund.value ? -1 : 1;
-        const done = await pos.pay(lines.value.map((l) => ({ method_id: l.method.id, amount: sign * l.amount, reference: l.reference ?? null, label: l.label ?? null })));
+        const done = await pos.pay(lines.value.map((l) => ({ method_id: l.method.id, amount: sign * l.amount, reference: l.reference ?? null, label: l.label ?? null, foreign_amount: l.foreign_amount ? sign * l.foreign_amount : null, rate: l.rate ?? null })));
         emit('done', done);
     } catch (e) {
         error.value = e.message;
@@ -127,7 +133,7 @@ async function validate() {
 // Start with the first method (cash) for the full amount: one tap to pay exact cash.
 if (methods.value.length) addMethod(methods.value[0], true);
 const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
-const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', credit: 'user-round', voucher: 'gift', points: 'award' };
+const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', credit: 'user-round', voucher: 'gift', points: 'award', foreign_cash: 'dollar-sign' };
 </script>
 
 <template>
@@ -175,7 +181,7 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
             <!-- keypad -->
             <div class="flex flex-col gap-3">
                 <div class="grid grid-cols-3 gap-2" dir="ltr">
-                    <button v-for="k in keys" :key="k" type="button" class="num min-h-[3.5rem] rounded-control border border-line bg-surface text-xl font-medium hover:bg-surface-2 active:scale-95 disabled:opacity-40" :disabled="!selected || (k === '.' && dec() === 0)" @click="key(k)">
+                    <button v-for="k in keys" :key="k" type="button" class="num min-h-[3.5rem] rounded-control border border-line bg-surface text-xl font-medium hover:bg-surface-2 active:scale-95 disabled:opacity-40" :disabled="!selected || (k === '.' && (selected.decimals ?? dec()) === 0)" @click="key(k)">
                         <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
                     </button>
                 </div>

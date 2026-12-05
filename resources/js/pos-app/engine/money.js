@@ -30,6 +30,28 @@ export function toMajor(minor, decimals) {
     return `${sign}${Math.floor(abs / 10 ** decimals)}.${String(abs % 10 ** decimals).padStart(decimals, '0')}`;
 }
 
+/**
+ * Foreign minor units → local minor units at a rate of local major units per one foreign
+ * major unit ("1310.5"). Twin of Money::convert. BigInt keeps large amounts exact.
+ */
+export function convert(foreignMinor, foreignDecimals, rate, decimals) {
+    const n = BigInt(foreignMinor) * BigInt(fromMajor(rate, 6)) * 10n ** BigInt(decimals);
+    const d = 10n ** BigInt(foreignDecimals) * 1000000n;
+    const negative = n < 0n;
+    const a = negative ? -n : n;
+    const q = (2n * a + d) / (2n * d);
+    return Number(negative ? -q : q);
+}
+
+/** Local minor units → the fewest foreign minor units that cover them (for "pay exactly in dollars"). */
+export function convertBack(localMinor, decimals, rate, foreignDecimals) {
+    const n = BigInt(localMinor) * 10n ** BigInt(foreignDecimals) * 1000000n;
+    const d = BigInt(fromMajor(rate, 6)) * 10n ** BigInt(decimals);
+    let q = n / d;
+    while (convert(Number(q), foreignDecimals, rate, decimals) < localMinor) q += 1n;
+    return Number(q);
+}
+
 /** A percentage (e.g. "7.5") of an amount, rounded. */
 export function percent(amount, pct) {
     return divRound(amount * fromMajor(pct, 2), 10000);

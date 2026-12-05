@@ -6,6 +6,7 @@ use App\Core\Audit\Audit;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Customers\Events\CustomerPaid;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Models\LedgerEntry;
 use Modules\Customers\Services\CustomerLedger;
@@ -47,6 +48,7 @@ class ReceivePayment
                 $this->sessions->addCashMove($sessionId, 'in', $amount, __('Debt payment').': '.$customer->name, $user->id);
             }
             Audit::log('customer.payment', $customer, ['amount' => $amount, 'method' => $method->name, 'session_id' => $sessionId], $user->id);
+            CustomerPaid::dispatch($customer->id, $amount, $entry->id);
 
             return $entry;
         });

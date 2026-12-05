@@ -326,6 +326,7 @@ class RecordOrder
         $credit = 0;
         $stored = [];
         $cashIndex = null;
+        $foreignIndex = null;
         foreach ($input as $payment) {
             $method = $methods[$payment['method_id']] ?? throw new OrderRejected('payment_method', __('Unknown payment method.'));
             if ($allowedIds && ! in_array($method->id, $allowedIds, true)) {
@@ -338,10 +339,23 @@ class RecordOrder
                 throw new OrderRejected('points_need_customer', __('Choose a customer to pay with points.'));
             }
             $amount = (int) $payment['amount'];
+            $foreign = [];
             if ($method->type === PaymentType::Cash) {
                 $cashIndex = count($rows);
             }
-            $rows[] = ['payment_method_id' => $method->id, 'amount' => $amount, 'tendered' => $amount, 'reference' => $payment['reference'] ?? null];
+            if ($method->type === PaymentType::ForeignCash) {
+                // Dollars handed over: the server works out their worth from the device's rate (the rate of the moment of sale).
+                $spec = config('pos.foreign_currencies.'.$method->currency);
+                $foreignAmount = (int) ($payment['foreign_amount'] ?? 0);
+                $rate = (string) ($payment['rate'] ?? '');
+                if (! $spec || $foreignAmount === 0 || ! is_numeric($rate) || (float) $rate <= 0) {
+                    throw new OrderRejected('foreign_amount', __('A payment in another currency needs its amount and rate.'));
+                }
+                $amount = Money::convert($foreignAmount, $spec['decimals'], $rate);
+                $foreign = ['currency' => $method->currency, 'foreign_amount' => $foreignAmount, 'rate' => $rate];
+                $foreignIndex = count($rows);
+            }
+            $rows[] = ['payment_method_id' => $method->id, 'amount' => $amount, 'tendered' => $amount, 'reference' => $payment['reference'] ?? null] + $foreign;
             $tendered += $amount;
             if ($method->type === PaymentType::Credit) {
                 $credit += $amount;
@@ -359,13 +373,20 @@ class RecordOrder
 
         $change = abs($tendered - $total);
         if ($change > 0) {
-            if ($cashIndex === null || $isRefund) {
+            if (($cashIndex === null && $foreignIndex === null) || $isRefund) {
                 throw new OrderRejected('overpaid', __('Only cash can be overpaid and given change.'));
             }
-            if ($change > $rows[$cashIndex]['amount']) {
+            if ($foreignIndex === null && $change > $rows[$cashIndex]['amount']) {
                 throw new OrderRejected('overpaid', __('The change is more than the cash received.'));
             }
-            $rows[$cashIndex]['amount'] -= $change; // the drawer keeps the net amount
+            if ($cashIndex === null) {
+                // Paid in dollars, change in local cash: it leaves the drawer as a negative cash line.
+                $cash = collect($methods)->first(fn ($m) => $m->type === PaymentType::Cash && $m->isActive)
+                    ?? throw new OrderRejected('overpaid', __('Only cash can be overpaid and given change.'));
+                $cashIndex = count($rows);
+                $rows[] = ['payment_method_id' => $cash->id, 'amount' => 0, 'tendered' => 0, 'reference' => null];
+            }
+            $rows[$cashIndex]['amount'] -= $change; // the drawer keeps the net amount (less than zero when change came from it)
         }
 
         return ['rows' => $rows, 'change' => $change, 'credit' => $credit, 'stored' => $stored];
