@@ -4,8 +4,10 @@ namespace Modules\Catalog;
 
 use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Settings\SettingsRegistry;
+use Modules\Catalog\Contracts\CatalogExchange;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Services\EloquentProductCatalog;
+use Modules\Catalog\Services\SnapshotCatalogExchange;
 
 class CatalogServiceProvider extends ModuleServiceProvider
 {
@@ -17,6 +19,7 @@ class CatalogServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(ProductCatalog::class, EloquentProductCatalog::class);
+        $this->app->singleton(CatalogExchange::class, SnapshotCatalogExchange::class);
     }
 
     protected function bootModule(): void
