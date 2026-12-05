@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureOfflineActivated;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
@@ -20,11 +21,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            EnsureOfflineActivated::class,
             SetLocale::class,
             EnsureUserIsActive::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->api(append: [EnsureOfflineActivated::class]);
 
         $middleware->alias([
             'permission' => RequirePermission::class,

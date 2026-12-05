@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Offline\ActivationController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\ProfileController;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -23,5 +25,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// The offline edition's activation page; see EnsureOfflineActivated.
+Route::get('/activate', [ActivationController::class, 'show'])->name('offline.activate');
+Route::post('/activate', [ActivationController::class, 'store'])->middleware('throttle:10,1');
+
+// The shop's name and logo for the offline edition's Wi-Fi page (/setup).
+Route::get('/brand.json', fn () => response()->json([
+    'name' => Setting::get('company.name', config('app.name')),
+    'logo' => null,
+]));
 
 require __DIR__.'/auth.php';
