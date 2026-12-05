@@ -105,6 +105,7 @@ function pickerDone(options) {
     picker.value = null;
 }
 async function add(product) {
+    if (product.available === false) return toast('warning', t('This item is sold out.'));
     const groups = groupsFor(props.options, product.id);
     const options = groups.length ? await askOptions(product, groups) : [];
     if (options === null) return;
@@ -213,10 +214,11 @@ watch(() => props.floors, () => (floorId.value = props.floors[0]?.id ?? null));
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
-                <button v-for="p in shown" :key="p.id" type="button" class="relative flex min-h-20 flex-col justify-between rounded-card border bg-surface p-3 text-start shadow-card active:scale-[.98]" :class="inBill[p.id] ? 'border-primary' : 'border-line'" @click="add(p)">
+                <button v-for="p in shown" :key="p.id" type="button" class="relative flex min-h-20 flex-col justify-between rounded-card border bg-surface p-3 text-start shadow-card active:scale-[.98]" :class="[inBill[p.id] ? 'border-primary' : 'border-line', { 'opacity-50': p.available === false }]" @click="add(p)">
                     <span v-if="inBill[p.id]" class="num absolute -top-2 end-2 rounded-full bg-primary px-2 text-xs font-semibold text-primary-fg">{{ inBill[p.id] }}</span>
                     <span class="font-medium leading-tight">{{ p.name }}</span>
                     <span class="num mt-1 text-sm text-muted">{{ money(p.price) }}</span>
+                    <span v-if="p.available === false" class="mt-1 text-xs font-semibold text-danger">{{ t('Sold out') }}</span>
                 </button>
             </div>
         </main>

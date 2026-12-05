@@ -60,6 +60,8 @@ export const useRestaurant = defineStore('restaurant', {
             this.floorId = this.floors[0]?.id ?? null;
             this.labels = labels;
             if (this.options.groups.length) pos.optionPicker = (product) => this.pickOptions(product);
+            // Other parts of the screen (delivery orders) print kitchen tickets the same way.
+            pos.printKitchen = (tickets) => printKitchenTickets(tickets, this.labels, pos.settings.receipt?.width);
             pos.beforePay.push((order) => this.beforePay(order));
             if (this.hasFloors) this.view = 'floor';
         },

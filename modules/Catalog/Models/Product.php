@@ -21,7 +21,7 @@ class Product extends Model
 
     public const UOMS = ['unit', 'kg', 'g', 'l', 'm'];
 
-    protected $fillable = ['name', 'name_alt', 'sku', 'category_id', 'type', 'uom', 'price', 'cost', 'image_path', 'color', 'is_active', 'pos_visible', 'weighable', 'sort'];
+    protected $fillable = ['name', 'name_alt', 'sku', 'category_id', 'type', 'uom', 'price', 'cost', 'image_path', 'color', 'is_active', 'pos_visible', 'available', 'weighable', 'sort'];
 
     protected function casts(): array
     {
@@ -30,6 +30,7 @@ class Product extends Model
             'cost' => 'integer',
             'is_active' => 'boolean',
             'pos_visible' => 'boolean',
+            'available' => 'boolean',
             'weighable' => 'boolean',
         ];
     }
@@ -81,6 +82,7 @@ class Product extends Model
             imageUrl: $this->imageUrl(),
             color: $this->color,
             weighable: $this->weighable,
+            available: $this->available ?? true,
         );
     }
 }

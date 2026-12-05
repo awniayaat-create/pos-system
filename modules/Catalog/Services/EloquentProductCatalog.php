@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Support\Carbon;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\ProductData;
+use Modules\Catalog\Events\ProductAvailabilityChanged;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductBarcode;
@@ -111,6 +112,28 @@ class EloquentProductCatalog implements ProductCatalog
         $old = $product->price;
         $product->update(['price' => max(0, $price)]); // updated_at moves: cashier screens take the new price
         Audit::log('product.price_changed', $product, ['from' => $old, 'to' => $product->price, 'reason' => $reason]);
+    }
+
+    public function findBySkus(array $skus): array
+    {
+        if (! $skus) {
+            return [];
+        }
+
+        return Product::with(['taxes', 'barcodes'])->where('is_active', true)->whereIn('sku', array_values(array_unique($skus)))->get()
+            ->mapWithKeys(fn (Product $p) => [$p->sku => $p->toData()])
+            ->all();
+    }
+
+    public function setAvailable(int $productId, bool $available, ?int $userId = null): void
+    {
+        $product = Product::find($productId);
+        if (! $product || $product->available === $available) {
+            return;
+        }
+        $product->update(['available' => $available]); // updated_at moves: cashier screens hear of it
+        Audit::log($available ? 'product.back_in' : 'product.sold_out', $product, [], $userId);
+        ProductAvailabilityChanged::dispatch($product->id, $available);
     }
 
     public function setCost(int $productId, int $cost): void

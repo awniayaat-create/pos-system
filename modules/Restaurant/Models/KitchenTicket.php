@@ -30,7 +30,7 @@ class KitchenTicket extends Model
             'id' => $this->id, 'number' => $this->number, 'station_id' => $this->station_id, 'station' => $this->station?->name,
             'printer' => $this->station?->printer, 'table' => $this->table_name, 'waiter' => $this->waiter_name,
             'items' => $this->items, 'state' => $this->state, 'created_at' => $this->created_at?->toIso8601String(),
-            'ready_at' => $this->ready_at?->toIso8601String(), 'ticket_uuid' => $this->ticket?->uuid,
+            'ready_at' => $this->ready_at?->toIso8601String(), 'ticket_uuid' => $this->ticket?->uuid ?? $this->reference,
         ];
     }
 }

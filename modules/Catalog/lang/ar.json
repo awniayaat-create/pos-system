@@ -81,5 +81,14 @@
     "Included in the price": "مضمّنة في السعر",
     "The shelf price already contains this tax.": "سعر الرف يحتوي هذه الضريبة.",
     "Tax saved.": "تم حفظ الضريبة.",
-    "Rate": "النسبة"
+    "Rate": "النسبة",
+    "Sold out": "نفد",
+    "Sold out items": "الأصناف النافدة",
+    "Mark sold out": "إيقاف (نفد)",
+    "Back on sale": "إرجاع للبيع",
+    "Back on sale.": "رجع الصنف للبيع.",
+    "Marked sold out everywhere.": "انطفى الصنف بكل القنوات.",
+    "This item is sold out.": "هذا الصنف نافد.",
+    "A sold out item cannot be sold here, by the waiters or on the delivery apps until it is back on sale.": "الصنف النافد ما ينباع هنا ولا عند النادل ولا بتطبيقات التوصيل لحد ما يرجع للبيع.",
+    "No connection: try again.": "ماكو اتصال: حاول مرة ثانية."
 }

@@ -24,6 +24,7 @@ final class ProductData
         public readonly ?string $imageUrl = null,
         public readonly ?string $color = null,
         public readonly bool $weighable = false,
+        public readonly bool $available = true,
     ) {}
 
     public function tracksStock(): bool
@@ -48,6 +49,7 @@ final class ProductData
             'image' => $this->imageUrl,
             'color' => $this->color,
             'weighable' => $this->weighable,
+            'available' => $this->available,
         ];
     }
 }

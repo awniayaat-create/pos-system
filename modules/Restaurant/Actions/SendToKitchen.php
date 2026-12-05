@@ -42,6 +42,17 @@ class SendToKitchen
         }
         $ticket->update(['lines' => $lines]);
 
+        return $this->toStations($items, $ticket->loadMissing('diningTable')->displayName(), $user->name, $ticket->id);
+    }
+
+    /**
+     * Splits items between the stations by product category: one kitchen ticket per station.
+     *
+     * @param  list<array>  $items  with product_id
+     * @return list<array>
+     */
+    public function toStations(array $items, ?string $label, ?string $by, ?int $ticketId = null, ?string $reference = null): array
+    {
         $stations = Station::where('is_active', true)->orderBy('id')->get();
         $products = $this->catalog->findMany(array_values(array_unique(array_column($items, 'product_id'))));
         $byStation = [];
@@ -57,11 +68,12 @@ class SendToKitchen
         $made = [];
         foreach ($byStation as $stationId => $stationItems) {
             $made[] = KitchenTicket::create([
-                'restaurant_ticket_id' => $ticket->id,
+                'restaurant_ticket_id' => $ticketId,
+                'reference' => $reference,
                 'station_id' => $stationId ?: null,
                 'number' => ++$number,
-                'table_name' => $ticket->loadMissing('diningTable')->displayName(),
-                'waiter_name' => $user->name,
+                'table_name' => $label,
+                'waiter_name' => $by,
                 'items' => $stationItems,
             ])->load('station', 'ticket')->toKds();
         }

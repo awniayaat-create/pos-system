@@ -8,6 +8,7 @@
     "permissions": [
         { "key": "products.view", "defaults": ["manager", "stock_keeper", "accountant"] },
         { "key": "products.edit", "defaults": ["manager"] },
+        { "key": "products.availability", "defaults": ["manager", "cashier", "waiter"] },
         { "key": "catalog.configure", "defaults": ["manager"] }
     ],
     "menu": [

@@ -1,0 +1,257 @@
+<?php
+
+namespace Modules\Channels\Services;
+
+use App\Core\Audit\Audit;
+use App\Models\Setting;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Catalog\Data\ProductData;
+use Modules\Channels\Contracts\ChannelOrders;
+use Modules\Channels\Data\ChannelOrderData;
+use Modules\Channels\Events\ChannelOrderChanged;
+use Modules\Channels\Models\Channel;
+use Modules\Channels\Models\ChannelOrder;
+use Modules\Channels\Support\ChannelOrderRejected;
+use Modules\Orders\Contracts\KitchenQueue;
+use Modules\Pricing\Contracts\PriceCalculator;
+use Modules\Pricing\Data\PriceLine;
+
+/**
+ * Delivery and phone orders, from placed to delivered. They are priced at the
+ * shop's own prices; the money is taken at a register (the paid order carries
+ * the channel order's uuid), so stock, reports and the cash drawer work as usual.
+ *
+ *   new → accepted (sent to the kitchen) → ready → out (driver) → delivered
+ *   any state before out → cancelled
+ */
+class ChannelOrderBook implements ChannelOrders
+{
+    private const NEXT = [
+        'new' => ['accepted', 'cancelled'],
+        'accepted' => ['ready', 'out', 'cancelled'],
+        'ready' => ['out', 'delivered', 'cancelled'],
+        'out' => ['delivered'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
+
+    public function __construct(private ProductCatalog $catalog, private PriceCalculator $prices, private KitchenQueue $kitchen) {}
+
+    public function place(string $channel, array $order, ?int $userId = null): ChannelOrderData
+    {
+        $ch = Channel::where('code', $channel)->first();
+        if (! $ch || ! $ch->is_active) {
+            throw new ChannelOrderRejected('channel', __('This channel is switched off.'), [], 403);
+        }
+        if (! empty($order['external_id']) && ($existing = $ch->orders()->where('external_id', $order['external_id'])->first())) {
+            return $existing->toData(); // the app sent it twice
+        }
+
+        $lines = $this->lines($order['lines'] ?? []);
+        $fee = ! empty($order['delivery_fee']) ? $this->feeLine() : null;
+        if ($fee) {
+            $lines[] = $fee;
+        }
+        $priced = $this->prices->price(array_map(fn ($l) => PriceLine::fromArray($l), $lines));
+
+        $made = DB::transaction(function () use ($ch, $order, $lines, $priced, $userId) {
+            $today = ChannelOrder::whereDate('created_at', now()->toDateString())->lockForUpdate()->count();
+            $made = ChannelOrder::create([
+                'uuid' => (string) Str::uuid(),
+                'channel_id' => $ch->id,
+                'external_id' => $order['external_id'] ?? null,
+                'state' => 'new',
+                'number' => mb_strtoupper(mb_substr($ch->code, 0, 1)).'-'.str_pad((string) ($today + 1), 3, '0', STR_PAD_LEFT),
+                'customer_id' => $order['customer_id'] ?? null,
+                'customer_name' => $order['customer_name'] ?? null,
+                'customer_phone' => $order['customer_phone'] ?? null,
+                'address' => $order['address'] ?? null,
+                'lat' => $order['lat'] ?? null,
+                'lng' => $order['lng'] ?? null,
+                'lines' => array_map(fn ($l) => array_diff_key($l, ['taxes' => 1]), $lines),
+                'total' => $priced->total,
+                'prepaid' => (bool) ($order['prepaid'] ?? false),
+                'note' => $order['note'] ?? null,
+                'due_at' => $order['due_at'] ?? null,
+                'created_by' => $userId,
+            ]);
+            ChannelOrderChanged::dispatch($made->uuid, 'new', $ch->code);
+
+            return $made;
+        });
+
+        if ($ch->auto_accept && ! $made->due_at?->isFuture()) {
+            $this->accept($made);
+        }
+
+        return $made->refresh()->toData();
+    }
+
+    public function find(string $uuid): ?ChannelOrderData
+    {
+        return ChannelOrder::where('uuid', $uuid)->first()?->toData();
+    }
+
+    public function open(?string $channel = null): array
+    {
+        return ChannelOrder::open()->with('channel')
+            ->when($channel, fn ($q) => $q->whereHas('channel', fn ($c) => $c->where('code', $channel)))
+            ->orderBy('id')->limit(300)->get()->map->toData()->all();
+    }
+
+    public function forPhone(string $phone, int $limit = 5): array
+    {
+        $digits = substr(preg_replace('/\D+/', '', $phone), -10);
+        if (strlen($digits) < 7) {
+            return [];
+        }
+
+        return ChannelOrder::with('channel')->where('customer_phone', 'like', '%'.substr($digits, -4))->latest('id')->limit(50)->get()
+            ->filter(fn (ChannelOrder $o) => substr(preg_replace('/\D+/', '', (string) $o->customer_phone), -10) === $digits)
+            ->take($limit)->map->toData()->values()->all();
+    }
+
+    public function today(string $channel): array
+    {
+        return ChannelOrder::with('channel')->whereHas('channel', fn ($q) => $q->where('code', $channel))
+            ->where('created_at', '>=', now()->startOfDay())->latest('id')->limit(200)->get()->map->toData()->all();
+    }
+
+    /** @return list<array> kitchen tickets to print */
+    public function accept(ChannelOrder $order, ?string $by = null): array
+    {
+        $this->move($order, 'accepted', ['accepted_at' => now()]);
+        $label = trim($order->number.' · '.$order->channel->name);
+
+        return $this->kitchen->send($label, array_map(fn ($l) => [
+            'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => $l['quantity'], 'note' => $l['note'] ?? '', 'options' => [],
+        ], array_filter($order->lines, fn ($l) => empty($l['fee']))), $order->uuid, $by);
+    }
+
+    public function ready(ChannelOrder $order): void
+    {
+        if ($order->state === 'accepted') {
+            $this->move($order, 'ready', ['ready_at' => now()]);
+        }
+    }
+
+    public function dispatch(string $uuid, string $courier): ChannelOrderData
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->firstOrFail();
+        $this->move($order, 'out', ['out_at' => now(), 'courier' => mb_substr($courier, 0, 80)]);
+
+        return $order->toData();
+    }
+
+    public function delivered(string $uuid): ChannelOrderData
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->firstOrFail();
+        $this->move($order, 'delivered', ['delivered_at' => now()]);
+
+        return $order->toData();
+    }
+
+    public function cancel(ChannelOrder $order, string $reason, ?int $userId = null): void
+    {
+        if ($order->paid_at) {
+            throw new ChannelOrderRejected('paid', __('This order is already paid: refund it at the register.'), [], 409);
+        }
+        $this->move($order, 'cancelled', ['cancelled_at' => now(), 'cancel_reason' => mb_substr($reason, 0, 255)]);
+        Audit::log('channel_order.cancelled', $order, ['number' => $order->number, 'reason' => $reason], $userId);
+        if ($order->accepted_at) {
+            // The kitchen hears that it can stop.
+            $this->kitchen->send(trim($order->number.' · '.__('CANCELLED')), array_map(fn ($l) => [
+                'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => -(float) $l['quantity'],
+            ], array_filter($order->lines, fn ($l) => empty($l['fee']))), $order->uuid);
+        }
+    }
+
+    /** A register took the money (OrderPaid with the channel order's uuid). */
+    public function paid(string $uuid, int $orderId): void
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->whereNull('paid_at')->first();
+        if (! $order) {
+            return;
+        }
+        $order->update(['paid_at' => now(), 'pos_order_id' => $orderId]);
+        ChannelOrderChanged::dispatch($order->uuid, 'paid', $order->channel->code);
+    }
+
+    public function move(ChannelOrder $order, string $state, array $extra = []): void
+    {
+        if ($order->state === $state) {
+            return;
+        }
+        if (! in_array($state, self::NEXT[$order->state] ?? [], true)) {
+            throw new ChannelOrderRejected('state', __('This order has moved on: the board was refreshed.'), ['state' => $order->state], 409);
+        }
+        $order->update(['state' => $state] + $extra);
+        ChannelOrderChanged::dispatch($order->uuid, $state, $order->channel->code);
+    }
+
+    /** @return list<array> priced at the shop's prices; unknown and sold out items stop the order */
+    private function lines(array $input): array
+    {
+        if (! $input) {
+            throw new ChannelOrderRejected('empty', __('The order has no items.'));
+        }
+        $ids = array_filter(array_map(fn ($l) => isset($l['product_id']) ? (int) $l['product_id'] : null, $input));
+        $bySku = array_map(fn ($p) => $p->id, $this->catalog->findBySkus(array_values(array_filter(array_map(
+            fn ($l) => empty($l['product_id']) && ! empty($l['sku']) ? (string) $l['sku'] : null, $input)))));
+        $ids = [...$ids, ...array_values($bySku)];
+        $products = $this->catalog->findMany(array_values(array_unique($ids)));
+
+        $lines = [];
+        $unknown = [];
+        $soldOut = [];
+        foreach ($input as $i => $l) {
+            $id = isset($l['product_id']) ? (int) $l['product_id'] : ($bySku[(string) ($l['sku'] ?? '')] ?? null);
+            /** @var ProductData|null $product */
+            $product = $id ? ($products[$id] ?? null) : null;
+            $qty = (float) $l['quantity'];
+            if (! $product || $qty <= 0) {
+                $unknown[] = $l['product_id'] ?? $l['sku'] ?? $i;
+
+                continue;
+            }
+            if (! $product->available) {
+                $soldOut[] = ['product_id' => $product->id, 'sku' => $product->sku, 'name' => $product->name];
+
+                continue;
+            }
+            $lines[] = $this->line($product, $qty, (string) ($l['note'] ?? ''));
+        }
+        if ($unknown) {
+            throw new ChannelOrderRejected('unknown_items', __('Some items are not on the menu.'), ['items' => $unknown]);
+        }
+        if ($soldOut) {
+            throw new ChannelOrderRejected('sold_out', __('Some items are sold out.'), ['items' => $soldOut]);
+        }
+
+        return $lines;
+    }
+
+    private function line(ProductData $product, float $qty, string $note = '', bool $fee = false): array
+    {
+        return [
+            'key' => (string) Str::uuid(),
+            'product_id' => $product->id,
+            'name' => $product->name,
+            'quantity' => rtrim(rtrim(number_format($qty, 3, '.', ''), '0'), '.'),
+            'unit_price' => $product->price,
+            'note' => mb_substr($note, 0, 255),
+            'taxes' => array_map(fn ($t) => $t->toArray(), $product->taxes),
+        ] + ($fee ? ['fee' => true] : []);
+    }
+
+    /** The delivery fee is a product (a service), so it is priced and reported like any other line. */
+    private function feeLine(): ?array
+    {
+        $sku = (string) Setting::get('channels.delivery_fee_sku', 'DELIVERY');
+        $hit = $this->catalog->findBySkus([$sku])[$sku] ?? null;
+
+        return $hit && $hit->price > 0 ? $this->line($hit, 1, '', true) : null;
+    }
+}

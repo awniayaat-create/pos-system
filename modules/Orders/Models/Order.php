@@ -72,6 +72,7 @@ class Order extends Model
             payments: $this->payments->map(fn (Payment $p) => ['method_id' => $p->payment_method_id, 'amount' => $p->amount])->all(),
             orderedAt: $this->ordered_at->toImmutable(),
             clientUuid: $this->client_uuid,
+            channel: $this->channel,
         );
     }
 }

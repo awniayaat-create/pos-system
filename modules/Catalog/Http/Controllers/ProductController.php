@@ -30,6 +30,7 @@ class ProductController extends Controller
             ->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category_id', $c))
             ->when(($filters['status'] ?? null) === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when(($filters['status'] ?? null) === 'active', fn ($q) => $q->where('is_active', true))
+            ->when(($filters['status'] ?? null) === 'sold_out', fn ($q) => $q->where('available', false))
             ->orderBy('name')
             ->paginate(30)
             ->withQueryString()
@@ -44,6 +45,7 @@ class ProductController extends Controller
                 'price' => $p->price,
                 'cost' => $p->cost,
                 'is_active' => $p->is_active,
+                'available' => $p->available,
                 'image' => $p->imageUrl(),
             ]);
 

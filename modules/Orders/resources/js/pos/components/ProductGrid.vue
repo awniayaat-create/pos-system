@@ -49,6 +49,7 @@ const colorOf = (p) => p.color ?? props.categories.find((c) => c.id === p.catego
                     :key="p.id"
                     type="button"
                     class="group relative flex flex-col overflow-hidden rounded-card border border-line bg-surface text-start shadow-card transition hover:border-primary/60 active:scale-[0.97]"
+                    :class="{ 'opacity-50 grayscale': p.available === false }"
                     @click="emit('add', p)"
                 >
                     <div class="flex aspect-[4/3] items-center justify-center bg-surface-2" :style="!p.image && colorOf(p) ? { background: `${colorOf(p)}22` } : null">
@@ -59,6 +60,7 @@ const colorOf = (p) => p.color ?? props.categories.find((c) => c.id === p.catego
                         <p class="line-clamp-2 text-sm font-medium leading-snug">{{ p.name }}</p>
                         <p class="num text-sm font-semibold text-primary">{{ money(p.price) }}<span v-if="p.uom !== 'unit'" class="text-xs font-normal text-muted"> / {{ t(p.uom) }}</span></p>
                     </div>
+                    <span v-if="p.available === false" class="absolute start-2 top-2 rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-primary-fg">{{ t('Sold out') }}</span>
                     <UiIcon v-if="p.weighable" name="scale" :size="14" class="absolute end-2 top-2 text-muted" />
                 </button>
             </div>

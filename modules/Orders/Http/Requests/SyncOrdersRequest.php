@@ -28,6 +28,7 @@ class SyncOrdersRequest extends FormRequest
             'orders.*.refunded_order_id' => ['nullable', 'integer'],
             'orders.*.order_discount_percent' => ['nullable', $pct],
             'orders.*.note' => ['nullable', 'string', 'max:500'],
+            'orders.*.channel' => ['nullable', 'string', 'max:32', 'regex:/^[a-z0-9_-]+$/'],
             'orders.*.total' => ['nullable', 'integer'],
             'orders.*.approvals' => ['nullable', 'array'],
             'orders.*.approvals.*' => ['nullable', 'string'],

@@ -7,6 +7,7 @@ import { UiIcon, UiToaster } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useTheme } from '@/Composables/useTheme';
 import { useMoney } from '@/Composables/useMoney';
+import { useCan } from '@/Composables/useCan';
 import { printReceipt } from '@modules/Receipts/resources/js/print';
 import { usePos } from '../../pos/store';
 import { registerOffline } from '../../pos/offline';
@@ -23,12 +24,14 @@ import CashMoveModal from '../../pos/components/CashMoveModal.vue';
 import OrdersModal from '../../pos/components/OrdersModal.vue';
 import PinModal from '../../pos/components/PinModal.vue';
 import CustomerModal from '../../pos/components/CustomerModal.vue';
+import SoldOutModal from '../../pos/components/SoldOutModal.vue';
 
 const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object, promotions: { type: Array, default: () => [] } });
 const page = usePage();
 const { t } = useTrans();
 const { toggle: toggleTheme } = useTheme();
 const { money } = useMoney();
+const { can } = useCan();
 
 const pos = usePos();
 pos.boot({ ...props, settings: { ...props.settings, currency: page.props.app.currency } });
@@ -44,7 +47,7 @@ const receipt = ref(null);
 const search = ref('');
 const searchInput = ref(null);
 const menuOpen = ref(false);
-const modals = ref({ close: false, cash: false, orders: false, pin: false, cashierPin: false, customer: false });
+const modals = ref({ close: false, cash: false, orders: false, soldOut: false, pin: false, cashierPin: false, customer: false });
 const pinRequest = ref({ permission: null, kind: null });
 
 const labels = computed(() => ({
@@ -75,12 +78,15 @@ function onKeydown(e) {
 function scanned(code) {
     if (!session.value) return;
     const line = pos.scan(code);
-    beep(!!line);
+    beep(!!line && line !== 'sold_out');
+    if (line === 'sold_out') return soldOut();
     if (!line) window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: `${t('Unknown barcode')}: ${code}` } }));
 }
 function searchEnter() {
     const code = search.value.trim();
-    if (code && pos.scan(code)) {
+    const line = code ? pos.scan(code) : null;
+    if (line === 'sold_out') return soldOut();
+    if (line) {
         beep(true);
         search.value = '';
     }
@@ -103,7 +109,11 @@ function beep(ok) {
 
 // Weighable products read the scale through the bridge when one is connected.
 // Products with options (size, extras) ask for them first.
+function soldOut() {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message: t('This item is sold out.') } }));
+}
 async function addFromGrid(product) {
+    if (product.available === false) return soldOut();
     let options = [];
     if (pos.optionPicker) {
         options = await pos.optionPicker(product);
@@ -222,6 +232,7 @@ onBeforeUnmount(() => {
                 <div v-if="menuOpen" class="absolute end-0 top-11 z-30 w-56 rounded-card border border-line bg-surface p-1 shadow-pop" @click="menuOpen = false">
                     <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.orders = true"><UiIcon name="receipt" /> {{ t('Orders') }}</button>
                     <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.cash = true"><UiIcon name="arrow-left-right" /> {{ t('Cash in / out') }}</button>
+                    <button v-if="session && can('products.availability')" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.soldOut = true"><UiIcon name="ban" /> {{ t('Sold out items') }}</button>
                     <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="pos.sync()"><UiIcon name="refresh-cw" /> {{ t('Sync now') }}</button>
                     <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="toggleTheme"><UiIcon name="sun-moon" /> {{ t('Theme') }}</button>
                     <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-danger hover:bg-danger/10" @click="modals.close = true"><UiIcon name="lock" /> {{ t('Close session') }}</button>
@@ -244,6 +255,7 @@ onBeforeUnmount(() => {
 
         <CloseSessionModal v-model="modals.close" />
         <CashMoveModal v-model="modals.cash" />
+        <SoldOutModal v-model="modals.soldOut" />
         <OrdersModal v-model="modals.orders" @reprint="reprint" @refund="refund" />
         <CustomerModal v-if="pos.customersEnabled" v-model="modals.customer" />
         <PinModal v-model="modals.pin" :permission="pinRequest.permission" @done="approved" />

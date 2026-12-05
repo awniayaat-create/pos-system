@@ -26,6 +26,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `modules/BranchSync`: branch servers send orders (outbox) and stock to a head office and take its catalog by SKU
   (`php artisan branch:sync`, every 5 minutes). See `docs/adr/0007-branch-sync.md`.
 
+- `modules/Channels` + `modules/Delivery`: delivery apps, phone orders, drivers. A channel order is paid at a register
+  through an order tab whose uid is its uuid (`channel` on the order). Sold out = `products.available`. See `docs/adr/0008-order-channels.md`.
+
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.
