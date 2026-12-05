@@ -118,6 +118,7 @@ async fn status(State(state): Shared) -> Json<Value> {
         "name": "pos-bridge",
         "version": env!("CARGO_PKG_VERSION"),
         "printer": { "kind": c.printer.kind_name(), "target": c.printer.target, "dots": c.printer.dots },
+        "printers": c.printers.keys().collect::<Vec<_>>(),
         "drawer": c.printer.kind != config::PrinterKind::None,
         "scale": c.scale.is_some() && cfg!(feature = "scale"),
     }))
@@ -133,6 +134,9 @@ struct PrintJob {
     open_drawer: bool,
     #[serde(default = "default_threshold")]
     threshold: u8,
+    /// A printer from `[printers.<name>]`; none = the receipt printer.
+    #[serde(default)]
+    printer: Option<String>,
 }
 
 fn yes() -> bool {
@@ -171,18 +175,21 @@ pub fn render_job(
 }
 
 async fn print(State(state): Shared, Json(job): Json<PrintJob>) -> Response {
-    let bytes = match render_job(
-        &state.config.printer,
-        &job.image,
-        job.cut,
-        job.open_drawer,
-        job.threshold,
-    ) {
+    let Some(target) = state.config.printer_named(job.printer.as_deref()) else {
+        return error(
+            StatusCode::NOT_FOUND,
+            format!(
+                "no printer named {} in bridge.toml",
+                job.printer.unwrap_or_default()
+            ),
+        );
+    };
+    let bytes = match render_job(target, &job.image, job.cut, job.open_drawer, job.threshold) {
         Ok(b) => b,
         Err(e) => return error(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
     let _one_at_a_time = state.printer_lock.lock().await;
-    match printer::send(&state.config.printer, &bytes).await {
+    match printer::send(target, &bytes).await {
         Ok(()) => Json(json!({ "ok": true, "bytes": bytes.len() })).into_response(),
         Err(e) => error(StatusCode::SERVICE_UNAVAILABLE, e),
     }

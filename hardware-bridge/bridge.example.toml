@@ -20,6 +20,13 @@ dots = 576
 # Cash drawer connector: 0 = pin 2, 1 = pin 5
 drawer_pin = 0
 
+# Kitchen and bar printers, by name. Use the same name on the kitchen station
+# in the back office (Restaurant → Kitchen stations → printer).
+# [printers.kitchen]
+# kind = "network"
+# target = "192.168.1.60:9100"
+# dots = 576
+
 # Needs a build with: cargo build --release --features scale
 # [scale]
 # port = "COM4"          # /dev/ttyUSB0 on Linux

@@ -32,6 +32,13 @@ export function createBridge(baseUrl, { fetchImpl = (...a) => fetch(...a), token
             return true;
         },
 
+        /** Paints drawing steps (layoutReceipt or a kitchen ticket) and sends them to a named printer. */
+        async printOps(ops, { printer = null, width = 80, dir = 'rtl' } = {}) {
+            const canvas = paintReceipt(ops, { dots: PAPER_DOTS[width] ?? PAPER_DOTS[80], dir });
+            await call('/print', { image: canvas.toDataURL('image/png').split(',')[1], cut: true, printer });
+            return true;
+        },
+
         openDrawer: () => call('/drawer', {}),
 
         /** { grams, stable } */
@@ -57,6 +64,7 @@ export async function connectBridge(baseUrl, options = {}) {
             },
             openDrawer: bridge.openDrawer,
             readScale: bridge.readScale,
+            printOps: bridge.printOps,
         };
         window.dispatchEvent(new CustomEvent('pos-bridge', { detail: info }));
         return info;

@@ -1,6 +1,7 @@
 //! Settings, read from `bridge.toml` next to the program (or the path in `POS_BRIDGE_CONFIG`).
 
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -13,6 +14,8 @@ pub struct Config {
     /// Web origins allowed to call the bridge (`*` for any).
     pub allowed_origins: Vec<String>,
     pub printer: PrinterConfig,
+    /// More printers by name, such as kitchen stations: `[printers.grill]`.
+    pub printers: BTreeMap<String, PrinterConfig>,
     pub scale: Option<ScaleConfig>,
 }
 
@@ -61,6 +64,7 @@ impl Default for Config {
             token: None,
             allowed_origins: vec!["*".into()],
             printer: PrinterConfig::default(),
+            printers: BTreeMap::new(),
             scale: None,
         }
     }
@@ -89,6 +93,14 @@ impl Config {
 
     pub fn parse(text: &str) -> Result<Self, String> {
         toml::from_str(text).map_err(|e| e.to_string())
+    }
+
+    /// The receipt printer (no name) or a named one.
+    pub fn printer_named(&self, name: Option<&str>) -> Option<&PrinterConfig> {
+        match name.filter(|n| !n.is_empty() && *n != "receipt") {
+            None => Some(&self.printer),
+            Some(n) => self.printers.get(n),
+        }
     }
 
     pub fn origin_allowed(&self, origin: &str) -> bool {
@@ -124,6 +136,26 @@ mod tests {
         assert_eq!(c.scale.as_ref().unwrap().baud, 9600);
         assert!(c.origin_allowed("https://POS.shop.iq"));
         assert!(!c.origin_allowed("https://evil.example"));
+    }
+
+    #[test]
+    fn named_printers() {
+        let c = Config::parse(
+            r#"
+            [printer]
+            kind = "file"
+            target = "receipt.bin"
+            [printers.grill]
+            kind = "network"
+            target = "192.168.1.60:9100"
+            dots = 384
+            "#,
+        )
+        .unwrap();
+        assert_eq!(c.printer_named(None).unwrap().target, "receipt.bin");
+        assert_eq!(c.printer_named(Some("grill")).unwrap().dots, 384);
+        assert_eq!(c.printer_named(Some("grill")).unwrap().drawer_pin, 0);
+        assert!(c.printer_named(Some("bar")).is_none());
     }
 
     #[test]

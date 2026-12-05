@@ -19,7 +19,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   offline through `public/pos-sw.js`. See `docs/adr/0006-offline-cashier-and-hardware-bridge.md`.
 - Apps use `/api/v1` with Sanctum tokens; every cashier endpoint exists in a module's `routes/api.php` too.
 - `hardware-bridge/` (Rust) prints receipts drawn by the browser (`modules/Receipts/resources/js/raster.js`).
-  Run `cargo test` there when you change it.
+  Run `cargo test` there when you change it. Named printers (`[printers.kitchen]`) take kitchen tickets.
+- Modules add to the cashier screen through `resources/js/pos-extension.js` (`{ enabled, setup, Layer, HeaderButton, OrderBar }`,
+  loaded by `modules/Orders/resources/js/pos/extensions.js`) and to its props through the `pos.bootstrap` hook. Restaurant is the example.
 
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens

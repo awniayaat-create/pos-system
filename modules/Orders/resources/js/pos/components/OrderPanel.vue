@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { UiIcon } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
@@ -13,6 +13,7 @@ const { current, priced, selectedKey } = storeToRefs(pos);
 const { t } = useTrans();
 const { money, major } = useMoney();
 const { can } = useCan();
+const extensions = inject('posExtensions', []);
 
 const mode = ref('qty'); // qty | discount | price
 const buffer = ref(null); // null = the next key replaces the value
@@ -80,6 +81,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
 
 <template>
     <div class="flex h-full min-h-0 flex-col bg-surface">
+        <template v-for="ext in extensions" :key="ext.key"><component :is="ext.OrderBar" v-if="ext.OrderBar" /></template>
         <!-- lines -->
         <div class="min-h-0 flex-1 overflow-y-auto">
             <div v-if="isRefund" class="flex items-center gap-2 bg-warning/10 px-4 py-2 text-sm font-medium text-warning">
@@ -97,6 +99,8 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                     <p class="font-medium leading-snug">{{ line.name }}</p>
                     <p class="num font-semibold">{{ money(lineTotal(i)) }}</p>
                 </div>
+                <p v-if="line.options?.length" class="mt-0.5 text-xs text-muted">{{ line.options.map((o) => o.name).join('، ') }}</p>
+                <p v-if="line.note" class="mt-0.5 text-xs italic text-muted">{{ line.note }}</p>
                 <p class="num mt-0.5 text-sm text-muted">
                     <span :class="{ 'font-semibold text-ink': line.key === selectedKey && mode === 'qty' }">{{ parseFloat(line.quantity) }} {{ line.uom !== 'unit' ? t(line.uom) : '' }}</span>
                     × <span :class="{ 'text-warning': line.price_overridden, 'font-semibold text-ink': line.key === selectedKey && mode === 'price' }">{{ money(line.unit_price) }}</span>

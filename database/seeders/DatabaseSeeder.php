@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(['email' => 'owner@nuqta.test'], ['name' => 'Owner', 'password' => 'password', 'role' => 'owner', 'pin' => '0000']);
         User::updateOrCreate(['email' => 'manager@nuqta.test'], ['name' => 'Manager', 'password' => 'password', 'role' => 'manager', 'pin' => '1111']);
         User::updateOrCreate(['email' => 'cashier@nuqta.test'], ['name' => 'Cashier', 'password' => 'password', 'role' => 'cashier', 'pin' => '2222']);
+        User::updateOrCreate(['email' => 'waiter@nuqta.test'], ['name' => 'Waiter', 'password' => 'password', 'role' => 'waiter', 'pin' => '3333']);
 
         foreach (app(ModuleRegistry::class)->enabled() as $module) {
             $seeder = "Modules\\{$module->name}\\Database\\Seeders\\{$module->name}Seeder";

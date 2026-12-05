@@ -38,6 +38,8 @@ class SyncOrdersRequest extends FormRequest
             'orders.*.lines.*.discount_percent' => ['nullable', $pct],
             'orders.*.lines.*.discount_amount' => ['nullable', 'integer', 'min:0'],
             'orders.*.lines.*.promotion_id' => ['nullable', 'integer'],
+            'orders.*.lines.*.option_ids' => ['nullable', 'array', 'max:30'],
+            'orders.*.lines.*.option_ids.*' => ['integer'],
             'orders.*.lines.*.note' => ['nullable', 'string', 'max:255'],
             'orders.*.lines.*.refunded_line_id' => ['nullable', 'integer'],
             'orders.*.payments' => ['required', 'array', 'min:1', 'max:10'],

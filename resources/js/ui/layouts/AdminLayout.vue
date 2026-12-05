@@ -38,8 +38,8 @@ const switchLocale = () => router.post(route('locale.update'), { locale: otherLo
         <!-- Sidebar -->
         <div v-if="sidebarOpen" class="fixed inset-0 z-30 bg-black/40 lg:hidden" @click="sidebarOpen = false" />
         <aside
-            class="fixed inset-y-0 start-0 z-40 flex flex-col border-e border-line bg-surface transition-all lg:translate-x-0"
-            :class="[collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64', sidebarOpen ? 'w-64 translate-x-0' : 'w-64 ltr:-translate-x-full rtl:translate-x-full']"
+            class="fixed inset-y-0 start-0 z-40 flex flex-col border-e border-line bg-surface transition-all"
+            :class="[collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64', sidebarOpen ? 'w-64 translate-x-0' : 'w-64 max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full']"
         >
             <div class="flex h-16 items-center gap-3 px-4">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary text-primary-fg"><UiIcon name="store" /></span>

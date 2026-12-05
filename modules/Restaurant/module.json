@@ -1,0 +1,21 @@
+{
+    "name": "Restaurant",
+    "title": { "ar": "المطعم", "en": "Restaurant" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Sessions"],
+    "provider": "Modules\\Restaurant\\RestaurantServiceProvider",
+    "permissions": [
+        { "key": "restaurant.manage", "defaults": ["manager"] },
+        { "key": "restaurant.serve", "defaults": ["manager", "cashier", "waiter"] },
+        { "key": "restaurant.void_sent", "defaults": ["manager"] },
+        { "key": "kitchen.view", "defaults": ["manager", "cashier", "waiter"] }
+    ],
+    "menu": [
+        { "key": "restaurant.floors", "route": "admin.restaurant.floors", "label": "Floors & tables", "icon": "layout-grid", "group": "restaurant", "permission": "restaurant.manage", "order": 10 },
+        { "key": "restaurant.options", "route": "admin.restaurant.options", "label": "Product options", "icon": "list-plus", "group": "restaurant", "permission": "restaurant.manage", "order": 20 },
+        { "key": "restaurant.stations", "route": "admin.restaurant.stations", "label": "Kitchen stations", "icon": "chef-hat", "group": "restaurant", "permission": "restaurant.manage", "order": 30 },
+        { "key": "restaurant.kitchen", "route": "kitchen.index", "label": "Kitchen display", "icon": "monitor-smartphone", "group": "restaurant", "permission": "kitchen.view", "order": 40 },
+        { "key": "restaurant.waiter", "route": "waiter.index", "label": "Waiter app", "icon": "smartphone", "group": "restaurant", "permission": "restaurant.serve", "order": 50 }
+    ]
+}
