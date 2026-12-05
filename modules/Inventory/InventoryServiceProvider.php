@@ -5,8 +5,10 @@ namespace Modules\Inventory;
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
+use Modules\Inventory\Contracts\StockLevels;
 use Modules\Inventory\Listeners\MoveStockForOrder;
 use Modules\Inventory\Services\LowStock;
+use Modules\Inventory\Services\QuantStockLevels;
 use Modules\Orders\Events\OrderPaid;
 
 class InventoryServiceProvider extends ModuleServiceProvider
@@ -14,6 +16,11 @@ class InventoryServiceProvider extends ModuleServiceProvider
     protected function moduleName(): string
     {
         return 'Inventory';
+    }
+
+    public function register(): void
+    {
+        $this->app->singleton(StockLevels::class, QuantStockLevels::class);
     }
 
     protected function bootModule(): void

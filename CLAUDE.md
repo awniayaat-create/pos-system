@@ -23,6 +23,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Modules add to the cashier screen through `resources/js/pos-extension.js` (`{ enabled, setup, Layer, HeaderButton, OrderBar }`,
   loaded by `modules/Orders/resources/js/pos/extensions.js`) and to its props through the `pos.bootstrap` hook. Restaurant is the example.
 
+- `modules/BranchSync`: branch servers send orders (outbox) and stock to a head office and take its catalog by SKU
+  (`php artisan branch:sync`, every 5 minutes). See `docs/adr/0007-branch-sync.md`.
+
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.

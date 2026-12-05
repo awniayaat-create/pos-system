@@ -1,0 +1,16 @@
+{
+    "name": "BranchSync",
+    "title": { "ar": "الفروع والمزامنة", "en": "Branches & sync" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Payments", "Inventory"],
+    "provider": "Modules\\BranchSync\\BranchSyncServiceProvider",
+    "permissions": [
+        { "key": "branches.view", "defaults": ["manager", "accountant"] },
+        { "key": "branches.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "branches", "route": "admin.branches.index", "label": "Branches", "icon": "store", "group": "reports", "permission": "branches.view", "order": 50 },
+        { "key": "branch-sync", "route": "admin.branch-sync.show", "label": "Head office sync", "icon": "refresh-cw", "group": "system", "permission": "branches.manage", "order": 60 }
+    ]
+}
