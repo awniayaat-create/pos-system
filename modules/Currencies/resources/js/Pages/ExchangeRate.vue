@@ -8,7 +8,7 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 import { convert, fromMajor, roundTo, toMajor } from '@/pos-app/engine/money';
 
-const props = defineProps({ currency: String, currencies: Array, spec: Object, rate: String, history: Array, prices: Array, roundTo: Number, canManage: Boolean });
+const props = defineProps({ currency: String, currencies: Array, spec: Object, rate: String, history: Array, prices: Array, roundStep: Number, canManage: Boolean });
 const { t } = useTrans();
 const { money, foreignMoney, currency: local } = useMoney();
 const when = (iso) => (iso ? new Date(iso).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -22,7 +22,7 @@ function saveRate() {
 const preview = computed(() => {
     const rate = form.rate || props.rate;
     if (!rate || !/^\d+(\.\d+)?$/.test(String(rate))) return null;
-    return (amount) => roundTo(convert(amount, props.spec.decimals, String(rate), local().decimals), props.roundTo);
+    return (amount) => roundTo(convert(amount, props.spec.decimals, String(rate), local().decimals), props.roundStep);
 });
 
 // Dollar prices
@@ -64,7 +64,7 @@ function setPrice(productId, major) {
                     <UiInput v-model="form.note" :label="t('Note')" :placeholder="t('For example the market rate this morning')" />
                     <UiButton type="submit" icon="save" :loading="form.processing">{{ t('Save rate') }}</UiButton>
                 </form>
-                <p class="mt-2 text-sm text-muted">{{ t('Products priced in dollars get their new price at once, rounded to :step.', { step: money(roundTo) }) }}</p>
+                <p class="mt-2 text-sm text-muted">{{ t('Products priced in dollars get their new price at once, rounded to :step.', { step: money(roundStep) }) }}</p>
             </UiCard>
         </div>
 

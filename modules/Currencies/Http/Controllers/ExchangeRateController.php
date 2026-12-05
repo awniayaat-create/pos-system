@@ -40,7 +40,7 @@ class ExchangeRateController extends Controller
                 'product_id' => $p->product_id, 'name' => $products[$p->product_id]->name, 'sku' => $products[$p->product_id]->sku,
                 'amount' => (int) $p->amount, 'price' => $products[$p->product_id]->price,
             ])->values(),
-            'roundTo' => (int) Setting::get('currencies.round_to', 250),
+            'roundStep' => (int) Setting::get('currencies.round_to', 250),
             'canManage' => $request->user()->hasPermission('currencies.manage'),
         ]);
     }

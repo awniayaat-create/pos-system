@@ -25,7 +25,9 @@ class PublicController extends Controller
                 'number' => $order['number'], 'ordered_at' => $order['ordered_at'], 'is_refund' => $order['is_refund'],
                 'lines' => array_map(fn ($l) => array_intersect_key($l, array_flip(['name', 'quantity', 'unit_price', 'discount', 'total', 'options'])), $order['lines']),
                 'subtotal' => $order['subtotal'], 'tax' => $order['tax'], 'discount' => $order['discount'], 'total' => $order['total'],
-                'change' => $order['change'], 'payments' => array_map(fn ($p) => ['name' => $p['name'] ?? '', 'amount' => $p['amount']], $order['payments'] ?? []),
+                'change' => $order['change'], // A negative cash line is the change given back for dollars: the change line says it.
+                'payments' => array_values(array_map(fn ($p) => ['name' => $p['name'] ?? '', 'amount' => $p['amount'], 'currency' => $p['currency'] ?? null, 'foreign_amount' => $p['foreign_amount'] ?? null],
+                    array_filter($order['payments'] ?? [], fn ($p) => $order['is_refund'] || $p['amount'] > 0))),
             ] : null,
         ]);
     }

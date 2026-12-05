@@ -43,7 +43,7 @@ async function send() {
 </script>
 
 <template>
-    <form class="flex w-full max-w-md items-center gap-2 rounded-card border border-line bg-surface p-2 shadow-sm" @submit.prevent="send">
+    <form v-if="receipt.uid" class="flex w-full max-w-md items-center gap-2 rounded-card border border-line bg-surface p-2 shadow-sm" @submit.prevent="send">
         <UiIcon name="message-circle" class="ms-2 text-success" />
         <input v-model="phone" type="tel" dir="ltr" class="num min-w-0 flex-1 bg-transparent px-2 py-2 text-start outline-none" :placeholder="t('Customer phone')" @keydown.enter.stop.prevent="send" />
         <span v-if="state === 'sent'" class="text-sm font-medium text-success">{{ t('Sent') }}</span>

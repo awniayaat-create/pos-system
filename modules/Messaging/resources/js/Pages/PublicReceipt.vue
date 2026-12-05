@@ -6,7 +6,7 @@ import { useMoney } from '@/Composables/useMoney';
 
 defineProps({ shop: String, receipt: Object });
 const { t } = useTrans();
-const { money } = useMoney();
+const { money, foreignMoney } = useMoney();
 const when = (iso) => new Date(iso).toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const qty = (q) => Number(q).toLocaleString('en-US', { maximumFractionDigits: 3 });
 </script>
@@ -40,7 +40,7 @@ const qty = (q) => Number(q).toLocaleString('en-US', { maximumFractionDigits: 3 
                     <div v-if="receipt.discount" class="flex justify-between text-success"><span>{{ t('Discounts') }}</span><span class="num">−{{ money(receipt.discount) }}</span></div>
                     <div v-if="receipt.tax" class="flex justify-between text-muted"><span>{{ t('Taxes') }}</span><span class="num">{{ money(receipt.tax) }}</span></div>
                     <div class="flex items-baseline justify-between"><span class="text-base font-semibold">{{ t('Total') }}</span><span class="num text-2xl font-bold">{{ money(receipt.total) }}</span></div>
-                    <div v-for="(p, i) in receipt.payments" :key="i" class="flex justify-between text-muted"><span>{{ p.name }}</span><span class="num">{{ money(p.amount) }}</span></div>
+                    <div v-for="(p, i) in receipt.payments" :key="i" class="flex justify-between text-muted"><span>{{ p.name }}</span><span class="num"><span v-if="p.foreign_amount" class="me-2 font-medium text-ink" dir="ltr">{{ foreignMoney(p.foreign_amount, p.currency) }}</span>{{ money(p.amount) }}</span></div>
                     <div v-if="receipt.change" class="flex justify-between text-muted"><span>{{ t('Change') }}</span><span class="num">{{ money(receipt.change) }}</span></div>
                 </div>
                 <p class="mt-5 text-center text-sm text-muted">{{ t('Thank you for your visit') }}</p>
