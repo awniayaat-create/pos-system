@@ -23,7 +23,7 @@ import OrdersModal from '../../pos/components/OrdersModal.vue';
 import PinModal from '../../pos/components/PinModal.vue';
 import CustomerModal from '../../pos/components/CustomerModal.vue';
 
-const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object });
+const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object, promotions: { type: Array, default: () => [] } });
 const page = usePage();
 const { t } = useTrans();
 const { toggle: toggleTheme } = useTheme();

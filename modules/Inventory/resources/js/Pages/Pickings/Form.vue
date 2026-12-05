@@ -74,7 +74,7 @@ const title = computed(() => props.picking.number ?? (isReceipt.value ? t('New r
     <Head :title="title" />
     <AdminLayout :title="title">
         <UiPageHeader :title="title" :description="isReceipt ? t('Goods from a supplier') : t('Goods moved between locations')">
-            <Link :href="route('admin.pickings.index', { type: picking.type })" class="text-sm text-muted hover:text-ink">{{ isReceipt ? t('Receipts') : t('Transfers') }}</Link>
+            <Link :href="route('admin.pickings.index', { type: picking.type })" class="text-sm text-muted hover:text-ink">{{ isReceipt ? t('Goods receipts') : t('Transfers') }}</Link>
             <UiBadge v-if="picking.id" :tone="states[picking.state][1]">{{ t(states[picking.state][0]) }}</UiBadge>
         </UiPageHeader>
 
@@ -130,7 +130,7 @@ const title = computed(() => props.picking.number ?? (isReceipt.value ? t('New r
                         <label class="ui-label">{{ t('Note') }}</label>
                         <textarea v-model="form.note" :disabled="!editable" rows="2" class="ui-field" />
                     </div>
-                    <p v-if="picking.done_at" class="text-xs text-muted">{{ t('Done') }} {{ new Date(picking.done_at).toLocaleString() }}</p>
+                    <p v-if="picking.done_at" class="text-xs text-muted">{{ t('Validated') }} {{ new Date(picking.done_at).toLocaleString() }}</p>
                 </UiCard>
                 <div v-if="editable" class="flex flex-col gap-2">
                     <UiButton icon="check" :loading="form.processing && form.validate" :disabled="!form.lines.length" @click="save(true)">{{ t('Validate') }}</UiButton>

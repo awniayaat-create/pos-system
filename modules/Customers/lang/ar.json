@@ -1,5 +1,4 @@
 {
-    "Customers": "العملاء",
     "0 means no limit": "0 يعني بلا حد",
     "Add customers here or from the cashier screen.": "أضف العملاء من هنا أو من شاشة الكاشير.",
     "Adjust balance": "تسوية الرصيد",
@@ -37,10 +36,10 @@
     "Choose how the customer pays.": "اختر طريقة دفع العميل.",
     ":count customers": ":count عملاء",
     "Sale": "بيع",
-    "Payment": "دفعة",
     "Opening": "افتتاحي",
     "Date": "التاريخ",
     "Type": "النوع",
     "Reference": "المرجع",
-    "Amount": "المبلغ"
+    "Amount": "المبلغ",
+    "Payment received": "دفعة"
 }

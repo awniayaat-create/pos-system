@@ -30,7 +30,7 @@ function save() {
             <UiButton icon="plus" @click="edit()">{{ t('New tax') }}</UiButton>
         </UiPageHeader>
         <UiCard :padded="false">
-            <UiTable clickable :rows="taxes" :columns="[{ key: 'name', label: t('Name') }, { key: 'amount', label: t('Amount'), align: 'end' }, { key: 'price_include', label: t('In price') }, { key: 'is_active', label: t('Status') }]" @row-click="edit">
+            <UiTable clickable :rows="taxes" :columns="[{ key: 'name', label: t('Name') }, { key: 'amount', label: t('Rate'), align: 'end' }, { key: 'price_include', label: t('In price') }, { key: 'is_active', label: t('Status') }]" @row-click="edit">
                 <template #cell-amount="{ row }">{{ parseFloat(row.amount) }}{{ row.type === 'percent' ? '%' : '' }}</template>
                 <template #cell-price_include="{ row }"><UiBadge :tone="row.price_include ? 'info' : 'neutral'">{{ row.price_include ? t('Included') : t('Added') }}</UiBadge></template>
                 <template #cell-is_active="{ row }"><UiBadge :tone="row.is_active ? 'success' : 'neutral'">{{ row.is_active ? t('Active') : t('Inactive') }}</UiBadge></template>
@@ -43,7 +43,7 @@ function save() {
                 <UiInput v-model="form.name" :label="t('Name')" :error="form.errors.name" required />
                 <div class="grid grid-cols-2 gap-4">
                     <UiSelect v-model="form.type" :label="t('Type')" :options="{ percent: t('Percentage'), fixed: t('Fixed amount per unit') }" />
-                    <UiInput v-model="form.amount" inputmode="decimal" :label="t('Amount')" :error="form.errors.amount" required />
+                    <UiInput v-model="form.amount" inputmode="decimal" :label="t('Rate')" :error="form.errors.amount" required />
                 </div>
                 <UiToggle v-if="form.type === 'percent'" v-model="form.price_include" :label="t('Included in the price')" :description="t('The shelf price already contains this tax.')" />
                 <UiToggle v-model="form.is_active" :label="t('Active')" />

@@ -157,7 +157,7 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
                     :disabled="!canValidate || busy"
                     @click="validate"
                 >
-                    <UiIcon name="check" :size="24" /> {{ t('Validate') }}
+                    <UiIcon name="check" :size="24" /> {{ t('Confirm payment') }}
                 </button>
             </div>
         </div>

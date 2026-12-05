@@ -9,7 +9,7 @@ import { useCan } from '@/Composables/useCan';
 const props = defineProps({ type: String, pickings: Object, filters: Object });
 const { t } = useTrans();
 const { can } = useCan();
-const states = computed(() => ({ draft: [t('Draft'), 'warning'], done: [t('Done'), 'success'], cancelled: [t('Cancelled'), 'neutral'] }));
+const states = computed(() => ({ draft: [t('Draft'), 'warning'], done: [t('Validated'), 'success'], cancelled: [t('Cancelled'), 'neutral'] }));
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
 </script>
 
@@ -21,7 +21,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
         </UiPageHeader>
         <div class="mb-4 inline-flex rounded-control border border-line bg-surface p-1">
             <Link v-for="tab in ['receipt', 'transfer']" :key="tab" :href="route('admin.pickings.index', { type: tab })" class="rounded-control px-4 py-1.5 text-sm font-medium" :class="type === tab ? 'bg-primary text-primary-fg' : 'text-muted hover:text-ink'">
-                {{ tab === 'receipt' ? t('Receipts') : t('Transfers') }}
+                {{ tab === 'receipt' ? t('Goods receipts') : t('Transfers') }}
             </Link>
         </div>
         <UiCard :padded="false">

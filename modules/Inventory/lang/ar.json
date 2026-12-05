@@ -36,7 +36,6 @@
     "Cancelled": "ملغى",
     "Count a location, compare with the system, and fix the differences in one go.": "اجرد موقع، قارنه بالنظام، وصحح الفروقات مرة وحدة.",
     "Draft": "مسودة",
-    "Done": "منجز",
     "In progress": "قيد التنفيذ",
     "Edit location": "تعديل الموقع",
     "Edit supplier": "تعديل المورد",
@@ -67,7 +66,6 @@
     "Quantities on hand, their value, and what to order.": "الكميات المتوفرة وقيمتها وشنو لازم تطلب.",
     "Quantity": "الكمية",
     "Receipts & transfers": "الاستلام والتحويل",
-    "Receipts": "الاستلامات",
     "Reorder at": "حد الطلب",
     "Reorder level": "حد إعادة الطلب",
     "Save draft": "حفظ كمسودة",
@@ -105,5 +103,8 @@
     "Choose two different locations.": "اختر موقعين مختلفين.",
     "This count is already done.": "هذا الجرد منجز.",
     "The main location stays active.": "الموقع الرئيسي يبقى فعال.",
-    "Stock movements": "حركات المخزون"
+    "Stock movements": "حركات المخزون",
+    "Validate": "تأكيد",
+    "Validated": "منجز",
+    "Goods receipts": "الاستلامات"
 }

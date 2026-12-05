@@ -5,8 +5,10 @@ namespace Modules\Orders;
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Modules\Orders\Contracts\CustomerAccounts;
+use Modules\Orders\Contracts\OrderHistory;
 use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Services\DashboardCards;
+use Modules\Orders\Services\EloquentOrderHistory;
 use Modules\Orders\Services\NoCustomerAccounts;
 use Modules\Orders\Services\NoPromotions;
 use Modules\Orders\Services\OrderSessionSales;
@@ -22,6 +24,7 @@ class OrdersServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(SessionSalesProvider::class, OrderSessionSales::class);
+        $this->app->singleton(OrderHistory::class, EloquentOrderHistory::class);
         // The Customers module replaces this with real accounts.
         $this->app->singletonIf(CustomerAccounts::class, NoCustomerAccounts::class);
         $this->app->singletonIf(PromotionPolicy::class, NoPromotions::class);

@@ -83,7 +83,7 @@ function when(p) {
                     </div>
                 </div>
                 <div>
-                    <UiSelect v-model="form.applies_to" :label="t('On')" :options="{ all: t('Every product'), category: t('Some categories'), product: t('Some products') }" />
+                    <UiSelect v-model="form.applies_to" :label="t('Applies to')" :options="{ all: t('Every product'), category: t('Some categories'), product: t('Some products') }" />
                     <div v-if="form.applies_to === 'category'" class="mt-2 flex flex-wrap gap-2">
                         <label v-for="c in categories" :key="c.id" class="flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-sm" :class="form.category_ids.includes(c.id) ? 'border-primary bg-primary/10 text-primary' : 'border-line'">
                             <input v-model="form.category_ids" type="checkbox" :value="c.id" class="hidden" /> {{ c.name }}

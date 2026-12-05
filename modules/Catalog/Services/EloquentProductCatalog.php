@@ -130,4 +130,9 @@ class EloquentProductCatalog implements ProductCatalog
     {
         return array_values(array_filter(array_map('trim', explode(',', (string) Setting::get('catalog.scale_prefixes', '')))));
     }
+
+    public function categoryNames(): array
+    {
+        return Category::orderBy('name')->pluck('name', 'id')->all();
+    }
 }
