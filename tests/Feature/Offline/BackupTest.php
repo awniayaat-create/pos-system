@@ -26,6 +26,8 @@ class BackupTest extends TestCase
     {
         if ($this->dir) {
             File::deleteDirectory($this->dir);
+            // The other tests expect empty tables (RefreshDatabase migrates only once per run).
+            $this->artisan('migrate:fresh', ['--force' => true]);
         }
         parent::tearDown();
     }
