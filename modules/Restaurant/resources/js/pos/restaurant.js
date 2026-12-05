@@ -5,6 +5,8 @@ import { groupsFor, ticketLines, unsentCount } from '../options';
 import { printKitchenTickets } from '../kitchen-print';
 
 const newUuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+const fingerprint = (order) => JSON.stringify([ticketLines(order.lines), order.ticket?.guests ?? 0]);
+export const isDirty = (order) => !!order?.ticket && order.ticket.saved !== fingerprint(order);
 const toast = (type, message) => window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }));
 
 /**
@@ -32,6 +34,7 @@ export const useRestaurant = defineStore('restaurant', {
         busy: false,
         loadedAt: null,
         labels: {},
+        pendingApproval: null, // { permission, kind } for the screen's PIN dialog
     }),
 
     getters: {
@@ -106,7 +109,7 @@ export const useRestaurant = defineStore('restaurant', {
                 try {
                     this.busy = true;
                     const { data } = await axios.get(route('pos.restaurant.tickets.show', uuid));
-                    if (local && local.ticket?.dirty) {
+                    if (local && isDirty(local)) {
                         pos.selectOrder(uuid); // unsaved changes on this device win; they are saved next
                     } else {
                         this.loadIntoTab(data.ticket);
@@ -121,7 +124,8 @@ export const useRestaurant = defineStore('restaurant', {
                 const order = pos.newOrder();
                 order.uid = newUuid();
                 pos.currentUid = order.uid;
-                order.ticket = { uuid: order.uid, table_id: table?.id ?? null, name: table?.name ?? this.labels.takeaway ?? 'Takeaway', guests: 0, version: null, dirty: false };
+                order.ticket = { uuid: order.uid, table_id: table?.id ?? null, name: table?.name ?? this.labels.takeaway ?? 'Takeaway', guests: 0, version: null };
+                order.ticket.saved = fingerprint(order);
             }
             this.view = null;
         },
@@ -140,7 +144,8 @@ export const useRestaurant = defineStore('restaurant', {
                 taxes: pos.productsById.get(l.product_id)?.taxes ?? [],
                 price_overridden: false,
             }));
-            order.ticket = { uuid: ticket.uuid, table_id: ticket.table_id, name: ticket.name, guests: ticket.guests, version: ticket.version, dirty: false };
+            order.ticket = { uuid: ticket.uuid, table_id: ticket.table_id, name: ticket.name, guests: ticket.guests, version: ticket.version };
+            order.ticket.saved = fingerprint(order);
             pos.selectedKey = order.lines.at(-1)?.key ?? null;
             pos.applyPromotions(order);
         },
@@ -149,15 +154,11 @@ export const useRestaurant = defineStore('restaurant', {
         async leaveCurrent() {
             const order = this.pos?.current;
             if (!order?.ticket) return;
-            if (!order.lines.length && !order.ticket.version) {
+            if ((!order.lines.length && !order.ticket.version) || (order.ticket.version && !isDirty(order))) {
                 this.pos.discardOrder(order.uid);
                 return;
             }
             if (await this.save(order)) this.pos.discardOrder(order.uid);
-        },
-
-        markDirty() {
-            if (this.pos?.current?.ticket) this.pos.current.ticket.dirty = true;
         },
 
         /** Saves the bill on the server; with send, what is new goes to the kitchen (and prints there). */
@@ -180,7 +181,7 @@ export const useRestaurant = defineStore('restaurant', {
                 for (const l of order.lines) l.sent = sent[l.key] ?? l.sent;
                 order.ticket.version = data.ticket.version;
                 order.ticket.name = data.ticket.name;
-                order.ticket.dirty = false;
+                order.ticket.saved = fingerprint(order);
                 delete order.approvals?.void;
                 if (data.kitchen?.length) {
                     await printKitchenTickets(data.kitchen, this.labels, this.pos.settings.receipt?.width);
@@ -213,14 +214,13 @@ export const useRestaurant = defineStore('restaurant', {
         },
 
         async beforePay(order) {
-            if (order.ticket && (unsentCount(order.lines) > 0 || order.ticket.dirty)) await this.save(order, true);
+            if (order.ticket && (unsentCount(order.lines) > 0 || isDirty(order))) await this.save(order, true);
         },
 
         setGuests(n) {
             const t = this.pos.current?.ticket;
             if (!t) return;
             t.guests = Math.max(0, n);
-            t.dirty = true;
         },
 
         // ---- move, merge, split ----
