@@ -1,0 +1,17 @@
+{
+    "name": "Purchasing",
+    "title": { "ar": "المشتريات والموردون", "en": "Purchasing" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Inventory", "Messaging"],
+    "provider": "Modules\\Purchasing\\PurchasingServiceProvider",
+    "permissions": [
+        { "key": "purchases.view", "defaults": ["manager", "stock_keeper", "accountant"] },
+        { "key": "purchases.manage", "defaults": ["manager", "stock_keeper"] },
+        { "key": "payables.pay", "defaults": ["manager", "accountant"] }
+    ],
+    "menu": [
+        { "key": "purchase-orders", "route": "admin.purchases.index", "label": "Purchase orders", "icon": "shopping-bag", "group": "inventory", "permission": "purchases.view", "order": 15 },
+        { "key": "supplier-bills", "route": "admin.bills.index", "label": "Supplier bills", "icon": "receipt-text", "group": "inventory", "permission": "purchases.view", "order": 16 }
+    ]
+}

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Payments\Data\PaymentMethodData;
 use Modules\Payments\Enums\PaymentType;
 use Modules\Payments\Models\PaymentMethod;
 
@@ -19,6 +20,7 @@ class PaymentMethodController extends Controller
             'methods' => PaymentMethod::orderBy('sort')->orderBy('id')->get(),
             'types' => array_column(PaymentType::cases(), 'value'),
             'currencies' => array_keys(config('pos.foreign_currencies')),
+            'wallets' => PaymentMethodData::WALLETS,
         ]);
     }
 
@@ -45,6 +47,9 @@ class PaymentMethodController extends Controller
             'sort' => ['nullable', 'integer', 'min:0'],
             'journal_code' => ['nullable', 'string', 'max:32'],
             'currency' => ['nullable', 'required_if:type,foreign_cash', Rule::in(array_keys(config('pos.foreign_currencies')))],
-        ]) + ['currency' => null];
+            'wallet' => ['nullable', 'required_if:type,transfer', Rule::in(PaymentMethodData::WALLETS)],
+            'merchant_qr' => ['nullable', 'string', 'max:500'],
+            'require_reference' => ['boolean'],
+        ]) + ['currency' => null, 'wallet' => null, 'merchant_qr' => null];
     }
 }

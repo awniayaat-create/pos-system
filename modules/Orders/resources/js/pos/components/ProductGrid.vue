@@ -19,8 +19,9 @@ const inCategory = (p) => {
 };
 const visible = computed(() => {
     const q = search.value.trim().toLowerCase();
+    // Variants (sizes, colours) sit behind their product, unless a search names one.
     return props.products.filter((p) =>
-        q ? p.name.toLowerCase().includes(q) || p.name_alt?.toLowerCase().includes(q) || p.sku?.toLowerCase() === q || p.barcodes.some((b) => b.barcode === q) : inCategory(p),
+        q ? p.name.toLowerCase().includes(q) || p.name_alt?.toLowerCase().includes(q) || p.sku?.toLowerCase() === q || p.barcodes.some((b) => b.barcode === q) : !p.parent_id && inCategory(p),
     );
 });
 const topCategories = computed(() => props.categories.filter((c) => !c.parent_id));

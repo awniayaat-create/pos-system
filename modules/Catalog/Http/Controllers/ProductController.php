@@ -63,7 +63,7 @@ class ProductController extends Controller
 
     public function edit(Product $product): Response
     {
-        return $this->form($product->load(['taxes:id', 'barcodes']));
+        return $this->form($product->load(['taxes:id', 'barcodes', 'variants.barcodes', 'parent:id,name']));
     }
 
     public function store(ProductRequest $request, ProductWriter $writer): RedirectResponse
@@ -97,6 +97,11 @@ class ProductController extends Controller
                 'tax_ids' => $product->taxes->pluck('id'),
                 'barcodes' => $product->barcodes->map(fn ($b) => ['barcode' => $b->barcode, 'quantity' => (string) (float) $b->quantity])->values(),
                 'image' => $product->imageUrl(),
+                'parent' => $product->parent?->only(['id', 'name']),
+                'variant' => $product->variant,
+                'variants' => $product->variants->map(fn (Product $v) => [
+                    'id' => $v->id, 'variant' => $v->variant, 'sku' => $v->sku, 'price' => $v->price, 'barcode' => $v->barcodes->first()?->barcode,
+                ])->values(),
             ] : null,
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'taxes' => Tax::orderBy('sequence')->get(['id', 'name', 'is_active']),

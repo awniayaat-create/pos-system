@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    // ZainCash merchant gateway (modules/Wallets). Empty = wallets are paid by QR and a typed transfer number.
+    'zaincash' => [
+        'msisdn' => env('ZAINCASH_MSISDN'),
+        'merchant_id' => env('ZAINCASH_MERCHANT_ID'),
+        'secret' => env('ZAINCASH_SECRET'),
+        'service_type' => env('ZAINCASH_SERVICE_TYPE', 'POS'),
+        'live' => (bool) env('ZAINCASH_LIVE', false),
+    ],
+
 ];

@@ -5,6 +5,7 @@ use Modules\Catalog\Http\Controllers\AvailabilityController;
 use Modules\Catalog\Http\Controllers\CategoryController;
 use Modules\Catalog\Http\Controllers\ProductController;
 use Modules\Catalog\Http\Controllers\TaxController;
+use Modules\Catalog\Http\Controllers\VariantController;
 
 Route::middleware(['auth', 'permission:products.availability'])
     ->post('products/{product}/availability', AvailabilityController::class)->name('products.availability');
@@ -17,6 +18,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::post('products/{product}', [ProductController::class, 'update'])->name('products.update'); // POST: the form may carry an image
         Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+        Route::post('products/{product}/variants', [VariantController::class, 'store'])->name('products.variants.store');
     });
 
     Route::middleware('permission:catalog.configure')->group(function () {

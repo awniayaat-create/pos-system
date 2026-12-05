@@ -15,6 +15,7 @@ import { loadExtensions } from '../../pos/extensions';
 import { connectBridge } from '@modules/Receipts/resources/js/bridge';
 import { buildReceipt } from '../../pos/receipt';
 import ProductGrid from '../../pos/components/ProductGrid.vue';
+import VariantModal from '../../pos/components/VariantModal.vue';
 import OrderPanel from '../../pos/components/OrderPanel.vue';
 import PaymentPanel from '../../pos/components/PaymentPanel.vue';
 import ReceiptPanel from '../../pos/components/ReceiptPanel.vue';
@@ -112,8 +113,23 @@ function beep(ok) {
 function soldOut() {
     window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message: t('This item is sold out.') } }));
 }
+const variantsOf = ref({ product: null, list: [] });
+function pickVariant(product) {
+    const list = pos.products.filter((p) => p.parent_id === product.id);
+    if (!list.length) return Promise.resolve(product);
+    return new Promise((resolve) => {
+        variantsOf.value = { product, list, resolve };
+    });
+}
+function variantChosen(v) {
+    const { resolve } = variantsOf.value;
+    variantsOf.value = { product: null, list: [] };
+    resolve?.(v);
+}
 async function addFromGrid(product) {
     if (product.available === false) return soldOut();
+    product = await pickVariant(product);
+    if (!product) return; // closed without a choice
     let options = [];
     if (pos.optionPicker) {
         options = await pos.optionPicker(product);
@@ -256,6 +272,7 @@ onBeforeUnmount(() => {
         <CloseSessionModal v-model="modals.close" />
         <CashMoveModal v-model="modals.cash" />
         <SoldOutModal v-model="modals.soldOut" />
+        <VariantModal :product="variantsOf.product" :variants="variantsOf.list" @pick="variantChosen" @close="variantChosen(null)" />
         <OrdersModal v-model="modals.orders" @reprint="reprint" @refund="refund" />
         <CustomerModal v-if="pos.customersEnabled" v-model="modals.customer" />
         <PinModal v-model="modals.pin" :permission="pinRequest.permission" @done="approved" />

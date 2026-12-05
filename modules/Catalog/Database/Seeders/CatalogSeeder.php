@@ -56,5 +56,13 @@ class CatalogSeeder extends Seeder
         $meat = Category::create(['name' => 'لحوم', 'name_alt' => 'Meat', 'color' => '#be123c', 'sort' => 10]);
         Product::create(['name' => 'لحم غنم (كغم)', 'name_alt' => 'Lamb (kg)', 'category_id' => $meat->id, 'uom' => 'kg', 'price' => 18000, 'cost' => 14000, 'weighable' => true])
             ->barcodes()->create(['barcode' => '2000001']);
+
+        // A product sold in sizes: the cashier taps it and picks one; each size has its own barcode.
+        $drinks = Category::where('name_alt', 'Drinks')->first();
+        $juice = Product::create(['name' => 'عصير برتقال طازج', 'name_alt' => 'Fresh orange juice', 'category_id' => $drinks?->id, 'price' => 2000, 'cost' => 900, 'sort' => 99]);
+        foreach ([['صغير', 'S', 2000, 900], ['وسط', 'M', 3000, 1300], ['كبير', 'L', 4000, 1700]] as [$size, $code, $price, $cost]) {
+            Product::create(['parent_id' => $juice->id, 'variant' => $size, 'name' => 'عصير برتقال طازج - '.$size, 'sku' => 'OJ-'.$code,
+                'category_id' => $drinks?->id, 'price' => $price, 'cost' => $cost])->barcodes()->create(['barcode' => '62900000'.ord($code)]);
+        }
     }
 }

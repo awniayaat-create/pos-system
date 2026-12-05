@@ -95,6 +95,8 @@ class PickingController extends Controller
                 'uom' => $products[$l->product_id]?->uom,
                 'quantity' => (string) (float) $l->quantity,
                 'unit_cost' => Money::toMajor($l->unit_cost),
+                'lot_code' => $l->lot_code,
+                'expires_on' => $l->expires_on ? substr((string) $l->expires_on, 0, 10) : null,
             ])->values(),
             'locations' => StockLocation::internal()->where('is_active', true)->orderBy('id')->get(['id', 'name']),
             'suppliers' => Supplier::where('is_active', true)->orderBy('name')->get(['id', 'name']),
@@ -115,9 +117,11 @@ class PickingController extends Controller
             'lines.*.product_id' => ['required', 'integer', 'exists:products,id'],
             'lines.*.quantity' => ['required', 'regex:/^\d{1,9}(\.\d{1,3})?$/', 'not_regex:/^0+(\.0+)?$/'],
             'lines.*.unit_cost' => ['nullable', 'regex:/^\d+(\.\d+)?$/'],
+            'lines.*.lot_code' => ['nullable', 'string', 'max:40'],
+            'lines.*.expires_on' => ['nullable', 'date'],
         ]);
         $data['type'] = $type;
-        $data['lines'] = array_map(fn ($l) => ['product_id' => (int) $l['product_id'], 'quantity' => $l['quantity'], 'unit_cost' => Money::fromMajor($l['unit_cost'] ?? '0')], $data['lines'] ?? []);
+        $data['lines'] = array_map(fn ($l) => ['product_id' => (int) $l['product_id'], 'quantity' => $l['quantity'], 'unit_cost' => Money::fromMajor($l['unit_cost'] ?? '0'), 'lot_code' => $l['lot_code'] ?? null, 'expires_on' => $l['expires_on'] ?? null], $data['lines'] ?? []);
 
         return $data;
     }

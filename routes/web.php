@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ManagerController;
 use App\Http\Controllers\Offline\ActivationController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\ProfileController;
@@ -15,6 +16,8 @@ Route::post('/locale', LocaleController::class)->name('locale.update');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/manager', [ManagerController::class, 'page'])->middleware('permission:manager.app')->name('manager');
+    Route::get('/manager/data', [ManagerController::class, 'data'])->middleware('permission:manager.app')->name('manager.data');
 
     Route::post('/pos/pin/approve', [PinController::class, 'approve'])->middleware('throttle:20,1')->name('pos.pin.approve');
     Route::post('/pos/pin/cashier', [PinController::class, 'cashier'])->middleware('throttle:20,1')->name('pos.pin.cashier');

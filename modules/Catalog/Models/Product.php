@@ -21,7 +21,7 @@ class Product extends Model
 
     public const UOMS = ['unit', 'kg', 'g', 'l', 'm'];
 
-    protected $fillable = ['name', 'name_alt', 'sku', 'category_id', 'type', 'uom', 'price', 'cost', 'image_path', 'color', 'is_active', 'pos_visible', 'available', 'weighable', 'sort'];
+    protected $fillable = ['parent_id', 'variant', 'name', 'name_alt', 'sku', 'category_id', 'type', 'uom', 'price', 'cost', 'image_path', 'color', 'is_active', 'pos_visible', 'available', 'weighable', 'sort'];
 
     protected function casts(): array
     {
@@ -43,6 +43,16 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort')->orderBy('id');
     }
 
     public function barcodes(): HasMany
@@ -83,6 +93,8 @@ class Product extends Model
             color: $this->color,
             weighable: $this->weighable,
             available: $this->available ?? true,
+            parentId: $this->parent_id,
+            variant: $this->variant,
         );
     }
 }

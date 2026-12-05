@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Inventory\Http\Controllers\CountController;
+use Modules\Inventory\Http\Controllers\ExpiryController;
 use Modules\Inventory\Http\Controllers\PickingController;
 use Modules\Inventory\Http\Controllers\SetupController;
 use Modules\Inventory\Http\Controllers\StockController;
@@ -11,12 +12,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::get('stock', [StockController::class, 'index'])->name('stock.index');
         Route::get('stock/moves', [StockController::class, 'moves'])->name('stock.moves');
         Route::get('stock/products', [StockController::class, 'products'])->name('stock.products');
+        Route::get('stock/expiry', [ExpiryController::class, 'index'])->name('stock.expiry');
         Route::get('pickings', [PickingController::class, 'index'])->name('pickings.index');
         Route::get('pickings/{picking}', [PickingController::class, 'edit'])->whereNumber('picking')->name('pickings.edit');
         Route::get('counts', [CountController::class, 'index'])->name('counts.index');
         Route::get('counts/{count}', [CountController::class, 'show'])->name('counts.show');
     });
     Route::middleware('permission:stock.adjust')->group(function () {
+        Route::post('stock/lots/{lot}/scrap', [ExpiryController::class, 'scrap'])->name('stock.lots.scrap');
         Route::post('stock/{product}/adjust', [StockController::class, 'adjust'])->name('stock.adjust');
         Route::post('stock/{product}/receive', [StockController::class, 'receive'])->name('stock.receive');
         Route::post('stock/{product}/reorder', [StockController::class, 'reorder'])->name('stock.reorder');

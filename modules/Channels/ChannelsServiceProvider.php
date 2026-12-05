@@ -62,5 +62,17 @@ class ChannelsServiceProvider extends ModuleServiceProvider
 
             return $open ? [['key' => 'channel_orders', 'label' => __('Open delivery orders'), 'icon' => 'bike', 'tone' => 'warning', 'value' => (string) $open]] : [];
         }, priority: 50);
+        $hooks->add('manager.sections', function ($user) {
+            if (! $user?->hasPermission('channels.handle')) {
+                return [];
+            }
+            $states = ['new' => __('New'), 'accepted' => __('In the kitchen'), 'ready' => __('Ready'), 'out' => __('On the way'), 'delivered' => __('Delivered')];
+            $rows = ChannelOrder::open()->with('channel:id,name')->oldest()->limit(10)->get()->map(fn (ChannelOrder $o) => [
+                'label' => $o->channel->name.' · '.$o->number, 'hint' => ($states[$o->state] ?? $o->state).' · '.$o->created_at->diffForHumans(),
+                'value' => $o->total, 'money' => true, 'tone' => $o->state === 'new' ? 'warning' : null,
+            ])->all();
+
+            return [['key' => 'delivery', 'kind' => 'rows', 'order' => 50, 'title' => __('Open delivery orders'), 'empty' => __('No open delivery orders.'), 'rows' => $rows]];
+        }, priority: 50);
     }
 }

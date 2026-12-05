@@ -14,5 +14,16 @@
     "Payment method saved.": "تم حفظ طريقة الدفع.",
     "Loyalty points": "نقاط الولاء",
     "Foreign banknotes": "عملة أجنبية نقداً",
-    "Currency": "العملة"
+    "Currency": "العملة",
+    "AsiaHawala": "آسيا حوالة",
+    "Ask for the transfer number": "اطلب رقم الحوالة",
+    "FIB": "المصرف العراقي الأول FIB",
+    "FastPay": "فاست باي",
+    "Other": "أخرى",
+    "Qi Card": "كي كارد",
+    "Shop QR or wallet number": "رمز QR للمحل أو رقم المحفظة",
+    "Shown as a QR code for the customer to scan and pay.": "يظهر كرمز QR يمسحه الزبون ويدفع.",
+    "The cashier cannot finish the sale without it.": "لا يُكمل الكاشير البيع بدونه.",
+    "Wallet": "المحفظة",
+    "ZainCash": "زين كاش"
 }

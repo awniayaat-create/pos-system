@@ -57,6 +57,7 @@ class CoreServiceProvider extends ServiceProvider
 
         $menu = $this->app->make(MenuRegistry::class);
         $menu->add(['key' => 'dashboard', 'route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'layout-dashboard', 'group' => 'main', 'order' => 0]);
+        $menu->add(['key' => 'manager-app', 'route' => 'manager', 'label' => 'Manager app', 'icon' => 'gauge', 'group' => 'main', 'permission' => 'manager.app', 'order' => 1]);
         $menu->add(['key' => 'users', 'route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'users', 'group' => 'system', 'permission' => 'users.manage', 'order' => 10]);
         $menu->add(['key' => 'roles', 'route' => 'admin.roles.index', 'label' => 'Roles & permissions', 'icon' => 'shield-check', 'group' => 'system', 'permission' => 'roles.manage', 'order' => 20]);
         $menu->add(['key' => 'modules', 'route' => 'admin.modules.index', 'label' => 'Modules', 'icon' => 'blocks', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 30]);
@@ -73,6 +74,7 @@ class CoreServiceProvider extends ServiceProvider
         $permissions->register('settings.manage', 'System');
         $permissions->register('activity.view', 'System', [Roles::MANAGER, Roles::ACCOUNTANT]);
         $permissions->register('admin.access', 'System', [Roles::MANAGER, Roles::STOCK_KEEPER, Roles::ACCOUNTANT]);
+        $permissions->register('manager.app', 'System', [Roles::MANAGER]);
     }
 
     private function registerCoreSettings(): void

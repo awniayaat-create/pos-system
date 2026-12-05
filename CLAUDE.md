@@ -32,6 +32,10 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `modules/Recipes`: a dish with a recipe takes its ingredients from stock (`Inventory\Contracts\StockComponents`); central
   kitchen batches and waste go through `Inventory\Contracts\StockOperations`. See `docs/adr/0009-recipes-and-central-kitchen.md`.
 
+- `modules/Purchasing` (orders, receiving through `StockOperations::receive`, supplier bills), variants
+  (`products.parent_id`), lots with FEFO (`stock_lots`, in `StockLedger`), `modules/Wallets` (QR, transfer number,
+  ZainCash gateway) and the manager app (`/manager`, hook `manager.sections`). See `docs/adr/0010-purchasing-lots-wallets-manager.md`.
+
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.

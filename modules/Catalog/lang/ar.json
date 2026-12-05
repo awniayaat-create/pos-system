@@ -90,5 +90,13 @@
     "Marked sold out everywhere.": "انطفى الصنف بكل القنوات.",
     "This item is sold out.": "هذا الصنف نافد.",
     "A sold out item cannot be sold here, by the waiters or on the delivery apps until it is back on sale.": "الصنف النافد ما ينباع هنا ولا عند النادل ولا بتطبيقات التوصيل لحد ما يرجع للبيع.",
-    "No connection: try again.": "ماكو اتصال: حاول مرة ثانية."
+    "No connection: try again.": "ماكو اتصال: حاول مرة ثانية.",
+    "A variant cannot have variants.": "لا يمكن أن يكون للصنف المتفرع أصناف متفرعة.",
+    "A variant of": "صنف متفرع من",
+    "Add variant": "إضافة صنف متفرع",
+    "SKU": "الرمز SKU",
+    "Sizes or colours, each with its own SKU, barcode, price and stock. The cashier taps the product and picks one.": "مقاسات أو ألوان، لكل منها رمزه وباركوده وسعره ومخزونه. الكاشير يضغط المنتج ويختار واحدًا.",
+    "Variant added.": "أُضيف الصنف المتفرع.",
+    "Variants": "الأصناف المتفرعة (مقاسات وألوان)",
+    "e.g. Large, Red / M": "مثلًا: كبير، أحمر / M"
 }

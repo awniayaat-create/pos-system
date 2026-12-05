@@ -1,0 +1,16 @@
+{
+    "Ask ZainCash for the payment": "اطلب الدفع من زين كاش",
+    "From the customer's phone": "من هاتف الزبون",
+    "Paid. You can close this page.": "تم الدفع. يمكنك إغلاق هذه الصفحة.",
+    "Send back": "يُعاد للزبون",
+    "The customer scans and pays on their phone. This closes by itself when ZainCash confirms.": "يمسح الزبون الرمز ويدفع من هاتفه. تُغلق هذه النافذة وحدها عند تأكيد زين كاش.",
+    "The customer scans the code and sends the amount.": "يمسح الزبون الرمز ويرسل المبلغ.",
+    "The payment did not go through.": "لم يتم الدفع.",
+    "To pay": "للدفع",
+    "Transfer number": "رقم الحوالة",
+    "Transfer number (optional)": "رقم الحوالة (اختياري)",
+    "Type the transfer number from the customer's phone.": "اكتب رقم الحوالة من هاتف الزبون.",
+    "Wallets": "المحافظ الإلكترونية",
+    "ZainCash is not set up on the server.": "زين كاش غير مُعدّ على الخادم.",
+    "ZainCash refused the request: :reason": "رفض زين كاش الطلب: :reason"
+}
