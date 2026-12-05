@@ -22,7 +22,7 @@ class ChannelApiController extends Controller
 
     public function menu(Request $request, string $code, ProductCatalog $catalog): JsonResponse
     {
-        $this->channel($request, $code);
+        $channel = $this->channel($request, $code);
         $menu = $catalog->posCatalog();
 
         return response()->json([
@@ -32,6 +32,8 @@ class ChannelApiController extends Controller
                 'price' => $p['price'], 'image' => $p['image'], 'available' => $p['available'] ?? true,
             ], $menu['products']),
             'currency' => config('pos.currency'),
+            'accepting' => ! $channel->isPaused(),
+            'paused_until' => $channel->isPaused() ? $channel->paused_until->toIso8601String() : null,
             'version' => $menu['version'],
         ]);
     }

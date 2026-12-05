@@ -57,5 +57,19 @@
     "Kind": "النوع",
     "Code": "الرمز",
     "Colour": "اللون",
-    "Latest orders": "آخر الطلبات"
+    "Latest orders": "آخر الطلبات",
+    ":n min": ":n دقيقة",
+    "A paused app takes no new orders; customers see the shop as busy. Phone orders still come in.": "التطبيق الموقوف ما ياخذ طلبات جديدة والزبون يشوف المحل مشغول. طلبات الهاتف تبقى توصل.",
+    "Busy: :n apps paused": "مشغول: :n تطبيقات موقوفة",
+    "Kitchen busy?": "المطبخ مضغوط؟",
+    "Most app orders per time slot, all apps together (0 = no limit)": "أكثر عدد طلبات تطبيقات بكل فترة، لكل التطبيقات سوا (0 = بلا حد)",
+    "Most orders per time slot (empty = no limit)": "أكثر عدد طلبات بكل فترة (فارغ = بلا حد)",
+    "Open again": "افتح من جديد",
+    "Pause delivery apps": "إيقاف تطبيقات التوصيل مؤقتاً",
+    "Paused": "موقوف مؤقتاً",
+    "Paused until :time": "موقوف لحد :time",
+    "Switched off": "مطفية",
+    "The kitchen is busy: try again later.": "المطبخ مشغول: حاول بعدين.",
+    "Time slot for order limits (minutes)": "فترة حد الطلبات (دقيقة)",
+    "Too many orders right now: try again in a few minutes.": "الطلبات هواية هسه: حاول بعد دقايق."
 }

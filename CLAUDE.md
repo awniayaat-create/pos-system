@@ -29,6 +29,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `modules/Channels` + `modules/Delivery`: delivery apps, phone orders, drivers. A channel order is paid at a register
   through an order tab whose uid is its uuid (`channel` on the order). Sold out = `products.available`. See `docs/adr/0008-order-channels.md`.
 
+- `modules/Recipes`: a dish with a recipe takes its ingredients from stock (`Inventory\Contracts\StockComponents`); central
+  kitchen batches and waste go through `Inventory\Contracts\StockOperations`. See `docs/adr/0009-recipes-and-central-kitchen.md`.
+
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.

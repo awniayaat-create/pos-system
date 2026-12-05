@@ -1,0 +1,66 @@
+<?php
+
+namespace Modules\Inventory\Services;
+
+use App\Core\Audit\Audit;
+use App\Core\Money\Money;
+use Illuminate\Support\Facades\DB;
+use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Inventory\Contracts\StockOperations;
+use Modules\Inventory\Events\StockCostsChanged;
+use Modules\Inventory\Models\StockLocation;
+
+class LedgerStockOperations implements StockOperations
+{
+    public function __construct(private StockLedger $ledger, private ProductCatalog $catalog, private AverageCost $avco) {}
+
+    public function shelves(): array
+    {
+        return StockLocation::internal()->with('warehouse')->orderBy('id')->get()
+            ->map(fn (StockLocation $l) => ['id' => $l->id, 'name' => trim(($l->warehouse?->name ? $l->warehouse->name.' / ' : '').$l->name)])->all();
+    }
+
+    public function produce(int $productId, string $quantity, array $components, ?int $shelfId, array $reference): array
+    {
+        $shelf = $this->shelf($shelfId);
+        $production = StockLocation::ofType('production');
+        $qtyMilli = Money::fromMajor($quantity, 3);
+        abort_if($qtyMilli <= 0, 422, __('Make at least some.'));
+
+        return DB::transaction(function () use ($productId, $quantity, $components, $shelf, $production, $qtyMilli, $reference) {
+            $products = $this->catalog->findMany([$productId, ...array_column($components, 'product_id')]);
+            $total = 0;
+            foreach ($components as $c) {
+                $cost = $products[$c['product_id']]?->cost ?? 0;
+                $total += Money::divRound(Money::fromMajor($c['quantity'], 3) * $cost, 1000);
+                if ($products[$c['product_id']]?->tracksStock()) {
+                    $this->ledger->move($c['product_id'], $shelf, $production, $c['quantity'], ['unit_cost' => $cost, 'reason' => 'production'] + $reference);
+                }
+            }
+            $unit = Money::divRound($total * 1000, $qtyMilli);
+            $product = $products[$productId];
+            if ($product->tracksStock()) {
+                $newCost = $this->avco->blend($productId, $product->cost, $qtyMilli, $unit);
+                $this->ledger->move($productId, $production, $shelf, $quantity, ['unit_cost' => $unit, 'reason' => 'production'] + $reference);
+                $this->catalog->setCost($productId, $newCost);
+                StockCostsChanged::dispatch([$productId]);
+            }
+
+            return ['cost' => $total, 'unit_cost' => $unit];
+        });
+    }
+
+    public function scrap(int $productId, string $quantity, ?int $shelfId, string $reason, array $reference = []): int
+    {
+        $product = $this->catalog->find($productId) ?? abort(404);
+        $move = $this->ledger->move($productId, $this->shelf($shelfId), StockLocation::ofType('scrap'), $quantity, ['unit_cost' => $product->cost, 'reason' => mb_substr($reason, 0, 190)] + $reference);
+        Audit::log('stock.scrapped', $move, ['product' => $product->name, 'quantity' => $quantity, 'reason' => $reason]);
+
+        return Money::divRound(Money::fromMajor($quantity, 3) * $product->cost, 1000);
+    }
+
+    private function shelf(?int $id): StockLocation
+    {
+        return ($id ? StockLocation::internal()->find($id) : null) ?? StockLocation::main();
+    }
+}

@@ -14,6 +14,8 @@ const now = ref(Date.now());
 const cancelling = ref(null);
 const reason = ref('');
 const dispatching = ref(null);
+const busyOpen = ref(false);
+const untilText = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 const tabs = computed(() => [
     { key: 'new', label: t('New'), icon: 'bell' },
@@ -72,7 +74,10 @@ async function pickCourier(courier) {
                 <UiIcon :name="tab.icon" :size="16" /> {{ tab.label }}
                 <span class="num rounded-full px-1.5 text-xs" :class="c.tab === tab.key ? 'bg-primary-fg/20' : 'bg-ink/10'">{{ c.byStage[tab.key].length }}</span>
             </button>
-            <UiButton variant="ghost" icon="x" class="ms-auto" :title="t('Close')" @click="c.open = false" />
+            <UiButton v-if="c.apps.length" variant="secondary" size="sm" icon="pause" class="ms-auto" :class="{ 'text-warning': c.paused.length }" @click="busyOpen = true">
+                {{ c.paused.length ? t('Busy: :n apps paused', { n: c.paused.length }) : t('Kitchen busy?') }}
+            </UiButton>
+            <UiButton variant="ghost" icon="x" :class="{ 'ms-auto': !c.apps.length }" :title="t('Close')" @click="c.open = false" />
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
@@ -144,6 +149,22 @@ async function pickCourier(courier) {
                     <span class="text-xs text-muted">{{ d.out ? `${d.out} ${t('on the way')}` : t('Free') }}</span>
                 </button>
             </div>
+        </UiModal>
+        <UiModal v-model="busyOpen" :title="t('Pause delivery apps')" size="sm">
+            <p class="mb-3 text-sm text-muted">{{ t('A paused app takes no new orders; customers see the shop as busy. Phone orders still come in.') }}</p>
+            <ul class="space-y-3">
+                <li v-for="ch in c.apps" :key="ch.id" class="rounded-control border border-line p-3">
+                    <div class="mb-2 flex items-center gap-2">
+                        <span class="h-2.5 w-2.5 rounded-full" :style="{ background: ch.color ?? 'rgb(var(--color-primary))' }" />
+                        <span class="font-medium">{{ ch.name }}</span>
+                        <span v-if="ch.paused_until && new Date(ch.paused_until) > new Date()" class="ms-auto text-xs text-warning">{{ t('Paused until :time', { time: untilText(ch.paused_until) }) }}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <UiButton v-for="m in [15, 30, 60]" :key="m" size="sm" variant="secondary" @click="c.pause(ch, m)">{{ t(':n min', { n: m }) }}</UiButton>
+                        <UiButton v-if="ch.paused_until && new Date(ch.paused_until) > new Date()" size="sm" variant="success" icon="play" @click="c.pause(ch, 0)">{{ t('Open again') }}</UiButton>
+                    </div>
+                </li>
+            </ul>
         </UiModal>
     </div>
 </template>
