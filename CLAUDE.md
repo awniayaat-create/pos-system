@@ -9,6 +9,8 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Modules talk to each other only through `Contracts`, `Events`, `Enums`, `Support`, `Data`. `ArchitectureTest` enforces it.
 - **Money is integers** in minor units (`App\Core\Money\Money`, JS twin `resources/js/pos-app/engine/money.js`). Never floats.
 - **Stock is a ledger** of moves; quantities on hand are a cache updated in the same transaction.
+- **Reports keep their own read model** (`report_*` tables) fed by `OrderPaid`, in the shop's local time (`pos.timezone`). Rebuild with `php artisan reports:rebuild`.
+- **One English key, one meaning**: all `lang/ar.json` files merge into one table; `TranslationsTest` fails on a key translated two ways.
 - Paid orders are never edited; corrections are refunds linked to the original.
 - Sensitive actions are written with `App\Core\Audit\Audit::log()`.
 

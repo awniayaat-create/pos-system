@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 final class OrderData
 {
     /**
-     * @param  list<array{id: int, product_id: int, quantity: string, unit_cost: int, total: int, subtotal: int}>  $lines
+     * @param  list<array{id: int, product_id: int, quantity: string, unit_cost: int, total: int, subtotal: int, name: string, gross: int, discount: int, tax: int}>  $lines
      * @param  list<array{method_id: int, amount: int}>  $payments
      */
     public function __construct(

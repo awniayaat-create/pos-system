@@ -21,8 +21,9 @@ import CloseSessionModal from '../../pos/components/CloseSessionModal.vue';
 import CashMoveModal from '../../pos/components/CashMoveModal.vue';
 import OrdersModal from '../../pos/components/OrdersModal.vue';
 import PinModal from '../../pos/components/PinModal.vue';
+import CustomerModal from '../../pos/components/CustomerModal.vue';
 
-const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object });
+const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object, promotions: { type: Array, default: () => [] } });
 const page = usePage();
 const { t } = useTrans();
 const { toggle: toggleTheme } = useTheme();
@@ -37,7 +38,7 @@ const receipt = ref(null);
 const search = ref('');
 const searchInput = ref(null);
 const menuOpen = ref(false);
-const modals = ref({ close: false, cash: false, orders: false, pin: false, cashierPin: false });
+const modals = ref({ close: false, cash: false, orders: false, pin: false, cashierPin: false, customer: false });
 const pinRequest = ref({ permission: null, kind: null });
 
 const labels = computed(() => ({
@@ -217,17 +218,18 @@ onBeforeUnmount(() => {
         <!-- body -->
         <main class="min-h-0 flex-1">
             <OpenSessionPanel v-if="!session" />
-            <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" />
+            <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" @need-approval="needApproval" />
             <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
             <div v-else class="grid h-full min-h-0 grid-cols-1 md:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
                 <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="addFromGrid" />
-                <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" />
+                <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
             </div>
         </main>
 
         <CloseSessionModal v-model="modals.close" />
         <CashMoveModal v-model="modals.cash" />
         <OrdersModal v-model="modals.orders" @reprint="reprint" @refund="refund" />
+        <CustomerModal v-if="pos.customersEnabled" v-model="modals.customer" />
         <PinModal v-model="modals.pin" :permission="pinRequest.permission" @done="approved" />
         <PinModal v-model="modals.cashierPin" mode="cashier" @done="switchedCashier" />
         <UiToaster />

@@ -71,7 +71,6 @@
     "Percentages can be included in the price or added on top.": "النسبة ممكن تكون ضمن السعر أو تنضاف عليه.",
     "New tax": "ضريبة جديدة",
     "Edit tax": "تعديل الضريبة",
-    "Amount": "المقدار",
     "In price": "ضمن السعر",
     "Included": "مضمّنة",
     "Added": "مضافة",
@@ -81,5 +80,6 @@
     "Fixed amount per unit": "مبلغ ثابت لكل قطعة",
     "Included in the price": "مضمّنة في السعر",
     "The shelf price already contains this tax.": "سعر الرف يحتوي هذه الضريبة.",
-    "Tax saved.": "تم حفظ الضريبة."
+    "Tax saved.": "تم حفظ الضريبة.",
+    "Rate": "النسبة"
 }

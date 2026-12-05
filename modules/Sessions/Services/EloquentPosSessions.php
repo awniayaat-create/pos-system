@@ -2,6 +2,8 @@
 
 namespace Modules\Sessions\Services;
 
+use App\Models\User;
+use Modules\Sessions\Actions\RecordCashMove;
 use Modules\Sessions\Contracts\PosSessions;
 use Modules\Sessions\Data\ConfigData;
 use Modules\Sessions\Data\SessionData;
@@ -23,6 +25,11 @@ class EloquentPosSessions implements PosSessions
     public function openSessionFor(int $configId): ?SessionData
     {
         return PosSession::with('config')->where('pos_config_id', $configId)->where('state', PosSession::OPENED)->first()?->toData();
+    }
+
+    public function addCashMove(int $sessionId, string $type, int $amount, string $reason, int $userId): void
+    {
+        app(RecordCashMove::class)(PosSession::findOrFail($sessionId), User::findOrFail($userId), $type, $amount, $reason);
     }
 
     public function registers(bool $activeOnly = true): array

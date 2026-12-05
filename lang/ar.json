@@ -84,5 +84,18 @@
     "Forgot your password?": "نسيت كلمة المرور؟",
     "These credentials do not match our records.": "بيانات الدخول غير صحيحة.",
     "Wrong PIN or not allowed to approve this.": "رمز PIN خاطئ أو غير مسموح له بالموافقة.",
-    "Too many wrong PINs. Try again in a few minutes.": "محاولات خاطئة كثيرة. حاول بعد دقائق."
+    "Too many wrong PINs. Try again in a few minutes.": "محاولات خاطئة كثيرة. حاول بعد دقائق.",
+    "Close": "إغلاق",
+    "Edit": "تعديل",
+    "New": "جديد",
+    "Note": "ملاحظة",
+    "Notes": "ملاحظات",
+    "From": "من",
+    "To": "إلى",
+    "Balance": "الرصيد",
+    "Customer": "العميل",
+    "Pay": "تسديد",
+    "Credit": "الآجل",
+    "No limit": "بلا حد",
+    "Adjust": "تسوية"
 }

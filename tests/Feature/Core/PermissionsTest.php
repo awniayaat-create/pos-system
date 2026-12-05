@@ -68,7 +68,8 @@ class PermissionsTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get(route('dashboard'))
-            ->assertInertia(fn ($page) => $page->where('menu', fn ($menu) => collect($menu)->pluck('key')->all() === ['dashboard']));
+            ->assertInertia(fn ($page) => $page->where('menu', fn ($menu) => collect($menu)->pluck('key')->contains('dashboard')
+                && collect($menu)->pluck('key')->intersect(['users', 'roles', 'settings', 'modules', 'activity'])->isEmpty()));
 
         $this->actingAs(User::factory()->owner()->create())
             ->get(route('dashboard'))

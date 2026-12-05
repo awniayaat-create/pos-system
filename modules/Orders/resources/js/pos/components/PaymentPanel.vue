@@ -5,12 +5,14 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 import { fromMajor, toMajor } from '@/pos-app/engine/money';
 import { usePos } from '../store';
+import { useCan } from '@/Composables/useCan';
 
-const emit = defineEmits(['back', 'done']);
+const emit = defineEmits(['back', 'done', 'need-approval']);
 const pos = usePos();
 const { t } = useTrans();
 const { money, currency } = useMoney();
 const dec = () => currency().decimals;
+const { can } = useCan();
 
 const isRefund = computed(() => !!pos.current.refund_of);
 // Amounts here are what the customer hands over (or gets back), always positive.
@@ -64,8 +66,22 @@ const quickAmounts = computed(() => {
     return [...new Set([due.value, ...notes])].slice(0, 4);
 });
 
+/** On-account payments beyond the customer's limit need a manager. */
+function creditNeedsApproval() {
+    const customer = pos.current.customer;
+    const credit = lines.value.filter((l) => l.method.type === 'credit').reduce((s, l) => s + l.amount, 0);
+    if (!customer || !credit || isRefund.value || can('customers.credit_over_limit') || pos.current.approvals.credit) return false;
+    const available = !customer.allow_credit ? 0 : customer.credit_limit > 0 ? Math.max(0, customer.credit_limit - customer.balance) : null;
+    return available !== null && credit > available;
+}
+
 async function validate() {
     if (!canValidate.value || busy.value) return;
+    if (creditNeedsApproval()) {
+        error.value = t('This is more than the customer may owe. A manager must approve.');
+        emit('need-approval', { permission: 'customers.credit_over_limit', kind: 'credit' });
+        return;
+    }
     busy.value = true;
     error.value = '';
     try {
@@ -141,7 +157,7 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
                     :disabled="!canValidate || busy"
                     @click="validate"
                 >
-                    <UiIcon name="check" :size="24" /> {{ t('Validate') }}
+                    <UiIcon name="check" :size="24" /> {{ t('Confirm payment') }}
                 </button>
             </div>
         </div>

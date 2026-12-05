@@ -1,0 +1,14 @@
+{
+    "name": "Promotions",
+    "title": { "ar": "العروض", "en": "Promotions" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Pricing", "Orders"],
+    "provider": "Modules\\Promotions\\PromotionsServiceProvider",
+    "permissions": [
+        { "key": "promotions.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "promotions", "route": "admin.promotions.index", "label": "Promotions", "icon": "ticket", "group": "catalog", "permission": "promotions.manage", "order": 40 }
+    ]
+}

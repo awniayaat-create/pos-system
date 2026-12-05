@@ -513,5 +513,114 @@
             "rounding": -94,
             "total": 24500
         }
+    },
+    {
+        "name": "fixed discount amount (buy 2 get 1)",
+        "lines": [
+            {
+                "unit_price": 1000,
+                "quantity": "3",
+                "discount_amount": 1000
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 3000,
+                    "discount": 1000,
+                    "subtotal": 2000,
+                    "tax": 0,
+                    "total": 2000,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 2000,
+            "tax": 0,
+            "discount": 1000,
+            "rounding": 0,
+            "total": 2000
+        }
+    },
+    {
+        "name": "fixed amount never exceeds the gross",
+        "lines": [
+            {
+                "unit_price": 500,
+                "quantity": "1",
+                "discount_amount": 900
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 500,
+                    "discount": 500,
+                    "subtotal": 0,
+                    "tax": 0,
+                    "total": 0,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 0,
+            "tax": 0,
+            "discount": 500,
+            "rounding": 0,
+            "total": 0
+        }
+    },
+    {
+        "name": "refund line with fixed amount keeps the sign",
+        "lines": [
+            {
+                "unit_price": 1000,
+                "quantity": "-3",
+                "discount_amount": 1000
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": -3000,
+                    "discount": -1000,
+                    "subtotal": -2000,
+                    "tax": 0,
+                    "total": -2000,
+                    "taxes": []
+                }
+            ],
+            "subtotal": -2000,
+            "tax": 0,
+            "discount": -1000,
+            "rounding": 0,
+            "total": -2000
+        }
+    },
+    {
+        "name": "percent plus fixed amount",
+        "lines": [
+            {
+                "unit_price": 2000,
+                "quantity": "2",
+                "discount_percent": "10",
+                "discount_amount": 100
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 4000,
+                    "discount": 500,
+                    "subtotal": 3500,
+                    "tax": 0,
+                    "total": 3500,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 3500,
+            "tax": 0,
+            "discount": 500,
+            "rounding": 0,
+            "total": 3500
+        }
     }
 ]
