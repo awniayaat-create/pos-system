@@ -12,12 +12,12 @@ use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Contracts\StoredValue;
 use Modules\Orders\Services\DashboardCards;
 use Modules\Orders\Services\EloquentOrderHistory;
-use Modules\Orders\Services\PresentedOrderReceipts;
 use Modules\Orders\Services\NoCustomerAccounts;
 use Modules\Orders\Services\NoProductOptions;
 use Modules\Orders\Services\NoPromotions;
 use Modules\Orders\Services\NoStoredValue;
 use Modules\Orders\Services\OrderSessionSales;
+use Modules\Orders\Services\PresentedOrderReceipts;
 use Modules\Sessions\Contracts\SessionSalesProvider;
 
 class OrdersServiceProvider extends ModuleServiceProvider

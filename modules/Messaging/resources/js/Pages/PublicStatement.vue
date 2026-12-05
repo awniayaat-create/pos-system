@@ -8,7 +8,7 @@ defineProps({ shop: String, customer: Object, entries: Array });
 const { t } = useTrans();
 const { money } = useMoney();
 const when = (iso) => new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' });
-const types = { sale: 'Purchase on account', refund: 'Return', payment: 'Payment', adjustment: 'Correction', opening: 'Opening balance' };
+const types = { sale: 'Purchase on account', refund: 'Refund', payment: 'Payment', adjustment: 'Correction', opening: 'Opening balance' };
 </script>
 
 <template>
