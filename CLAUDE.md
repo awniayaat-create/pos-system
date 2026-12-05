@@ -1,0 +1,29 @@
+# Nuqta POS — guide for contributors and AI agents
+
+Self-hosted point of sale similar to Odoo POS. Laravel 13 + Inertia + Vue 3 + Tailwind + MySQL.
+The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
+
+## Architecture
+- **Modular monolith.** Features live in `modules/<Name>` (see `modules/README.md`). The core in `app/Core` has
+  the registries: modules, permissions, settings, menu, hooks, plus `Money` and `Audit`.
+- Modules talk to each other only through `Contracts`, `Events`, `Enums`, `Support`, `Data`. `ArchitectureTest` enforces it.
+- **Money is integers** in minor units (`App\Core\Money\Money`, JS twin `resources/js/pos-app/engine/money.js`). Never floats.
+- **Stock is a ledger** of moves; quantities on hand are a cache updated in the same transaction.
+- Paid orders are never edited; corrections are refunds linked to the original.
+- Sensitive actions are written with `App\Core\Audit\Audit::log()`.
+
+## Front end
+- Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
+  in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.
+- RTL first: logical utilities (`ms-`, `me-`, `ps-`, `start-`, `text-start`), never `ml-`/`left-`.
+- Text through `useTrans().t('English text')`; Arabic in `lang/ar.json` or the module's `lang/ar.json`.
+- Module pages render as `Inertia::render('Module::Path/Page')`.
+
+## Commands
+- `php artisan test` (PHPUnit), `npm test` (Vitest), `./vendor/bin/pint` (format), `npm run build`.
+- Demo data: `php artisan migrate:fresh --seed` → `owner@nuqta.test` / `password`.
+
+## Conventions
+- Thin controllers; validation in FormRequests or `$request->validate`; work in `Actions` (one verb each, e.g. `PayOrder`).
+- Every financial write inside `DB::transaction`, events dispatched after commit.
+- Every feature ships with feature tests.

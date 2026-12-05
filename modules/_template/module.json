@@ -1,0 +1,11 @@
+{
+  "name": "Example",
+  "title": { "ar": "مثال", "en": "Example" },
+  "version": "0.1.0",
+  "core": false,
+  "requires": [],
+  "provider": "Modules\\Example\\ExampleServiceProvider",
+  "permissions": [],
+  "settings": [],
+  "menu": []
+}

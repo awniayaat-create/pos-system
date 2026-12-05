@@ -1,0 +1,1 @@
+{ "name": "Gamma", "title": { "en": "Gamma" }, "version": "1.0.0", "core": false, "requires": ["Beta"] }
