@@ -8,7 +8,8 @@ enum PaymentType: string
     case Card = 'card';           // card terminal
     case Transfer = 'transfer';   // wallets and bank transfers (Zain Cash, FIB, ...)
     case Credit = 'credit';       // on the customer's account (debt), needs a customer
-    case Voucher = 'voucher';     // gift card or store credit
+    case Voucher = 'voucher';     // gift card or store credit: the reference is the card's code
+    case Points = 'points';       // loyalty points of the order's customer
 
     public function countsInDrawer(): bool
     {

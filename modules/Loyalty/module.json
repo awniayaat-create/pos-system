@@ -1,0 +1,17 @@
+{
+    "name": "Loyalty",
+    "title": { "ar": "الولاء وبطاقات الهدايا", "en": "Loyalty & gift cards" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Customers", "Orders", "Payments"],
+    "provider": "Modules\\Loyalty\\LoyaltyServiceProvider",
+    "permissions": [
+        { "key": "loyalty.view", "defaults": ["manager", "cashier", "accountant"] },
+        { "key": "loyalty.adjust", "defaults": ["manager"] },
+        { "key": "giftcards.issue", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "loyalty.members", "route": "admin.loyalty.members", "label": "Loyalty points", "icon": "award", "group": "customers", "permission": "loyalty.view", "order": 20 },
+        { "key": "loyalty.cards", "route": "admin.loyalty.cards", "label": "Gift cards", "icon": "gift", "group": "customers", "permission": "loyalty.view", "order": 30 }
+    ]
+}

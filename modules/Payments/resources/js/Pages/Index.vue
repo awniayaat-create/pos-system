@@ -10,7 +10,7 @@ const { t } = useTrans();
 const open = ref(false);
 const editing = ref(null);
 const form = useForm({ name: '', type: 'cash', is_active: true, sort: 0, journal_code: '' });
-const typeLabel = { cash: 'Cash', card: 'Card', transfer: 'Transfer / wallet', credit: 'Customer account (debt)', voucher: 'Voucher' };
+const typeLabel = { cash: 'Cash', card: 'Card', transfer: 'Transfer / wallet', credit: 'Customer account (debt)', voucher: 'Gift card', points: 'Loyalty points' };
 
 function edit(m = null) {
     editing.value = m;

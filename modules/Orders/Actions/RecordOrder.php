@@ -14,6 +14,7 @@ use Modules\Catalog\Data\TaxData;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Contracts\PromotionPolicy;
+use Modules\Orders\Contracts\StoredValue;
 use Modules\Orders\Events\OrderPaid;
 use Modules\Orders\Models\Order;
 use Modules\Orders\Models\OrderLine;
@@ -45,6 +46,7 @@ class RecordOrder
         private CustomerAccounts $customers,
         private PromotionPolicy $promotions,
         private ProductOptions $options,
+        private StoredValue $storedValue,
     ) {}
 
     /**
@@ -177,7 +179,14 @@ class RecordOrder
             }
         }
 
-        return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts, $lineOptions, $catalogPrices) {
+        // Gift cards and points: the till already took them, so a problem is recorded, not refused.
+        foreach ($payments['stored'] as $row) {
+            if ($row['amount'] > 0 && ($problem = $this->storedValue->problem($row['type'], $row['reference'], $row['amount'], $customerId))) {
+                $flags[] = ['type' => 'stored_value', 'method' => $row['type']->value, 'reference' => $row['reference'], 'amount' => $row['amount'], 'problem' => $problem];
+            }
+        }
+
+        return DB::transaction(function () use ($customerId, $input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts, $lineOptions, $catalogPrices) {
             $order = Order::create([
                 'client_uuid' => $input['client_uuid'],
                 'pos_session_id' => $session->id,
@@ -237,6 +246,9 @@ class RecordOrder
 
             foreach ($payments['rows'] as $row) {
                 $order->payments()->create($row + ['pos_session_id' => $session->id, 'paid_at' => $order->ordered_at]);
+            }
+            foreach ($payments['stored'] as $row) {
+                $this->storedValue->spend($row['type'], $row['reference'], $row['amount'], $customerId, $order->id, $cashier->id);
             }
 
             foreach ($flags as $flag) {
@@ -304,7 +316,7 @@ class RecordOrder
     }
 
     /**
-     * @return array{rows: list<array{payment_method_id: int, amount: int, tendered: int, reference: ?string}>, change: int, credit: int}
+     * @return array{rows: list<array{payment_method_id: int, amount: int, tendered: int, reference: ?string}>, change: int, credit: int, stored: list<array{type: PaymentType, reference: ?string, amount: int}>}
      */
     private function payments(array $input, array $allowedIds, int $total, bool $isRefund, ?int $customerId): array
     {
@@ -312,6 +324,7 @@ class RecordOrder
         $rows = [];
         $tendered = 0;
         $credit = 0;
+        $stored = [];
         $cashIndex = null;
         foreach ($input as $payment) {
             $method = $methods[$payment['method_id']] ?? throw new OrderRejected('payment_method', __('Unknown payment method.'));
@@ -321,6 +334,9 @@ class RecordOrder
             if ($method->type === PaymentType::Credit && ! $customerId) {
                 throw new OrderRejected('credit_needs_customer', __('Choose a customer to sell on credit.'));
             }
+            if ($method->type === PaymentType::Points && ! $customerId) {
+                throw new OrderRejected('points_need_customer', __('Choose a customer to pay with points.'));
+            }
             $amount = (int) $payment['amount'];
             if ($method->type === PaymentType::Cash) {
                 $cashIndex = count($rows);
@@ -329,6 +345,9 @@ class RecordOrder
             $tendered += $amount;
             if ($method->type === PaymentType::Credit) {
                 $credit += $amount;
+            }
+            if (in_array($method->type, [PaymentType::Voucher, PaymentType::Points], true)) {
+                $stored[] = ['type' => $method->type, 'reference' => $payment['reference'] ?? null, 'amount' => $amount];
             }
         }
 
@@ -349,7 +368,7 @@ class RecordOrder
             $rows[$cashIndex]['amount'] -= $change; // the drawer keeps the net amount
         }
 
-        return ['rows' => $rows, 'change' => $change, 'credit' => $credit];
+        return ['rows' => $rows, 'change' => $change, 'credit' => $credit, 'stored' => $stored];
     }
 
     private function nextNumber(int $sessionId, string $sessionName): string

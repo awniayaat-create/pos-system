@@ -57,6 +57,7 @@ export const usePos = defineStore('pos', {
         customersEnabled: false,
         optionPicker: null,   // set by a module (Restaurant): product => Promise<options[] | null>
         beforePay: [],        // modules' async (order) => void, run before an order is recorded (send to kitchen…)
+        afterPay: [],         // modules' (order, payments, priced) => void, once it is saved on the device (points…)
     }),
 
     getters: {
@@ -436,7 +437,7 @@ export const usePos = defineStore('pos', {
                 discount: pricedAll.discount,
                 rounding: pricedAll.rounding,
                 total: pricedAll.total,
-                payments: payments.map((p) => ({ name: this.paymentMethods.find((m) => m.id === p.method_id)?.name, amount: p.amount, tendered: p.amount })),
+                payments: payments.map((p) => ({ name: [this.paymentMethods.find((m) => m.id === p.method_id)?.name, p.label].filter(Boolean).join(' · '), amount: p.amount, tendered: p.amount })),
                 change,
                 customer: order.customer?.name ?? null,
                 open_drawer: payments.some((p) => this.paymentMethods.find((m) => m.id === p.method_id)?.type === 'cash'),
@@ -449,6 +450,13 @@ export const usePos = defineStore('pos', {
                 kv.set('customers', this.customers).catch(() => {});
             }
 
+            for (const hook of this.afterPay) {
+                try {
+                    hook(order, payments, pricedAll);
+                } catch {
+                    // never stops a sale
+                }
+            }
             this.discardOrder(order.uid);
             await this.refreshCounts();
             this.sync();

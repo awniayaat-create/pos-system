@@ -126,7 +126,9 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
             <UiIcon name="user-round" :size="16" class="text-muted" />
             <template v-if="current.customer">
                 <span class="font-medium">{{ current.customer.name }}</span>
-                <span v-if="current.customer.balance" class="num ms-auto text-xs" :class="current.customer.balance > 0 ? 'text-danger' : 'text-success'">{{ t('Balance') }} {{ money(current.customer.balance) }}</span>
+                <span class="ms-auto" />
+                <template v-for="ext in extensions" :key="ext.key"><component :is="ext.CustomerInfo" v-if="ext.CustomerInfo" :customer="current.customer" /></template>
+                <span v-if="current.customer.balance" class="num text-xs" :class="current.customer.balance > 0 ? 'text-danger' : 'text-success'">{{ t('Balance') }} {{ money(current.customer.balance) }}</span>
             </template>
             <span v-else class="text-muted">{{ t('Add a customer') }}</span>
         </button>
