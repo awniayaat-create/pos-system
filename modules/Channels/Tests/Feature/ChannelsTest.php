@@ -5,12 +5,11 @@ namespace Modules\Channels\Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Channels\Contracts\ChannelOrders;
 use Modules\Channels\Models\Channel;
 use Modules\Channels\Models\ChannelOrder;
-use Modules\Restaurant\Models\KitchenTicket;
-use Modules\Restaurant\Models\Station;
 use Tests\Support\PosFixtures;
 use Tests\TestCase;
 
@@ -72,7 +71,7 @@ class ChannelsTest extends TestCase
     {
         $cashier = User::factory()->role('cashier')->create();
         $session = $this->openSession($cashier);
-        Station::create(['name' => 'Grill', 'category_ids' => [], 'is_active' => true]);
+        DB::table('kitchen_stations')->insert(['name' => 'Grill', 'category_ids' => '[]', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $wrap = $this->product(4000, ['sku' => 'WRP']);
         [$channel, $auth] = $this->app_('talabat', ['payment_method_id' => $this->cardId()]);
 
@@ -81,12 +80,12 @@ class ChannelsTest extends TestCase
         $this->actingAs($cashier)->getJson(route('pos.channels.orders'))->assertOk()->assertJsonPath('orders.0.uuid', $uuid);
         $accepted = $this->postJson(route('pos.channels.move', [$uuid, 'accept']))->assertOk()->assertJsonPath('order.state', 'accepted');
         $this->assertCount(1, $accepted->json('kitchen'));
-        $ticket = KitchenTicket::where('reference', $uuid)->firstOrFail();
+        $ticket = DB::table('kitchen_tickets')->where('reference', $uuid)->first();
         $this->assertNull($ticket->restaurant_ticket_id);
-        $this->assertSame(3.0, (float) $ticket->items[0]['quantity']);
+        $this->assertSame(3.0, (float) json_decode($ticket->items, true)[0]['quantity']);
 
         // The kitchen bumps it: the order waits for its driver.
-        $this->postJson(route('kitchen.state', $ticket), ['state' => 'ready'])->assertOk();
+        $this->postJson(route('kitchen.state', $ticket->id), ['state' => 'ready'])->assertOk();
         $this->assertSame('ready', ChannelOrder::where('uuid', $uuid)->value('state'));
 
         $this->postJson(route('pos.channels.move', [$uuid, 'out']), ['courier' => 'Talabat rider'])->assertOk()->assertJsonPath('order.courier', 'Talabat rider');
@@ -111,7 +110,7 @@ class ChannelsTest extends TestCase
     {
         Http::fake(['hooks.example/*' => Http::response(['ok' => true])]);
         $cashier = User::factory()->role('cashier')->create();
-        Station::create(['name' => 'Grill', 'category_ids' => [], 'is_active' => true]);
+        DB::table('kitchen_stations')->insert(['name' => 'Grill', 'category_ids' => '[]', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $item = $this->product(3000, ['sku' => 'FR']);
         [, $auth] = $this->app_('toters', ['webhook_url' => 'https://hooks.example/nuqta']);
 
@@ -128,9 +127,9 @@ class ChannelsTest extends TestCase
 
         $this->postJson(route('api.v1.channels.orders.cancel', ['toters', 'Z9']), ['reason' => 'Customer changed mind'], $auth)
             ->assertOk()->assertJsonPath('order.state', 'cancelled');
-        $void = KitchenTicket::where('reference', $uuid)->latest('id')->first();
-        $this->assertSame(-2.0, (float) $void->items[0]['quantity']);
-        $this->assertTrue($void->items[0]['void']);
+        $void = json_decode(DB::table('kitchen_tickets')->where('reference', $uuid)->orderByDesc('id')->value('items'), true);
+        $this->assertSame(-2.0, (float) $void[0]['quantity']);
+        $this->assertTrue($void[0]['void']);
     }
 
     public function test_phone_orders_are_accepted_at_once_with_the_delivery_fee(): void

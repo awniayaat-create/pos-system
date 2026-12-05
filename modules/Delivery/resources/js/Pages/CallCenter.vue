@@ -124,7 +124,7 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', mi
 <template>
     <Head :title="t('Call center')" />
     <AdminLayout :title="t('Call center')">
-        <div class="grid gap-4 xl:grid-cols-[22rem_1fr_22rem]">
+        <div class="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)_22rem]">
             <!-- caller -->
             <UiCard>
                 <h2 class="mb-3 flex items-center gap-2 font-semibold"><UiIcon name="phone" :size="18" /> {{ t('Caller') }}</h2>
@@ -168,7 +168,7 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', mi
             </UiCard>
 
             <!-- menu -->
-            <UiCard :padded="false" class="flex min-h-[32rem] flex-col">
+            <UiCard :padded="false" class="flex min-h-[32rem] min-w-0 flex-col">
                 <div class="space-y-2 border-b border-line p-3">
                     <UiInput v-model="search" type="search" :placeholder="t('Search products')" />
                     <div v-if="!search" class="flex gap-2 overflow-x-auto pb-1">
@@ -186,8 +186,8 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', mi
             </UiCard>
 
             <!-- order -->
-            <UiCard class="flex flex-col">
-                <h2 class="mb-3 flex items-center gap-2 font-semibold"><UiIcon name="shopping-cart" :size="18" /> {{ t('Order') }}</h2>
+            <UiCard class="flex flex-col lg:col-span-2 2xl:col-span-1">
+                <h2 class="mb-3 flex items-center gap-2 font-semibold"><UiIcon name="shopping-cart" :size="18" /> {{ t('Order summary') }}</h2>
                 <UiEmptyState v-if="!cart.length" icon="utensils" :title="t('Nothing yet')" :description="t('Tap dishes on the menu.')" />
                 <ul class="divide-y divide-line">
                     <li v-for="(l, i) in cart" :key="i" class="py-2">

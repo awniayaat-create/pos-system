@@ -51,5 +51,6 @@
     "You are not set up as a driver": "حسابك مو مربوط كسايق",
     "Your own delivery drivers. Link a user with the Driver role so they can use the driver app on their phone.": "سواق التوصيل مالتك. اربط مستخدم بدور السايق حتى يستخدم تطبيق السايق من تلفونه.",
     "delivered": "وصلت",
-    "Signs in": "يدخل"
+    "Signs in": "يدخل",
+    "Order summary": "ملخص الطلب"
 }

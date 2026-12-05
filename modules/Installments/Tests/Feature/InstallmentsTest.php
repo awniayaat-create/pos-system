@@ -54,7 +54,7 @@ class InstallmentsTest extends TestCase
     {
         $manager = User::factory()->role('manager')->create();
         $customer = $this->owing(90000);
-        $this->actingAs($manager)->post(route('admin.installments.store'), ['customer_id' => $customer->id, 'title' => 'Fridge', 'total' => 90000, 'count' => 3, 'frequency' => 'weekly', 'starts_on' => now()->subWeeks(2)->toDateString()]);
+        $this->actingAs($manager)->post(route('admin.installments.store'), ['customer_id' => $customer->id, 'title' => 'Fridge', 'total' => 90000, 'count' => 3, 'frequency' => 'weekly', 'starts_on' => now(config('pos.timezone'))->subWeeks(2)->toDateString()]);
         $plan = InstallmentPlan::first();
 
         $this->actingAs($manager)->get(route('admin.installments.index', ['state' => 'overdue']))->assertOk()

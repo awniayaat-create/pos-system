@@ -87,7 +87,7 @@ const copy = (text) => navigator.clipboard?.writeText(text);
             <UiTable
                 :rows="recent"
                 :columns="[
-                    { key: 'number', label: t('Order') },
+                    { key: 'number', label: t('Order number') },
                     { key: 'customer', label: t('Customer') },
                     { key: 'state', label: t('State') },
                     { key: 'placed_at', label: t('Placed') },
