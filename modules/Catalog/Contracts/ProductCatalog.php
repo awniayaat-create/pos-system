@@ -37,6 +37,9 @@ interface ProductCatalog
      */
     public function paginate(?string $search = null, ?int $categoryId = null, int $perPage = 30, bool $stockableOnly = false);
 
+    /** Inventory keeps the average cost up to date (AVCO). */
+    public function setCost(int $productId, int $cost): void;
+
     /** A product (and quantity) for a scanned barcode, including scale barcodes. */
     public function lookupBarcode(string $barcode): ?array;
 }

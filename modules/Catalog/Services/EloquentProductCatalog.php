@@ -101,6 +101,12 @@ class EloquentProductCatalog implements ProductCatalog
             ->through(fn (Product $p) => $p->toData());
     }
 
+    public function setCost(int $productId, int $cost): void
+    {
+        // Cost is not on the cashier screen: keep updated_at so devices are not asked to reload.
+        Product::withTrashed()->whereKey($productId)->toBase()->update(['cost' => max(0, $cost)]);
+    }
+
     public function lookupBarcode(string $barcode): ?array
     {
         $barcode = trim($barcode);

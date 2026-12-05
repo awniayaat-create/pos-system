@@ -12,4 +12,9 @@ class StockQuant extends Model
     {
         return ['quantity' => 'decimal:3'];
     }
+
+    public function location(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(StockLocation::class, 'location_id');
+    }
 }

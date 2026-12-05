@@ -20,7 +20,7 @@ class MoveStockForOrder
             return; // already moved
         }
 
-        $shelf = StockLocation::main();
+        $shelf = StockLocation::forRegister($order->configId);
         $customers = StockLocation::ofType('customer');
         $products = $this->catalog->findMany(array_column($order->lines, 'product_id'));
 
