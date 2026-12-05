@@ -1,0 +1,47 @@
+<?php
+
+namespace Modules\Orders\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+/** A batch of orders from the cashier screen (online now, the offline outbox later). */
+class SyncOrdersRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->hasPermission('pos.sell');
+    }
+
+    public function rules(): array
+    {
+        $qty = 'regex:/^-?\d{1,9}(\.\d{1,3})?$/';
+        $pct = 'regex:/^\d{1,3}(\.\d{1,3})?$/';
+
+        return [
+            'orders' => ['required', 'array', 'min:1', 'max:'.config('pos.sync.batch_size', 50)],
+            'orders.*.client_uuid' => ['required', 'uuid'],
+            'orders.*.session_id' => ['required', 'integer'],
+            'orders.*.local_number' => ['nullable', 'string', 'max:32'],
+            'orders.*.ordered_at' => ['nullable', 'date'],
+            'orders.*.cashier_token' => ['nullable', 'string'],
+            'orders.*.customer_id' => ['nullable', 'integer'],
+            'orders.*.refunded_order_id' => ['nullable', 'integer'],
+            'orders.*.order_discount_percent' => ['nullable', $pct],
+            'orders.*.note' => ['nullable', 'string', 'max:500'],
+            'orders.*.total' => ['nullable', 'integer'],
+            'orders.*.approvals' => ['nullable', 'array'],
+            'orders.*.approvals.*' => ['nullable', 'string'],
+            'orders.*.lines' => ['required', 'array', 'min:1', 'max:500'],
+            'orders.*.lines.*.product_id' => ['required', 'integer'],
+            'orders.*.lines.*.quantity' => ['required', $qty],
+            'orders.*.lines.*.unit_price' => ['required', 'integer', 'min:0'],
+            'orders.*.lines.*.discount_percent' => ['nullable', $pct],
+            'orders.*.lines.*.note' => ['nullable', 'string', 'max:255'],
+            'orders.*.lines.*.refunded_line_id' => ['nullable', 'integer'],
+            'orders.*.payments' => ['required', 'array', 'min:1', 'max:10'],
+            'orders.*.payments.*.method_id' => ['required', 'integer'],
+            'orders.*.payments.*.amount' => ['required', 'integer'],
+            'orders.*.payments.*.reference' => ['nullable', 'string', 'max:120'],
+        ];
+    }
+}

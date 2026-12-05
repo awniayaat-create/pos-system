@@ -1,0 +1,517 @@
+[
+    {
+        "name": "no tax, single line",
+        "lines": [
+            {
+                "unit_price": 750,
+                "quantity": "2"
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 1500,
+                    "discount": 0,
+                    "subtotal": 1500,
+                    "tax": 0,
+                    "total": 1500,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 1500,
+            "tax": 0,
+            "discount": 0,
+            "rounding": 0,
+            "total": 1500
+        }
+    },
+    {
+        "name": "tax included 15%",
+        "lines": [
+            {
+                "unit_price": 11500,
+                "quantity": "2",
+                "taxes": [
+                    {
+                        "id": 1,
+                        "type": "percent",
+                        "amount": "15",
+                        "price_include": true
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 23000,
+                    "discount": 0,
+                    "subtotal": 20000,
+                    "tax": 3000,
+                    "total": 23000,
+                    "taxes": [
+                        {
+                            "id": 1,
+                            "amount": 3000,
+                            "base": 20000
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 20000,
+            "tax": 3000,
+            "discount": 0,
+            "rounding": 0,
+            "total": 23000
+        }
+    },
+    {
+        "name": "tax excluded 15%",
+        "lines": [
+            {
+                "unit_price": 10000,
+                "quantity": "1",
+                "taxes": [
+                    {
+                        "id": 1,
+                        "type": "percent",
+                        "amount": "15",
+                        "price_include": false
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 10000,
+                    "discount": 0,
+                    "subtotal": 10000,
+                    "tax": 1500,
+                    "total": 11500,
+                    "taxes": [
+                        {
+                            "id": 1,
+                            "amount": 1500,
+                            "base": 10000
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 10000,
+            "tax": 1500,
+            "discount": 0,
+            "rounding": 0,
+            "total": 11500
+        }
+    },
+    {
+        "name": "line discount 10%",
+        "lines": [
+            {
+                "unit_price": 3000,
+                "quantity": "3",
+                "discount_percent": "10"
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 9000,
+                    "discount": 900,
+                    "subtotal": 8100,
+                    "tax": 0,
+                    "total": 8100,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 8100,
+            "tax": 0,
+            "discount": 900,
+            "rounding": 0,
+            "total": 8100
+        }
+    },
+    {
+        "name": "order discount spread exactly",
+        "lines": [
+            {
+                "unit_price": 1000,
+                "quantity": "1"
+            },
+            {
+                "unit_price": 1000,
+                "quantity": "1"
+            },
+            {
+                "unit_price": 1000,
+                "quantity": "1"
+            }
+        ],
+        "order_discount_percent": "10",
+        "expected": {
+            "lines": [
+                {
+                    "gross": 1000,
+                    "discount": 100,
+                    "subtotal": 900,
+                    "tax": 0,
+                    "total": 900,
+                    "taxes": []
+                },
+                {
+                    "gross": 1000,
+                    "discount": 100,
+                    "subtotal": 900,
+                    "tax": 0,
+                    "total": 900,
+                    "taxes": []
+                },
+                {
+                    "gross": 1000,
+                    "discount": 100,
+                    "subtotal": 900,
+                    "tax": 0,
+                    "total": 900,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 2700,
+            "tax": 0,
+            "discount": 300,
+            "rounding": 0,
+            "total": 2700
+        }
+    },
+    {
+        "name": "weight quantity 1.250 kg",
+        "lines": [
+            {
+                "unit_price": 18000,
+                "quantity": "1.250"
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 22500,
+                    "discount": 0,
+                    "subtotal": 22500,
+                    "tax": 0,
+                    "total": 22500,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 22500,
+            "tax": 0,
+            "discount": 0,
+            "rounding": 0,
+            "total": 22500
+        }
+    },
+    {
+        "name": "odd weight rounds half up",
+        "lines": [
+            {
+                "unit_price": 999,
+                "quantity": "0.333"
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 333,
+                    "discount": 0,
+                    "subtotal": 333,
+                    "tax": 0,
+                    "total": 333,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 333,
+            "tax": 0,
+            "discount": 0,
+            "rounding": 0,
+            "total": 333
+        }
+    },
+    {
+        "name": "two included taxes sum exactly",
+        "lines": [
+            {
+                "unit_price": 1000,
+                "quantity": "1",
+                "taxes": [
+                    {
+                        "id": 1,
+                        "type": "percent",
+                        "amount": "10",
+                        "price_include": true
+                    },
+                    {
+                        "id": 2,
+                        "type": "percent",
+                        "amount": "5",
+                        "price_include": true
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 1000,
+                    "discount": 0,
+                    "subtotal": 870,
+                    "tax": 130,
+                    "total": 1000,
+                    "taxes": [
+                        {
+                            "id": 1,
+                            "amount": 87,
+                            "base": 870
+                        },
+                        {
+                            "id": 2,
+                            "amount": 43,
+                            "base": 870
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 870,
+            "tax": 130,
+            "discount": 0,
+            "rounding": 0,
+            "total": 1000
+        }
+    },
+    {
+        "name": "fixed tax per unit",
+        "lines": [
+            {
+                "unit_price": 2000,
+                "quantity": "3",
+                "taxes": [
+                    {
+                        "id": 3,
+                        "type": "fixed",
+                        "amount": "100",
+                        "price_include": false
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 6000,
+                    "discount": 0,
+                    "subtotal": 6000,
+                    "tax": 300,
+                    "total": 6300,
+                    "taxes": [
+                        {
+                            "id": 3,
+                            "amount": 300,
+                            "base": 6000
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 6000,
+            "tax": 300,
+            "discount": 0,
+            "rounding": 0,
+            "total": 6300
+        }
+    },
+    {
+        "name": "cash rounding to 250",
+        "lines": [
+            {
+                "unit_price": 1130,
+                "quantity": "1"
+            }
+        ],
+        "cash_rounding": 250,
+        "expected": {
+            "lines": [
+                {
+                    "gross": 1130,
+                    "discount": 0,
+                    "subtotal": 1130,
+                    "tax": 0,
+                    "total": 1130,
+                    "taxes": []
+                }
+            ],
+            "subtotal": 1130,
+            "tax": 0,
+            "discount": 0,
+            "rounding": 120,
+            "total": 1250
+        }
+    },
+    {
+        "name": "refund (negative quantity) with included tax",
+        "lines": [
+            {
+                "unit_price": 11500,
+                "quantity": "-1",
+                "taxes": [
+                    {
+                        "id": 1,
+                        "type": "percent",
+                        "amount": "15",
+                        "price_include": true
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": -11500,
+                    "discount": 0,
+                    "subtotal": -10000,
+                    "tax": -1500,
+                    "total": -11500,
+                    "taxes": [
+                        {
+                            "id": 1,
+                            "amount": -1500,
+                            "base": -10000
+                        }
+                    ]
+                }
+            ],
+            "subtotal": -10000,
+            "tax": -1500,
+            "discount": 0,
+            "rounding": 0,
+            "total": -11500
+        }
+    },
+    {
+        "name": "decimal currency (2 decimals), 7.5% excluded",
+        "lines": [
+            {
+                "unit_price": 1999,
+                "quantity": "3",
+                "taxes": [
+                    {
+                        "id": 4,
+                        "type": "percent",
+                        "amount": "7.5",
+                        "price_include": false
+                    }
+                ]
+            }
+        ],
+        "expected": {
+            "lines": [
+                {
+                    "gross": 5997,
+                    "discount": 0,
+                    "subtotal": 5997,
+                    "tax": 450,
+                    "total": 6447,
+                    "taxes": [
+                        {
+                            "id": 4,
+                            "amount": 450,
+                            "base": 5997
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 5997,
+            "tax": 450,
+            "discount": 0,
+            "rounding": 0,
+            "total": 6447
+        }
+    },
+    {
+        "name": "mixed: discounts, taxes, rounding",
+        "lines": [
+            {
+                "unit_price": 2750,
+                "quantity": "2",
+                "discount_percent": "5",
+                "taxes": [
+                    {
+                        "id": 1,
+                        "type": "percent",
+                        "amount": "15",
+                        "price_include": true
+                    }
+                ]
+            },
+            {
+                "unit_price": 6500,
+                "quantity": "1"
+            },
+            {
+                "unit_price": 18000,
+                "quantity": "0.755",
+                "taxes": [
+                    {
+                        "id": 3,
+                        "type": "fixed",
+                        "amount": "50",
+                        "price_include": false
+                    }
+                ]
+            }
+        ],
+        "order_discount_percent": "3",
+        "cash_rounding": 250,
+        "expected": {
+            "lines": [
+                {
+                    "gross": 5500,
+                    "discount": 432,
+                    "subtotal": 4407,
+                    "tax": 661,
+                    "total": 5068,
+                    "taxes": [
+                        {
+                            "id": 1,
+                            "amount": 661,
+                            "base": 4407
+                        }
+                    ]
+                },
+                {
+                    "gross": 6500,
+                    "discount": 195,
+                    "subtotal": 6305,
+                    "tax": 0,
+                    "total": 6305,
+                    "taxes": []
+                },
+                {
+                    "gross": 13590,
+                    "discount": 407,
+                    "subtotal": 13183,
+                    "tax": 38,
+                    "total": 13221,
+                    "taxes": [
+                        {
+                            "id": 3,
+                            "amount": 38,
+                            "base": 13183
+                        }
+                    ]
+                }
+            ],
+            "subtotal": 23895,
+            "tax": 699,
+            "discount": 1034,
+            "rounding": -94,
+            "total": 24500
+        }
+    }
+]

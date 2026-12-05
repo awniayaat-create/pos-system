@@ -1,0 +1,16 @@
+{
+    "name": "Inventory",
+    "title": { "ar": "المخزون", "en": "Inventory" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders"],
+    "provider": "Modules\\Inventory\\InventoryServiceProvider",
+    "permissions": [
+        { "key": "stock.view", "defaults": ["manager", "stock_keeper", "accountant"] },
+        { "key": "stock.adjust", "defaults": ["manager", "stock_keeper"] }
+    ],
+    "menu": [
+        { "key": "stock", "route": "admin.stock.index", "label": "Stock", "icon": "warehouse", "group": "inventory", "permission": "stock.view", "order": 10 },
+        { "key": "stock-moves", "route": "admin.stock.moves", "label": "Stock moves", "icon": "arrow-down-up", "group": "inventory", "permission": "stock.view", "order": 20 }
+    ]
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Receipts",
+    "title": { "ar": "الوصل", "en": "Receipts" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": [],
+    "provider": "Modules\\Receipts\\ReceiptsServiceProvider",
+    "permissions": [
+        { "key": "pos.reprint", "defaults": ["manager", "cashier"] }
+    ]
+}

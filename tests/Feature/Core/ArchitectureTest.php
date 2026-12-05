@@ -26,7 +26,7 @@ class ArchitectureTest extends TestCase
                     }
                     if (! in_array($other, $this->allRequirements($module->name), true)) {
                         $violations[] = "{$file}: uses {$other} but {$module->name} does not require it";
-                    } elseif (! in_array($namespace, self::PUBLIC_NAMESPACES, true) && ! str_contains($file, '/tests/')) {
+                    } elseif (! in_array($namespace, self::PUBLIC_NAMESPACES, true) && ! str_contains(strtolower($file), '/tests/')) {
                         $violations[] = "{$file}: uses {$other}\\{$namespace} (only ".implode(', ', self::PUBLIC_NAMESPACES).' are public)';
                     }
                 }

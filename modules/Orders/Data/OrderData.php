@@ -1,0 +1,27 @@
+<?php
+
+namespace Modules\Orders\Data;
+
+use Carbon\CarbonImmutable;
+
+/** A recorded order as other modules (inventory, customers, loyalty, reports) see it. */
+final class OrderData
+{
+    /**
+     * @param  list<array{id: int, product_id: int, quantity: string, unit_cost: int, total: int, subtotal: int}>  $lines
+     * @param  list<array{method_id: int, amount: int}>  $payments
+     */
+    public function __construct(
+        public readonly int $id,
+        public readonly string $number,
+        public readonly int $sessionId,
+        public readonly int $configId,
+        public readonly int $userId,
+        public readonly ?int $customerId,
+        public readonly bool $isRefund,
+        public readonly int $total,
+        public readonly array $lines,
+        public readonly array $payments,
+        public readonly CarbonImmutable $orderedAt,
+    ) {}
+}

@@ -18,3 +18,11 @@
                focus:border-primary focus:ring-primary disabled:opacity-60;
     }
 }
+
+/* Receipt printing (modules/Receipts/resources/js/print.js): only the receipt goes to paper. */
+#receipt-print { display: none; }
+@media print {
+    body.printing-receipt > *:not(#receipt-print) { display: none !important; }
+    body.printing-receipt #receipt-print { display: block; }
+    @page { margin: 0; }
+}

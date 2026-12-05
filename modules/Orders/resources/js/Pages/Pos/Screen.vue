@@ -1,0 +1,218 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { storeToRefs } from 'pinia';
+import axios from 'axios';
+import { UiIcon, UiToaster } from '@/ui/components';
+import { useTrans } from '@/Composables/useTrans';
+import { useTheme } from '@/Composables/useTheme';
+import { useMoney } from '@/Composables/useMoney';
+import { printReceipt } from '@modules/Receipts/resources/js/print';
+import { usePos } from '../../pos/store';
+import { buildReceipt } from '../../pos/receipt';
+import ProductGrid from '../../pos/components/ProductGrid.vue';
+import OrderPanel from '../../pos/components/OrderPanel.vue';
+import PaymentPanel from '../../pos/components/PaymentPanel.vue';
+import ReceiptPanel from '../../pos/components/ReceiptPanel.vue';
+import OpenSessionPanel from '../../pos/components/OpenSessionPanel.vue';
+import CloseSessionModal from '../../pos/components/CloseSessionModal.vue';
+import CashMoveModal from '../../pos/components/CashMoveModal.vue';
+import OrdersModal from '../../pos/components/OrdersModal.vue';
+import PinModal from '../../pos/components/PinModal.vue';
+
+const props = defineProps({ config: Object, session: Object, catalog: Object, paymentMethods: Array, settings: Object, cashier: Object });
+const page = usePage();
+const { t } = useTrans();
+const { toggle: toggleTheme } = useTheme();
+const { money } = useMoney();
+
+const pos = usePos();
+pos.boot({ ...props, settings: { ...props.settings, currency: page.props.app.currency } });
+const { session, orders, currentUid, online, pendingCount, rejectedCount, cashier } = storeToRefs(pos);
+
+const view = ref('order'); // order | payment | receipt
+const receipt = ref(null);
+const search = ref('');
+const searchInput = ref(null);
+const menuOpen = ref(false);
+const modals = ref({ close: false, cash: false, orders: false, pin: false, cashierPin: false });
+const pinRequest = ref({ permission: null, kind: null });
+
+const labels = computed(() => ({
+    copy: t('COPY'), refund: t('REFUND'), cashier: t('Cashier'), discount: t('Discount'), discounts: t('Discounts'),
+    subtotal: t('Subtotal'), rounding: t('Rounding'), total: t('TOTAL'), change: t('Change'), tax_id: t('Tax no.'),
+}));
+const receiptContext = (copy = false) => ({ settings: props.settings, config: props.config, currency: page.props.app.currency, dir: page.props.app.dir, copy });
+
+// ---- product search & barcode scanner ----
+// Scanners type fast and end with Enter. Anything typed outside a field goes through here.
+let scanBuffer = '';
+let scanTimer;
+function onKeydown(e) {
+    if (e.key === 'F2') { e.preventDefault(); searchInput.value?.focus(); return; }
+    if (e.key === 'F8' && view.value === 'order' && pos.current?.lines.length) { e.preventDefault(); view.value = 'payment'; return; }
+    if (e.target.closest('input, textarea, select, [role=dialog]') || view.value !== 'order') return;
+    if (e.key === 'Enter' && scanBuffer.length >= 4) {
+        scanned(scanBuffer);
+        scanBuffer = '';
+        return;
+    }
+    if (e.key.length === 1 && /[0-9A-Za-z]/.test(e.key)) {
+        scanBuffer += e.key;
+        clearTimeout(scanTimer);
+        scanTimer = setTimeout(() => (scanBuffer = ''), 120);
+    }
+}
+function scanned(code) {
+    if (!session.value) return;
+    const line = pos.scan(code);
+    beep(!!line);
+    if (!line) window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: `${t('Unknown barcode')}: ${code}` } }));
+}
+function searchEnter() {
+    const code = search.value.trim();
+    if (code && pos.scan(code)) {
+        beep(true);
+        search.value = '';
+    }
+}
+let audio;
+function beep(ok) {
+    try {
+        audio ??= new AudioContext();
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.frequency.value = ok ? 1200 : 300;
+        g.gain.value = 0.05;
+        o.connect(g).connect(audio.destination);
+        o.start();
+        o.stop(audio.currentTime + (ok ? 0.06 : 0.25));
+    } catch {
+        // no audio
+    }
+}
+
+// ---- approvals ----
+function needApproval(request) {
+    pinRequest.value = request;
+    modals.value.pin = true;
+}
+function approved(data) {
+    pos.current.approvals[pinRequest.value.kind] = data.token;
+    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: `${t('Approved by')} ${data.approver.name}` } }));
+}
+function goPay() {
+    if (pos.current.refund_of && !page.props.auth.can.includes('pos.refund') && page.props.auth.user.role !== 'owner' && !pos.current.approvals.refund) {
+        return needApproval({ permission: 'pos.refund', kind: 'refund' });
+    }
+    view.value = 'payment';
+}
+function switchedCashier(data) {
+    pos.cashier = data.cashier;
+    pos.cashierToken = data.token;
+}
+
+// ---- after payment ----
+function paid(done) {
+    receipt.value = buildReceipt(done, receiptContext());
+    view.value = 'receipt';
+}
+function nextOrder() {
+    receipt.value = null;
+    view.value = 'order';
+}
+async function reprint(order) {
+    await printReceipt(buildReceipt({ ...order, cashier: order.cashier }, receiptContext(true)), labels.value);
+}
+function refund(order) {
+    modals.value.orders = false;
+    pos.startRefund(order);
+}
+
+let syncTimer;
+onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    syncTimer = setInterval(() => pos.sync(), 15000);
+    pos.sync();
+});
+onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKeydown);
+    clearInterval(syncTimer);
+});
+</script>
+
+<template>
+    <Head :title="t('Cashier')" />
+    <div class="flex h-screen flex-col overflow-hidden bg-bg text-ink">
+        <!-- top bar -->
+        <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
+            <Link :href="route('dashboard')" class="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-ink/5">
+                <span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary text-primary-fg"><UiIcon name="store" :size="18" /></span>
+                <span class="hidden font-semibold md:block">{{ config.name }}</span>
+            </Link>
+            <span v-if="session" class="num hidden rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted sm:block">{{ session.name }}</span>
+
+            <div v-if="session && view === 'order'" class="relative mx-2 max-w-md flex-1">
+                <UiIcon name="search" :size="16" class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
+                <input ref="searchInput" v-model="search" type="search" class="ui-field h-10 ps-9" :placeholder="`${t('Search or scan')} (F2)`" @keydown.enter="searchEnter" />
+            </div>
+            <div v-else class="flex-1" />
+
+            <!-- order tabs -->
+            <div v-if="session && view === 'order'" class="hidden items-center gap-1 lg:flex">
+                <button
+                    v-for="(o, i) in orders"
+                    :key="o.uid"
+                    type="button"
+                    class="num h-9 min-w-9 rounded-control px-2 text-sm font-medium"
+                    :class="o.uid === currentUid ? 'bg-primary text-primary-fg' : o.refund_of ? 'bg-warning/15 text-warning' : 'bg-surface-2 hover:bg-ink/5'"
+                    @click="pos.selectOrder(o.uid)"
+                >{{ i + 1 }}</button>
+                <button type="button" class="h-9 w-9 rounded-control bg-surface-2 hover:bg-ink/5" :title="t('New order')" @click="pos.newOrder()"><UiIcon name="plus" :size="16" class="mx-auto" /></button>
+                <button v-if="pos.current?.lines.length || orders.length > 1" type="button" class="h-9 w-9 rounded-control text-muted hover:bg-danger/10 hover:text-danger" :title="t('Discard order')" @click="pos.discardOrder()"><UiIcon name="trash-2" :size="16" class="mx-auto" /></button>
+            </div>
+
+            <!-- status -->
+            <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium" :class="online ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'" :title="online ? t('Connected') : t('Offline: orders are kept on this device')">
+                <span class="h-2 w-2 rounded-full" :class="online ? 'bg-success' : 'bg-danger'" />
+                <span class="hidden sm:inline">{{ online ? t('Online') : t('Offline') }}</span>
+                <span v-if="pendingCount" class="num">· {{ pendingCount }}</span>
+            </div>
+            <span v-if="rejectedCount" class="rounded-full bg-danger px-2 py-1 text-xs font-semibold text-white" :title="t('Orders the server refused')">{{ rejectedCount }}</span>
+
+            <button type="button" class="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-ink/5" :title="t('Switch cashier')" @click="modals.cashierPin = true">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{{ cashier?.name?.charAt(0) }}</span>
+                <span class="hidden text-sm xl:block">{{ cashier?.name }}</span>
+            </button>
+            <div class="relative">
+                <button type="button" class="rounded-control p-2 hover:bg-ink/5" @click="menuOpen = !menuOpen"><UiIcon name="menu" /></button>
+                <div v-if="menuOpen" class="absolute end-0 top-11 z-30 w-56 rounded-card border border-line bg-surface p-1 shadow-pop" @click="menuOpen = false">
+                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.orders = true"><UiIcon name="receipt" /> {{ t('Orders') }}</button>
+                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.cash = true"><UiIcon name="arrow-left-right" /> {{ t('Cash in / out') }}</button>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="pos.sync()"><UiIcon name="refresh-cw" /> {{ t('Sync now') }}</button>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="toggleTheme"><UiIcon name="sun-moon" /> {{ t('Theme') }}</button>
+                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-danger hover:bg-danger/10" @click="modals.close = true"><UiIcon name="lock" /> {{ t('Close session') }}</button>
+                    <Link :href="route('dashboard')" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5"><UiIcon name="layout-dashboard" /> {{ t('Back office') }}</Link>
+                </div>
+            </div>
+        </header>
+
+        <!-- body -->
+        <main class="min-h-0 flex-1">
+            <OpenSessionPanel v-if="!session" />
+            <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" />
+            <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
+            <div v-else class="grid h-full min-h-0 grid-cols-1 md:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
+                <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="(p) => pos.addProduct(p)" />
+                <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" />
+            </div>
+        </main>
+
+        <CloseSessionModal v-model="modals.close" />
+        <CashMoveModal v-model="modals.cash" />
+        <OrdersModal v-model="modals.orders" @reprint="reprint" @refund="refund" />
+        <PinModal v-model="modals.pin" :permission="pinRequest.permission" @done="approved" />
+        <PinModal v-model="modals.cashierPin" mode="cashier" @done="switchedCashier" />
+        <UiToaster />
+    </div>
+</template>

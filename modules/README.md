@@ -9,11 +9,11 @@ modules/Catalog/
 ├── Models/ Services/ Actions/     the module's own code
 ├── Contracts/ Events/ Enums/      the module's PUBLIC API for other modules
 ├── Http/{Controllers,Requests,Resources}/
-├── database/{migrations,seeders}/ loaded automatically
+├── Database/{migrations,seeders,Factories}/ loaded automatically
 ├── routes/web.php routes/api.php  web, and /api/v1 (named api.v1.*)
 ├── resources/js/Pages/            Inertia pages, rendered as "Catalog::Products/Index"
 ├── lang/ar.json                   the module's translations
-└── tests/{Feature,Unit,js}/       run with the rest of the suite
+└── Tests/{Feature,Unit}/ and tests/js/  run with the rest of the suite
 ```
 
 ## Rules (checked by tests/Feature/Core/ArchitectureTest.php)

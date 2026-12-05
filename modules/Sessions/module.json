@@ -1,0 +1,19 @@
+{
+    "name": "Sessions",
+    "title": { "ar": "نقاط البيع والجلسات", "en": "Registers & sessions" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": ["Payments"],
+    "provider": "Modules\\Sessions\\SessionsServiceProvider",
+    "permissions": [
+        { "key": "pos.sell", "defaults": ["manager", "cashier"] },
+        { "key": "pos.cash_move", "defaults": ["manager"] },
+        { "key": "pos.close_session", "defaults": ["manager", "cashier"] },
+        { "key": "pos_configs.manage", "defaults": ["manager"] },
+        { "key": "sessions.view", "defaults": ["manager", "accountant"] }
+    ],
+    "menu": [
+        { "key": "sessions", "route": "admin.sessions.index", "label": "Sessions", "icon": "calendar-clock", "group": "sales", "permission": "sessions.view", "order": 20 },
+        { "key": "pos-configs", "route": "admin.pos-configs.index", "label": "Registers", "icon": "monitor-smartphone", "group": "sales", "permission": "pos_configs.manage", "order": 30 }
+    ]
+}

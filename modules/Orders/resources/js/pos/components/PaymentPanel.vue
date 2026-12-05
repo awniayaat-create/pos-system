@@ -1,0 +1,149 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { UiButton, UiIcon } from '@/ui/components';
+import { useTrans } from '@/Composables/useTrans';
+import { useMoney } from '@/Composables/useMoney';
+import { fromMajor, toMajor } from '@/pos-app/engine/money';
+import { usePos } from '../store';
+
+const emit = defineEmits(['back', 'done']);
+const pos = usePos();
+const { t } = useTrans();
+const { money, currency } = useMoney();
+const dec = () => currency().decimals;
+
+const isRefund = computed(() => !!pos.current.refund_of);
+// Amounts here are what the customer hands over (or gets back), always positive.
+const due = computed(() => Math.abs(pos.priced.total));
+const lines = ref([]); // [{ method, amount (minor), buffer }]
+const selected = ref(null);
+const busy = ref(false);
+const error = ref('');
+
+const methods = computed(() => pos.paymentMethods.filter((m) => m.type !== 'credit' || pos.current.customer_id));
+const paid = computed(() => lines.value.reduce((s, l) => s + l.amount, 0));
+const remaining = computed(() => Math.max(0, due.value - paid.value));
+const hasCash = computed(() => lines.value.some((l) => l.method.type === 'cash'));
+const change = computed(() => (hasCash.value && !isRefund.value ? Math.max(0, paid.value - due.value) : 0));
+const canValidate = computed(() => lines.value.length && (isRefund.value ? paid.value === due.value : paid.value >= due.value && (paid.value === due.value || hasCash.value)));
+
+function addMethod(method) {
+    const line = { method, amount: remaining.value, buffer: null };
+    lines.value.push(line);
+    selected.value = line;
+}
+function removeLine(line) {
+    lines.value = lines.value.filter((l) => l !== line);
+    selected.value = lines.value.at(-1) ?? null;
+}
+function key(k) {
+    const line = selected.value;
+    if (!line) return;
+    let buf = line.buffer ?? '';
+    if (k === 'back') buf = buf.slice(0, -1);
+    else if (k === '.' && (dec() === 0 || buf.includes('.'))) return;
+    else buf += k;
+    line.buffer = buf;
+    line.amount = buf ? fromMajor(buf === '.' ? '0' : buf, dec()) : 0;
+}
+function quick(amount) {
+    let line = lines.value.find((l) => l.method.type === 'cash');
+    if (!line) {
+        const cash = pos.paymentMethods.find((m) => m.type === 'cash');
+        if (!cash) return;
+        line = { method: cash, amount: 0, buffer: null };
+        lines.value.push(line);
+    }
+    line.amount = amount;
+    line.buffer = null;
+    selected.value = line;
+}
+// Banknotes that cover the amount: exact, then the next notes up.
+const quickAmounts = computed(() => {
+    const notes = (pos.settings.denominations ?? []).filter((n) => n * 10 ** dec() >= due.value).slice(0, 3).map((n) => n * 10 ** dec());
+    return [...new Set([due.value, ...notes])].slice(0, 4);
+});
+
+async function validate() {
+    if (!canValidate.value || busy.value) return;
+    busy.value = true;
+    error.value = '';
+    try {
+        const sign = isRefund.value ? -1 : 1;
+        const done = await pos.pay(lines.value.map((l) => ({ method_id: l.method.id, amount: sign * l.amount })));
+        emit('done', done);
+    } catch (e) {
+        error.value = e.message;
+    } finally {
+        busy.value = false;
+    }
+}
+
+// Start with the first method (cash) for the full amount: one tap to pay exact cash.
+if (methods.value.length) addMethod(methods.value[0]);
+const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
+const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', credit: 'user-round', voucher: 'ticket' };
+</script>
+
+<template>
+    <div class="flex h-full flex-col bg-bg">
+        <header class="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
+            <UiButton variant="ghost" icon="arrow-left" class="[&_svg]:rtl:-scale-x-100" @click="emit('back')">{{ t('Back') }}</UiButton>
+            <h2 class="text-lg font-semibold">{{ isRefund ? t('Refund') : t('Payment') }}</h2>
+        </header>
+        <div class="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[16rem_1fr_22rem]">
+            <!-- methods -->
+            <div class="space-y-2">
+                <p class="text-sm font-medium text-muted">{{ t('Payment methods') }}</p>
+                <button v-for="m in methods" :key="m.id" type="button" class="flex min-h-touch w-full items-center gap-3 rounded-control border border-line bg-surface px-4 text-start font-medium shadow-sm hover:border-primary/60 active:scale-[0.98]" @click="addMethod(m)">
+                    <UiIcon :name="icon[m.type] ?? 'wallet'" class="text-primary" /> {{ m.name }}
+                </button>
+            </div>
+
+            <!-- summary -->
+            <div class="flex flex-col gap-4">
+                <div class="rounded-card border border-line bg-surface p-5 text-center shadow-card">
+                    <p class="text-sm text-muted">{{ remaining > 0 ? t('Remaining') : change > 0 ? t('Change') : t('Paid') }}</p>
+                    <p class="num text-5xl font-bold" :class="remaining > 0 ? 'text-ink' : change > 0 ? 'text-success' : 'text-primary'">{{ money(remaining > 0 ? remaining : change) }}</p>
+                    <p class="num mt-1 text-sm text-muted">{{ t('Total') }} {{ money(due) }}</p>
+                </div>
+                <div class="space-y-2">
+                    <div
+                        v-for="(l, i) in lines"
+                        :key="i"
+                        class="flex items-center gap-3 rounded-control border bg-surface px-4 py-3"
+                        :class="selected === l ? 'border-primary ring-1 ring-primary' : 'border-line'"
+                        @click="selected = l"
+                    >
+                        <UiIcon :name="icon[l.method.type] ?? 'wallet'" class="text-muted" />
+                        <span class="flex-1 font-medium">{{ l.method.name }}</span>
+                        <span class="num text-lg font-semibold">{{ money(l.amount) }}</span>
+                        <button type="button" class="rounded-control p-1 text-muted hover:text-danger" @click.stop="removeLine(l)"><UiIcon name="x" /></button>
+                    </div>
+                </div>
+                <div v-if="!isRefund && quickAmounts.length" class="flex flex-wrap gap-2">
+                    <button v-for="a in quickAmounts" :key="a" type="button" class="num rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-primary/60" @click="quick(a)">{{ money(a) }}</button>
+                </div>
+                <p v-if="error" class="text-sm text-danger">{{ error }}</p>
+            </div>
+
+            <!-- keypad -->
+            <div class="flex flex-col gap-3">
+                <div class="grid grid-cols-3 gap-2" dir="ltr">
+                    <button v-for="k in keys" :key="k" type="button" class="num min-h-[3.5rem] rounded-control border border-line bg-surface text-xl font-medium hover:bg-surface-2 active:scale-95 disabled:opacity-40" :disabled="!selected || (k === '.' && dec() === 0)" @click="key(k)">
+                        <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    class="flex min-h-[4rem] items-center justify-center gap-2 rounded-control text-xl font-bold text-white shadow-sm active:scale-[0.99] disabled:opacity-40"
+                    :class="isRefund ? 'bg-danger' : 'bg-success'"
+                    :disabled="!canValidate || busy"
+                    @click="validate"
+                >
+                    <UiIcon name="check" :size="24" /> {{ t('Validate') }}
+                </button>
+            </div>
+        </div>
+    </div>
+</template>

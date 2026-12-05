@@ -1,0 +1,18 @@
+{
+    "name": "Catalog",
+    "title": { "ar": "المنتجات", "en": "Products" },
+    "version": "1.0.0",
+    "core": true,
+    "requires": [],
+    "provider": "Modules\\Catalog\\CatalogServiceProvider",
+    "permissions": [
+        { "key": "products.view", "defaults": ["manager", "stock_keeper", "accountant"] },
+        { "key": "products.edit", "defaults": ["manager"] },
+        { "key": "catalog.configure", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "products", "route": "admin.products.index", "label": "Products", "icon": "package", "group": "catalog", "permission": "products.view", "order": 10 },
+        { "key": "categories", "route": "admin.categories.index", "label": "Categories", "icon": "folder-tree", "group": "catalog", "permission": "catalog.configure", "order": 20 },
+        { "key": "taxes", "route": "admin.taxes.index", "label": "Taxes", "icon": "percent", "group": "catalog", "permission": "catalog.configure", "order": 30 }
+    ]
+}

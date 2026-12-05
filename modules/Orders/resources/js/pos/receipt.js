@@ -1,0 +1,46 @@
+// Builds the plain receipt object that modules/Receipts/resources/js/Receipt.vue prints.
+
+/**
+ * @param {object} order  { number, is_refund, refund_of, lines[{name, quantity, unit_price, discount, total, note}],
+ *                          subtotal, tax, discount, rounding, total, payments[{name, amount, tendered}], change, taxes, ordered_at, cashier }
+ * @param {object} ctx    { settings, currency, locale, dir, copy }
+ */
+export function buildReceipt(order, ctx) {
+    const { settings } = ctx;
+    const taxes = {};
+    for (const line of order.lines) {
+        for (const t of line.taxes ?? []) {
+            const key = t.id ?? t.name;
+            taxes[key] ??= { name: t.name ?? ctx.taxNames?.[t.id] ?? '', amount: 0 };
+            taxes[key].amount += t.amount;
+        }
+    }
+
+    return {
+        width: settings.receipt.width,
+        show_taxes: settings.receipt.show_taxes,
+        show_qr: settings.receipt.show_qr,
+        dir: ctx.dir,
+        currency: ctx.currency,
+        company: settings.company,
+        header: ctx.config.receipt_header,
+        footer: ctx.config.receipt_footer,
+        number: order.number,
+        date: new Date(order.ordered_at ?? Date.now()).toLocaleString('en-GB'),
+        cashier: order.cashier,
+        customer: order.customer ?? null,
+        is_refund: order.is_refund,
+        refund_of: order.refund_of ?? null,
+        copy: !!ctx.copy,
+        lines: order.lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, discount: l.discount, total: l.total, note: l.note })),
+        subtotal: order.subtotal,
+        tax: order.tax,
+        taxes: Object.values(taxes).filter((t) => t.amount),
+        discount: order.discount,
+        rounding: order.rounding,
+        total: order.total,
+        payments: order.payments,
+        change: order.change,
+        blocks: ctx.blocks ?? [],
+    };
+}
