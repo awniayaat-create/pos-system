@@ -80,5 +80,22 @@
     "Receive": "استلام",
     "Unknown customer.": "عميل غير معروف.",
     "Remove": "إزالة",
-    "Receive payment": "استلام دفعة"
+    "Receive payment": "استلام دفعة",
+    "Choose a customer to pay with points.": "اختار زبون حتى تدفع بالنقاط.",
+    "Sold on credit beyond the customer's limit": "بيع آجل أكثر من حد الزبون",
+    "A product option no longer exists": "خيار منتج لم يعد موجوداً",
+    "A gift card or the points did not cover the payment": "بطاقة الهدية أو النقاط ما غطّت الدفعة",
+    "A refund cannot be refunded.": "ما يمكن إرجاع عملية إرجاع.",
+    "A refund line does not match the original order.": "سطر الإرجاع لا يطابق الطلب الأصلي.",
+    "More is being refunded than was sold.": "الكمية المرجعة أكثر من المباعة.",
+    "Only cash can be overpaid and given change.": "النقد فقط يمكن الدفع بزيادة وإرجاع الباقي.",
+    "Sales need positive quantities and refunds negative ones.": "البيع يحتاج كميات موجبة والإرجاع سالبة.",
+    "The change is more than the cash received.": "الباقي أكثر من النقد المستلم.",
+    "The order to refund was not found.": "الطلب المراد إرجاعه غير موجود.",
+    "The payments do not cover the total.": "الدفعات ما تغطي المجموع.",
+    "This payment method is not allowed on this register.": "طريقة الدفع هذه غير مسموحة على هذا الكاشير.",
+    "Unknown payment method.": "طريقة دفع غير معروفة.",
+    "Unknown product.": "منتج غير معروف.",
+    "Unknown session.": "جلسة غير معروفة.",
+    "Choose a customer to sell on credit.": "اختار زبون حتى تبيع بالآجل."
 }

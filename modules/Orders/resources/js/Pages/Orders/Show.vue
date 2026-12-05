@@ -13,6 +13,9 @@ const flagText = {
     discount_not_allowed: 'Discount given without permission',
     refund_not_allowed: 'Refund made without permission',
     total_mismatch: 'The register and the server computed different totals',
+    credit_limit: 'Sold on credit beyond the customer\'s limit',
+    option_unknown: 'A product option no longer exists',
+    stored_value: 'A gift card or the points did not cover the payment',
 };
 </script>
 

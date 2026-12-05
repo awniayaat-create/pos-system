@@ -9,6 +9,10 @@
  *       Layer,          // component mounted over the screen's body (views, modals)
  *       HeaderButton,   // component in the top bar
  *       OrderBar,       // component at the top of the order panel
+ *       CustomerInfo,   // component beside the order's customer (prop: customer)
+ *       paymentTypes: { // payment method types the module handles (gift cards, points…)
+ *           voucher: async ({ pos, method, remaining }) => ({ amount, reference, label, max }) | null,
+ *       },
  *   }
  *
  * The Orders module does not know which modules exist: Vite finds the files.

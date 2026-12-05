@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 import { UiButton, UiIcon } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
@@ -14,6 +14,9 @@ const { money, currency } = useMoney();
 const dec = () => currency().decimals;
 const { can } = useCan();
 
+const extensions = inject('posExtensions', []);
+// A module that handles a method type asks for what it needs first (a gift card's code, the points to use).
+const handlerFor = (type) => extensions.find((e) => e.paymentTypes?.[type])?.paymentTypes[type];
 const isRefund = computed(() => !!pos.current.refund_of);
 // Amounts here are what the customer hands over (or gets back), always positive.
 const due = computed(() => Math.abs(pos.priced.total));
@@ -22,16 +25,38 @@ const selected = ref(null);
 const busy = ref(false);
 const error = ref('');
 
-const methods = computed(() => pos.paymentMethods.filter((m) => m.type !== 'credit' || pos.current.customer_id));
+const methods = computed(() => pos.paymentMethods.filter((m) => {
+    if (m.type === 'credit') return !!pos.current.customer_id;
+    if (m.type === 'points') return !!pos.current.customer_id && !!handlerFor('points');
+    return true;
+}));
 const paid = computed(() => lines.value.reduce((s, l) => s + l.amount, 0));
 const remaining = computed(() => Math.max(0, due.value - paid.value));
 const hasCash = computed(() => lines.value.some((l) => l.method.type === 'cash'));
 const change = computed(() => (hasCash.value && !isRefund.value ? Math.max(0, paid.value - due.value) : 0));
 const canValidate = computed(() => lines.value.length && (isRefund.value ? paid.value === due.value : paid.value >= due.value && (paid.value === due.value || hasCash.value)));
 
-function addMethod(method) {
-    const line = { method, amount: remaining.value, buffer: null };
+async function addMethod(method, auto = false) {
+    // The line the screen started with (full amount, untouched) makes room for the new method.
+    const starter = lines.value.find((l) => l.auto && l.buffer === null);
+    const others = lines.value.filter((l) => l !== starter).reduce((s, l) => s + l.amount, 0);
+    const open = Math.max(0, due.value - others);
+    const handler = handlerFor(method.type);
+    let extra = {};
+    if (handler) {
+        extra = await handler({ pos, method, remaining: open, isRefund: isRefund.value });
+        if (!extra) return;
+    }
+    if (starter && starter.method.id === method.id && !handler) {
+        selected.value = starter;
+        return;
+    }
+    const line = { method, amount: open, buffer: null, auto, ...extra };
     lines.value.push(line);
+    if (starter) {
+        starter.amount = Math.max(0, open - line.amount);
+        if (!starter.amount) lines.value = lines.value.filter((l) => l !== starter);
+    }
     selected.value = line;
 }
 function removeLine(line) {
@@ -47,6 +72,10 @@ function key(k) {
     else buf += k;
     line.buffer = buf;
     line.amount = buf ? fromMajor(buf === '.' ? '0' : buf, dec()) : 0;
+    if (line.max != null && line.amount > line.max) {
+        line.amount = line.max; // no more than the card or the points cover
+        line.buffer = String(toMajor(line.max, dec()));
+    }
 }
 function quick(amount) {
     let line = lines.value.find((l) => l.method.type === 'cash');
@@ -86,7 +115,7 @@ async function validate() {
     error.value = '';
     try {
         const sign = isRefund.value ? -1 : 1;
-        const done = await pos.pay(lines.value.map((l) => ({ method_id: l.method.id, amount: sign * l.amount })));
+        const done = await pos.pay(lines.value.map((l) => ({ method_id: l.method.id, amount: sign * l.amount, reference: l.reference ?? null, label: l.label ?? null })));
         emit('done', done);
     } catch (e) {
         error.value = e.message;
@@ -96,9 +125,9 @@ async function validate() {
 }
 
 // Start with the first method (cash) for the full amount: one tap to pay exact cash.
-if (methods.value.length) addMethod(methods.value[0]);
+if (methods.value.length) addMethod(methods.value[0], true);
 const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
-const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', credit: 'user-round', voucher: 'ticket' };
+const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', credit: 'user-round', voucher: 'gift', points: 'award' };
 </script>
 
 <template>
@@ -132,7 +161,7 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
                         @click="selected = l"
                     >
                         <UiIcon :name="icon[l.method.type] ?? 'wallet'" class="text-muted" />
-                        <span class="flex-1 font-medium">{{ l.method.name }}</span>
+                        <span class="flex-1 font-medium">{{ l.method.name }}<span v-if="l.label" class="ms-2 text-sm font-normal text-muted"> · {{ l.label }}</span></span>
                         <span class="num text-lg font-semibold">{{ money(l.amount) }}</span>
                         <button type="button" class="rounded-control p-1 text-muted hover:text-danger" @click.stop="removeLine(l)"><UiIcon name="x" /></button>
                     </div>
