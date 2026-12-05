@@ -7,7 +7,7 @@ import { useMoney } from '@/Composables/useMoney';
 import { useCan } from '@/Composables/useCan';
 import { usePos } from '../store';
 
-const emit = defineEmits(['pay', 'need-approval']);
+const emit = defineEmits(['pay', 'need-approval', 'customer']);
 const pos = usePos();
 const { current, priced, selectedKey } = storeToRefs(pos);
 const { t } = useTrans();
@@ -108,6 +108,21 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 <p>{{ t('Scan a barcode or tap a product') }}</p>
             </div>
         </div>
+
+        <!-- customer -->
+        <button
+            v-if="pos.customersEnabled && current"
+            type="button"
+            class="flex items-center gap-2 border-t border-line px-4 py-2 text-start text-sm hover:bg-ink/5"
+            @click="emit('customer')"
+        >
+            <UiIcon name="user-round" :size="16" class="text-muted" />
+            <template v-if="current.customer">
+                <span class="font-medium">{{ current.customer.name }}</span>
+                <span v-if="current.customer.balance" class="num ms-auto text-xs" :class="current.customer.balance > 0 ? 'text-danger' : 'text-success'">{{ t('Balance') }} {{ money(current.customer.balance) }}</span>
+            </template>
+            <span v-else class="text-muted">{{ t('Add a customer') }}</span>
+        </button>
 
         <!-- totals -->
         <div class="border-t border-line px-4 py-3">

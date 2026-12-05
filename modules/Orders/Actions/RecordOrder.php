@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\TaxData;
+use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Events\OrderPaid;
 use Modules\Orders\Models\Order;
 use Modules\Orders\Models\OrderLine;
@@ -39,6 +40,7 @@ class RecordOrder
         private PaymentMethods $methods,
         private PosSessions $sessions,
         private Approvals $approvals,
+        private CustomerAccounts $customers,
     ) {}
 
     /**
@@ -118,7 +120,19 @@ class RecordOrder
             $flags[] = ['type' => 'total_mismatch', 'device' => (int) $input['total'], 'server' => $priced->total];
         }
 
-        $payments = $this->payments($input['payments'], $config->paymentMethodIds, $priced->total, $isRefund, $input['customer_id'] ?? null);
+        $customerId = isset($input['customer_id']) ? (int) $input['customer_id'] : null;
+        if ($customerId && ! $this->customers->exists($customerId)) {
+            throw new OrderRejected('customer_unknown', __('Unknown customer.'));
+        }
+        $payments = $this->payments($input['payments'], $config->paymentMethodIds, $priced->total, $isRefund, $customerId);
+
+        // Credit beyond the customer's limit: the goods are gone, so record it and tell the manager.
+        $credit = $payments['credit'];
+        if ($customerId && $credit > 0 && ($available = $this->customers->creditAvailable($customerId)) !== null && $credit > $available) {
+            if (! $this->allowed($cashier, 'customers.credit_over_limit', $input['approvals']['credit'] ?? null, $approvals)) {
+                $flags[] = ['type' => 'credit_limit', 'credit' => $credit, 'available' => $available];
+            }
+        }
 
         return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount) {
             $order = Order::create([
@@ -244,13 +258,14 @@ class RecordOrder
     }
 
     /**
-     * @return array{rows: list<array{payment_method_id: int, amount: int, tendered: int, reference: ?string}>, change: int}
+     * @return array{rows: list<array{payment_method_id: int, amount: int, tendered: int, reference: ?string}>, change: int, credit: int}
      */
     private function payments(array $input, array $allowedIds, int $total, bool $isRefund, ?int $customerId): array
     {
         $methods = $this->methods->all();
         $rows = [];
         $tendered = 0;
+        $credit = 0;
         $cashIndex = null;
         foreach ($input as $payment) {
             $method = $methods[$payment['method_id']] ?? throw new OrderRejected('payment_method', __('Unknown payment method.'));
@@ -266,6 +281,9 @@ class RecordOrder
             }
             $rows[] = ['payment_method_id' => $method->id, 'amount' => $amount, 'tendered' => $amount, 'reference' => $payment['reference'] ?? null];
             $tendered += $amount;
+            if ($method->type === PaymentType::Credit) {
+                $credit += $amount;
+            }
         }
 
         // Refunds pay money back: amounts and the total are negative.
@@ -285,7 +303,7 @@ class RecordOrder
             $rows[$cashIndex]['amount'] -= $change; // the drawer keeps the net amount
         }
 
-        return ['rows' => $rows, 'change' => $change];
+        return ['rows' => $rows, 'change' => $change, 'credit' => $credit];
     }
 
     private function nextNumber(int $sessionId, string $sessionName): string

@@ -69,5 +69,16 @@
     "Closing now leaves the orders still on those devices out of this Z report; the server will refuse them later.": "الإغلاق الآن يترك طلبات تلك الأجهزة خارج تقرير Z، والخادم راح يرفضها لاحقاً.",
     "Closing the register needs the server. Check the connection.": "إغلاق الكاشير يحتاج الخادم. تحقق من الاتصال.",
     "Could not read the scale: type the weight.": "تعذرت قراءة الميزان: اكتب الوزن.",
-    "The scale was still moving: check the weight.": "الميزان كان بعده يتحرك: تأكد من الوزن."
+    "The scale was still moving: check the weight.": "الميزان كان بعده يتحرك: تأكد من الوزن.",
+    "Add a customer": "إضافة عميل",
+    "Adding a customer needs the server. Check the connection.": "إضافة عميل تحتاج الخادم. تحقق من الاتصال.",
+    "No customer found": "ما لقيت عميل",
+    "Owes": "عليه",
+    "Receiving a payment needs the server. Check the connection.": "استلام الدفعة يحتاج الخادم. تحقق من الاتصال.",
+    "This is more than the customer may owe. A manager must approve.": "هذا أكثر من حد دين العميل. لازم موافقة المدير.",
+    "This order": "هذا الطلب",
+    "Receive": "استلام",
+    "Unknown customer.": "عميل غير معروف.",
+    "Remove": "إزالة",
+    "Receive payment": "استلام دفعة"
 }

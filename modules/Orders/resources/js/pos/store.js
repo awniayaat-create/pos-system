@@ -11,7 +11,7 @@ import { uuid } from './uuid';
 export const APP_VERSION = '2.0.0';
 let timers = null;
 
-const emptyOrder = () => ({ uid: uuid(), lines: [], discount_percent: '0', note: '', refund_of: null, approvals: {}, customer_id: null, created_at: Date.now() });
+const emptyOrder = () => ({ uid: uuid(), lines: [], discount_percent: '0', note: '', refund_of: null, approvals: {}, customer_id: null, customer: null, created_at: Date.now() });
 const storageKey = (configId) => `pos.orders.${configId}`;
 const snapshotKey = (configId) => `snapshot.${configId}`;
 
@@ -51,6 +51,8 @@ export const usePos = defineStore('pos', {
         rejectedCount: 0,
         syncing: false,
         fromSnapshot: false,  // the page came from the device's cache (offline start)
+        customers: [],        // kept on the device for offline search (Customers module)
+        customersEnabled: false,
     }),
 
     getters: {
@@ -96,7 +98,45 @@ export const usePos = defineStore('pos', {
                 // IndexedDB unavailable (private mode): the screen still works online.
             }
             await this.refreshCounts();
+            this.customersEnabled = typeof route === 'function' && route().has('pos.customers.index');
+            if (this.customersEnabled) this.loadCustomers();
             this.startTimers();
+        },
+
+        // ---- customers ----
+        async loadCustomers() {
+            this.customers = (await kv.get('customers', [])) ?? [];
+            try {
+                const { data } = await axios.get(route('pos.customers.index'));
+                this.customers = data.customers;
+                await kv.set('customers', this.customers);
+            } catch {
+                // offline: the copy on the device will do
+            }
+        },
+        searchCustomers(q) {
+            const term = q.trim().toLowerCase();
+            const list = term ? this.customers.filter((c) => c.name.toLowerCase().includes(term) || (c.phone ?? '').includes(term)) : this.customers;
+            return list.slice(0, 50);
+        },
+        setCustomer(customer) {
+            if (!this.current) return;
+            this.current.customer = customer ? { ...customer } : null;
+            this.current.customer_id = customer?.id ?? null;
+        },
+        async createCustomer(name, phone) {
+            const { data } = await axios.post(route('pos.customers.store'), { name, phone: phone || null });
+            this.customers = [data.customer, ...this.customers];
+            await kv.set('customers', this.customers);
+            return data.customer;
+        },
+        /** A customer pays what they owe; cash goes into this session's drawer. */
+        async receivePayment(customer, amount, methodId) {
+            const { data } = await axios.post(route('pos.customers.payments', customer.id), { amount, method_id: methodId, session_id: this.session.id, client_uuid: uuid() });
+            this.customers = this.customers.map((c) => (c.id === customer.id ? data.customer : c));
+            for (const o of this.orders) if (o.customer?.id === customer.id) o.customer = { ...data.customer };
+            await kv.set('customers', this.customers);
+            return data.customer;
         },
 
         applyServerState(state) {
@@ -268,6 +308,10 @@ export const usePos = defineStore('pos', {
             const order = this.newOrder();
             order.refund_of = { id: original.id, number: original.number };
             order.discount_percent = '0';
+            if (original.customer_id) {
+                order.customer_id = original.customer_id;
+                order.customer = this.customers.find((c) => c.id === original.customer_id) ?? { id: original.customer_id, name: `#${original.customer_id}`, balance: 0 };
+            }
             for (const l of original.lines) {
                 if (parseFloat(l.refundable) <= 0) continue;
                 const product = this.productsById.get(l.product_id);
@@ -344,8 +388,16 @@ export const usePos = defineStore('pos', {
                 total: pricedAll.total,
                 payments: payments.map((p) => ({ name: this.paymentMethods.find((m) => m.id === p.method_id)?.name, amount: p.amount, tendered: p.amount })),
                 change,
+                customer: order.customer?.name ?? null,
                 open_drawer: payments.some((p) => this.paymentMethods.find((m) => m.id === p.method_id)?.type === 'cash'),
             };
+
+            // What the customer owes changes right away on this device.
+            const credit = payments.filter((p) => this.paymentMethods.find((m) => m.id === p.method_id)?.type === 'credit').reduce((sum, p) => sum + p.amount, 0);
+            if (order.customer && credit) {
+                this.customers = this.customers.map((c) => (c.id === order.customer.id ? { ...c, balance: c.balance + credit } : c));
+                kv.set('customers', this.customers).catch(() => {});
+            }
 
             this.discardOrder(order.uid);
             await this.refreshCounts();
