@@ -6,6 +6,7 @@ use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\Messaging\Console\RemindDebts;
+use Modules\Messaging\Contracts\MessageSender;
 use Modules\Messaging\Services\Messenger;
 use Modules\Messaging\Support\MessagingSettings;
 
@@ -14,6 +15,11 @@ class MessagingServiceProvider extends ModuleServiceProvider
     protected function moduleName(): string
     {
         return 'Messaging';
+    }
+
+    public function register(): void
+    {
+        $this->app->singleton(MessageSender::class, Messenger::class);
     }
 
     protected function bootModule(): void

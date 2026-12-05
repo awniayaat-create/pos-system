@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\URL;
 use Modules\Customers\Data\CustomerData;
+use Modules\Messaging\Contracts\MessageSender;
 use Modules\Messaging\Support\MessagingSettings;
 use Modules\Messaging\Support\WhatsApp;
 use Throwable;
@@ -16,7 +17,7 @@ use Throwable;
  * Builds the texts (digital receipt, debt reminder) and sends them: as a wa.me link the
  * person opens, or straight from the shop's number with the Cloud API when it is set up.
  */
-class Messenger
+class Messenger implements MessageSender
 {
     public function shop(): string
     {

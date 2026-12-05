@@ -1,0 +1,15 @@
+{
+    "name": "Installments",
+    "title": { "ar": "الأقساط", "en": "Installments" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Customers", "Messaging"],
+    "provider": "Modules\\Installments\\InstallmentsServiceProvider",
+    "permissions": [
+        { "key": "installments.view", "defaults": ["manager", "cashier", "accountant"] },
+        { "key": "installments.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "installments", "route": "admin.installments.index", "label": "Installments", "icon": "calendar-days", "group": "customers", "permission": "installments.view", "order": 35 }
+    ]
+}
