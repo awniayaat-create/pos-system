@@ -12,6 +12,13 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Paid orders are never edited; corrections are refunds linked to the original.
 - Sensitive actions are written with `App\Core\Audit\Audit::log()`.
 
+## Offline and devices
+- The cashier screen (`modules/Orders/resources/js/pos`) keeps paid orders in IndexedDB (`outbox.js`) and works
+  offline through `public/pos-sw.js`. See `docs/adr/0006-offline-cashier-and-hardware-bridge.md`.
+- Apps use `/api/v1` with Sanctum tokens; every cashier endpoint exists in a module's `routes/api.php` too.
+- `hardware-bridge/` (Rust) prints receipts drawn by the browser (`modules/Receipts/resources/js/raster.js`).
+  Run `cargo test` there when you change it.
+
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.

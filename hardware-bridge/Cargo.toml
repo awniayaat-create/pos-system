@@ -2,13 +2,26 @@
 name = "pos-bridge"
 version = "0.1.0"
 edition = "2024"
+description = "Nuqta POS hardware bridge: receipt printer, cash drawer and scale on the cashier computer"
+license = "MIT"
+
+[features]
+default = []
+# Reading a scale over a serial port (needs libudev on Linux).
+scale = ["dep:serialport"]
 
 [dependencies]
 axum = "0.8"
-tokio = { version = "1", features = ["full"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "fs", "signal"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-serialport = "4"
-image = "0.25"
-ab_glyph = "0.2"
-rustybuzz = "0.20"
+toml = "0.9"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+serialport = { version = "4", optional = true }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

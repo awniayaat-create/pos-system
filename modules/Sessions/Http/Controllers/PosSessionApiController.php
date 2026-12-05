@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Modules\Sessions\Actions\CloseSession;
 use Modules\Sessions\Actions\OpenSession;
 use Modules\Sessions\Actions\RecordCashMove;
+use Modules\Sessions\Actions\RecordHeartbeat;
 use Modules\Sessions\Models\PosConfig;
 use Modules\Sessions\Models\PosSession;
 use Modules\Sessions\Services\SessionReport;
@@ -46,13 +47,33 @@ class PosSessionApiController extends Controller
         return response()->json(['move' => $move], 201);
     }
 
+    /** A device reports in (every minute while the cashier screen is open). */
+    public function heartbeat(Request $request, RecordHeartbeat $record): JsonResponse
+    {
+        $data = $request->validate([
+            'device_id' => ['required', 'uuid'],
+            'name' => ['nullable', 'string', 'max:100'],
+            'config_id' => ['nullable', 'integer', 'exists:pos_configs,id'],
+            'session_id' => ['nullable', 'integer', 'exists:pos_sessions,id'],
+            'pending' => ['integer', 'min:0'],
+            'rejected' => ['integer', 'min:0'],
+            'app_version' => ['nullable', 'string', 'max:40'],
+        ]);
+        $device = $record($request->user(), $data, $request->userAgent());
+        $session = $device->pos_session_id ? PosSession::find($device->pos_session_id) : null;
+
+        return response()->json(['ok' => true, 'server_time' => now()->toIso8601String(), 'session_state' => $session?->state]);
+    }
+
     public function close(Request $request, PosSession $session, CloseSession $close, SessionReport $report): JsonResponse
     {
         $data = $request->validate([
             'counted_cash' => ['required', 'regex:/^\d+(\.\d+)?$/'],
             'reason' => ['nullable', 'string', 'max:500'],
+            'device_id' => ['nullable', 'uuid'],
+            'force' => ['boolean'],
         ]);
-        $session = $close($session, $request->user(), Money::fromMajor($data['counted_cash']), $data['reason'] ?? null);
+        $session = $close($session, $request->user(), Money::fromMajor($data['counted_cash']), $data['reason'] ?? null, $data['device_id'] ?? null, (bool) ($data['force'] ?? false));
 
         return response()->json(['report' => $session->closing_summary]);
     }

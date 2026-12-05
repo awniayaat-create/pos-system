@@ -19,6 +19,17 @@ interface ProductCatalog
     /** Everything the cashier screen needs: sellable products, categories, taxes. */
     public function posCatalog(): array;
 
+    /** A number that grows whenever anything the cashier screen shows changes. */
+    public function version(): int;
+
+    /**
+     * What changed since a version: products to add or replace, ids to drop,
+     * and the full categories and taxes when those changed.
+     *
+     * @return array{version: int, full: bool, products: list<array>, removed: list<int>, categories: ?list<array>, taxes: ?list<array>}
+     */
+    public function changesSince(int $version): array;
+
     /**
      * Active products matching a search (name, SKU or barcode), one page.
      *

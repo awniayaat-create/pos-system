@@ -38,6 +38,9 @@ class ProductWriter
                 $product->barcodes()->updateOrCreate(['barcode' => trim($row['barcode'])], ['quantity' => $row['quantity'] ?? 1]);
             }
 
+            // Taxes and barcodes live in other tables: touch the product so cashier screens pick it up.
+            $product->touch();
+
             if ($oldPrice !== null && $oldPrice !== $product->price) {
                 Audit::log('product.price_changed', $product, ['from' => $oldPrice, 'to' => $product->price]);
             }

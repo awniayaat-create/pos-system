@@ -4,6 +4,7 @@ namespace Modules\Sessions\Services;
 
 use Modules\Payments\Contracts\PaymentMethods;
 use Modules\Sessions\Contracts\SessionSalesProvider;
+use Modules\Sessions\Models\Device;
 use Modules\Sessions\Models\PosSession;
 
 /**
@@ -57,6 +58,8 @@ class SessionReport
             'moves' => $session->cashMoves()->with('user:id,name')->latest('id')->get()
                 ->map(fn ($m) => ['type' => $m->type, 'amount' => $m->amount, 'reason' => $m->reason, 'user' => $m->user?->name, 'at' => $m->created_at->toIso8601String()])->all(),
             'pending_orders' => $sales->pendingOrders,
+            'devices' => Device::where('pos_session_id', $session->id)->with('user:id,name')->orderByDesc('last_seen_at')->get()
+                ->map(fn (Device $d) => ['name' => $d->name, 'uuid' => $d->uuid, 'user' => $d->user?->name, 'pending' => $d->pending, 'last_seen_at' => $d->last_seen_at?->toIso8601String()])->all(),
         ];
     }
 }

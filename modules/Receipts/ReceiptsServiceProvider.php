@@ -25,5 +25,7 @@ class ReceiptsServiceProvider extends ModuleServiceProvider
         $settings->register('receipts.show_taxes', 'Receipt', 'boolean', true, 'Show the tax breakdown');
         $settings->register('receipts.show_qr', 'Receipt', 'boolean', true, 'Print a QR code with the order number');
         $settings->register('receipts.auto_print', 'Receipt', 'boolean', true, 'Print automatically after payment');
+        $settings->register('hardware.bridge_url', 'Hardware', 'text', config('pos.bridge_url'), 'Address of the hardware bridge on the cashier computer');
+        $settings->register('hardware.bridge_token', 'Hardware', 'text', '', 'Hardware bridge token (optional)');
     }
 }

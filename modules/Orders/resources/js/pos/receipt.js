@@ -42,5 +42,7 @@ export function buildReceipt(order, ctx) {
         payments: order.payments,
         change: order.change,
         blocks: ctx.blocks ?? [],
+        // The bridge opens the drawer with the receipt when cash was taken (not on reprints).
+        open_drawer: !ctx.copy && !!order.open_drawer,
     };
 }

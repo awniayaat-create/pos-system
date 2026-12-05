@@ -64,5 +64,10 @@
     "Validate": "تأكيد الدفع",
     "Z report": "تقرير Z",
     "e.g. ice delivery, safe drop": "مثلاً: توصيل ثلج، إيداع في الخزنة",
-    "Disc. %": "خصم %"
+    "Disc. %": "خصم %",
+    "Close anyway": "أغلق على أي حال",
+    "Closing now leaves the orders still on those devices out of this Z report; the server will refuse them later.": "الإغلاق الآن يترك طلبات تلك الأجهزة خارج تقرير Z، والخادم راح يرفضها لاحقاً.",
+    "Closing the register needs the server. Check the connection.": "إغلاق الكاشير يحتاج الخادم. تحقق من الاتصال.",
+    "Could not read the scale: type the weight.": "تعذرت قراءة الميزان: اكتب الوزن.",
+    "The scale was still moving: check the weight.": "الميزان كان بعده يتحرك: تأكد من الوزن."
 }

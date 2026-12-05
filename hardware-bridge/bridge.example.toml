@@ -1,0 +1,27 @@
+# Copy to bridge.toml next to pos-bridge(.exe) and adjust.
+
+# Keep it on 127.0.0.1: only this computer should print.
+listen = "127.0.0.1:9100"
+
+# Optional. When set, put the same value in Settings → Hardware → bridge token.
+# token = "change-me"
+
+# The address of your Nuqta POS server ("*" allows any page).
+allowed_origins = ["*"]
+
+[printer]
+# network: an Ethernet/Wi-Fi printer (raw port 9100)
+# device:  a USB or serial printer as a file: /dev/usb/lp0 on Linux, \\.\COM3 on Windows
+# file:    write to a file (for testing)
+kind = "network"
+target = "192.168.1.50:9100"
+# 576 for 80 mm paper, 384 for 58 mm
+dots = 576
+# Cash drawer connector: 0 = pin 2, 1 = pin 5
+drawer_pin = 0
+
+# Needs a build with: cargo build --release --features scale
+# [scale]
+# port = "COM4"          # /dev/ttyUSB0 on Linux
+# baud = 9600
+# request = "W"          # leave empty if the scale sends the weight by itself
