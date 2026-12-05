@@ -97,5 +97,16 @@
     "Pay": "تسديد",
     "Credit": "الآجل",
     "No limit": "بلا حد",
-    "Adjust": "تسوية"
+    "Adjust": "تسوية",
+    "Activate the system": "تفعيل النظام",
+    "Activate the system on this computer": "تفعيل النظام على هذا الحاسوب",
+    "Enter your activation code (from the license platform). Activation needs internet only once; after that the system works offline. Each code works on one computer only.": "أدخل رمز التفعيل الخاص بمحلك (من منصة التراخيص). التفعيل يحتاج إنترنت مرة وحدة فقط، وبعدها النظام يشتغل بدون إنترنت. كل رمز يشتغل على حاسوب واحد فقط.",
+    "Activation code": "رمز التفعيل",
+    "Activate": "تفعيل",
+    "This computer ID:": "رقم هذا الحاسوب:",
+    "Could not reach the license server. Activation needs internet only once; check the connection and try again.": "تعذّر الوصول لسيرفر التراخيص. التفعيل يحتاج إنترنت مرة وحدة فقط؛ تأكد من الاتصال وحاول مرة ثانية.",
+    "Activation failed, please try again.": "فشل التفعيل، حاول مرة ثانية.",
+    "The server reply was not valid, please try again.": "رد السيرفر غير صالح، حاول مرة ثانية.",
+    "The system is activated for :name.": "تم تفعيل النظام لـ :name.",
+    "The system is not activated on this computer.": "النظام غير مفعّل على هذا الحاسوب."
 }
