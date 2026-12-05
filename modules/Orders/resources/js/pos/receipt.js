@@ -32,7 +32,7 @@ export function buildReceipt(order, ctx) {
         is_refund: order.is_refund,
         refund_of: order.refund_of ?? null,
         copy: !!ctx.copy,
-        lines: order.lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, discount: l.discount, total: l.total, note: [l.promotion_name, l.note].filter(Boolean).join(' · ') })),
+        lines: order.lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, discount: l.discount, total: l.total, note: [(l.options ?? []).map((o) => o.name).join('، '), l.promotion_name, l.note].filter(Boolean).join(' · ') })),
         subtotal: order.subtotal,
         tax: order.tax,
         taxes: Object.values(taxes).filter((t) => t.amount),

@@ -46,6 +46,7 @@ class OrderPresenter
                 'id' => $l->id,
                 'product_id' => $l->product_id,
                 'name' => $l->name,
+                'options' => $l->options ?? [],
                 'quantity' => (string) $l->quantity,
                 'uom' => $l->uom,
                 'unit_price' => $l->unit_price,

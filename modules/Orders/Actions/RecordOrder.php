@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\TaxData;
 use Modules\Orders\Contracts\CustomerAccounts;
+use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Events\OrderPaid;
 use Modules\Orders\Models\Order;
@@ -43,6 +44,7 @@ class RecordOrder
         private Approvals $approvals,
         private CustomerAccounts $customers,
         private PromotionPolicy $promotions,
+        private ProductOptions $options,
     ) {}
 
     /**
@@ -76,6 +78,8 @@ class RecordOrder
 
         $orderedAt = isset($input['ordered_at']) ? CarbonImmutable::parse($input['ordered_at']) : CarbonImmutable::now();
         $lineDiscounts = [];
+        $lineOptions = [];
+        $catalogPrices = [];
 
         // Lines: product, quantity sign, prices and discounts allowed?
         $maxDiscount = (string) Setting::get('pricing.max_discount_percent', 20);
@@ -87,12 +91,28 @@ class RecordOrder
                 throw new OrderRejected('quantity', __('Sales need positive quantities and refunds negative ones.'));
             }
 
-            $unitPrice = (int) $line['unit_price'];
-            if ($unitPrice !== $product->price && ! $isRefund) {
-                if (! $this->allowed($cashier, 'pos.price_override', $input['approvals']['price'] ?? null, $approvals)) {
-                    $flags[] = ['type' => 'price_not_allowed', 'line' => $i, 'catalog' => $product->price, 'sold' => $unitPrice];
+            // Options (size, extras) add to the catalog price; a refund keeps the original line's.
+            if ($isRefund) {
+                $original = $refundOf->lines->firstWhere('id', $line['refunded_line_id'] ?? null);
+                $picked = ['extra' => array_sum(array_column($original?->options ?? [], 'price')), 'options' => $original?->options ?? []];
+            } else {
+                $optionIds = array_values(array_unique(array_map('intval', $line['option_ids'] ?? [])));
+                $picked = $this->options->resolve($product->id, $optionIds);
+                if ($picked === null) {
+                    $flags[] = ['type' => 'option_unknown', 'line' => $i, 'options' => $optionIds];
+                    $picked = ['extra' => 0, 'options' => []];
                 }
             }
+            $lineOptions[$i] = $picked['options'];
+            $catalogPrice = $product->price + $picked['extra'];
+
+            $unitPrice = (int) $line['unit_price'];
+            if ($unitPrice !== $catalogPrice && ! $isRefund) {
+                if (! $this->allowed($cashier, 'pos.price_override', $input['approvals']['price'] ?? null, $approvals)) {
+                    $flags[] = ['type' => 'price_not_allowed', 'line' => $i, 'catalog' => $catalogPrice, 'sold' => $unitPrice];
+                }
+            }
+            $catalogPrices[$i] = $catalogPrice;
 
             $discount = (string) ($line['discount_percent'] ?? '0');
             $amount = (int) ($line['discount_amount'] ?? 0);
@@ -157,7 +177,7 @@ class RecordOrder
             }
         }
 
-        return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts) {
+        return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts, $lineOptions, $catalogPrices) {
             $order = Order::create([
                 'client_uuid' => $input['client_uuid'],
                 'pos_session_id' => $session->id,
@@ -195,10 +215,11 @@ class RecordOrder
                 $order->lines()->create([
                     'product_id' => $product->id,
                     'name' => $product->name,
+                    'options' => $lineOptions[$i] ?: null,
                     'quantity' => $line['quantity'],
                     'uom' => $product->uom,
                     'unit_price' => (int) $line['unit_price'],
-                    'price_overridden' => (int) $line['unit_price'] !== $product->price,
+                    'price_overridden' => (int) $line['unit_price'] !== $catalogPrices[$i],
                     'discount_percent' => $line['discount_percent'] ?? 0,
                     'discount_amount' => $lineDiscounts[$i]['amount'],
                     'promotion_id' => $lineDiscounts[$i]['promotion_id'],

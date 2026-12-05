@@ -155,3 +155,40 @@ async fn bad_images_and_missing_printers_are_reported() {
     .await;
     assert_eq!(status, 404);
 }
+
+#[tokio::test]
+async fn prints_to_a_named_kitchen_printer() {
+    let dir = std::env::temp_dir().join(format!("pos-bridge-named-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = dir.join("kitchen.bin");
+    let _ = std::fs::remove_file(&out);
+    let config = Config::parse(&format!(
+        "[printers.kitchen]\nkind = \"file\"\ntarget = {:?}\n",
+        out.to_string_lossy()
+    ))
+    .unwrap();
+
+    let body = serde_json::json!({ "image": png(16, 4), "printer": "kitchen" }).to_string();
+    let (status, json, _) = call(
+        config.clone(),
+        Request::post("/print")
+            .header("Content-Type", "application/json")
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, 200, "{json}");
+    assert_eq!(&std::fs::read(&out).unwrap()[..2], &[0x1b, b'@']);
+
+    let body = serde_json::json!({ "image": png(16, 4), "printer": "bar" }).to_string();
+    let (status, json, _) = call(
+        config,
+        Request::post("/print")
+            .header("Content-Type", "application/json")
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, 404);
+    assert!(json["error"].as_str().unwrap().contains("bar"));
+}

@@ -6,10 +6,12 @@ use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Contracts\OrderHistory;
+use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Services\DashboardCards;
 use Modules\Orders\Services\EloquentOrderHistory;
 use Modules\Orders\Services\NoCustomerAccounts;
+use Modules\Orders\Services\NoProductOptions;
 use Modules\Orders\Services\NoPromotions;
 use Modules\Orders\Services\OrderSessionSales;
 use Modules\Sessions\Contracts\SessionSalesProvider;
@@ -28,6 +30,7 @@ class OrdersServiceProvider extends ModuleServiceProvider
         // The Customers module replaces this with real accounts.
         $this->app->singletonIf(CustomerAccounts::class, NoCustomerAccounts::class);
         $this->app->singletonIf(PromotionPolicy::class, NoPromotions::class);
+        $this->app->singletonIf(ProductOptions::class, NoProductOptions::class);
     }
 
     protected function bootModule(): void

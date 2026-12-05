@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { storeToRefs } from 'pinia';
 import axios from 'axios';
@@ -10,6 +10,7 @@ import { useMoney } from '@/Composables/useMoney';
 import { printReceipt } from '@modules/Receipts/resources/js/print';
 import { usePos } from '../../pos/store';
 import { registerOffline } from '../../pos/offline';
+import { loadExtensions } from '../../pos/extensions';
 import { connectBridge } from '@modules/Receipts/resources/js/bridge';
 import { buildReceipt } from '../../pos/receipt';
 import ProductGrid from '../../pos/components/ProductGrid.vue';
@@ -32,6 +33,11 @@ const { money } = useMoney();
 const pos = usePos();
 pos.boot({ ...props, settings: { ...props.settings, currency: page.props.app.currency } });
 const { session, orders, currentUid, online, pendingCount, rejectedCount, cashier } = storeToRefs(pos);
+
+// Parts other modules add to the screen (tables, …): see pos/extensions.js.
+const extensions = loadExtensions(page.props);
+for (const ext of extensions) ext.setup?.(pos, page.props);
+provide('posExtensions', extensions);
 
 const view = ref('order'); // order | payment | receipt
 const receipt = ref(null);
@@ -96,7 +102,14 @@ function beep(ok) {
 }
 
 // Weighable products read the scale through the bridge when one is connected.
+// Products with options (size, extras) ask for them first.
 async function addFromGrid(product) {
+    let options = [];
+    if (pos.optionPicker) {
+        options = await pos.optionPicker(product);
+        if (options === null) return; // cancelled
+    }
+    if (options.length) return pos.addProduct(product, '1', options);
     if (product.weighable && window.posBridge?.info?.scale) {
         try {
             const { grams, stable } = await window.posBridge.readScale();
@@ -190,6 +203,8 @@ onBeforeUnmount(() => {
                 <button v-if="pos.current?.lines.length || orders.length > 1" type="button" class="h-9 w-9 rounded-control text-muted hover:bg-danger/10 hover:text-danger" :title="t('Discard order')" @click="pos.discardOrder()"><UiIcon name="trash-2" :size="16" class="mx-auto" /></button>
             </div>
 
+            <template v-for="ext in extensions" :key="ext.key"><component :is="ext.HeaderButton" v-if="ext.HeaderButton && session && view === 'order'" /></template>
+
             <!-- status -->
             <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium" :class="online ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'" :title="online ? t('Connected') : t('Offline: orders are kept on this device')">
                 <span class="h-2 w-2 rounded-full" :class="online ? 'bg-success' : 'bg-danger'" />
@@ -216,7 +231,7 @@ onBeforeUnmount(() => {
         </header>
 
         <!-- body -->
-        <main class="min-h-0 flex-1">
+        <main class="relative min-h-0 flex-1">
             <OpenSessionPanel v-if="!session" />
             <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" @need-approval="needApproval" />
             <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
@@ -224,6 +239,7 @@ onBeforeUnmount(() => {
                 <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="addFromGrid" />
                 <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
             </div>
+            <template v-for="ext in extensions" :key="ext.key"><component :is="ext.Layer" v-if="ext.Layer && session" :view="view" @need-approval="needApproval" /></template>
         </main>
 
         <CloseSessionModal v-model="modals.close" />

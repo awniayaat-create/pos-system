@@ -17,7 +17,7 @@ class OrderLine extends Model
             'quantity' => 'decimal:3',
             'unit_price' => 'integer', 'gross' => 'integer', 'discount' => 'integer', 'subtotal' => 'integer',
             'tax' => 'integer', 'total' => 'integer', 'unit_cost' => 'integer',
-            'price_overridden' => 'boolean', 'taxes' => 'array',
+            'price_overridden' => 'boolean', 'taxes' => 'array', 'options' => 'array',
         ];
     }
 

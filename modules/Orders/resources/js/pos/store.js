@@ -55,6 +55,8 @@ export const usePos = defineStore('pos', {
         promotions: [],       // running promotions (Promotions module), applied on the device
         customers: [],        // kept on the device for offline search (Customers module)
         customersEnabled: false,
+        optionPicker: null,   // set by a module (Restaurant): product => Promise<options[] | null>
+        beforePay: [],        // modules' async (order) => void, run before an order is recorded (send to kitchen…)
     }),
 
     getters: {
@@ -253,10 +255,12 @@ export const usePos = defineStore('pos', {
         },
 
         // ---- lines ----
-        addProduct(product, quantity = '1') {
+        addProduct(product, quantity = '1', options = []) {
             const order = this.current;
             if (order.refund_of) return false; // a refund only takes lines from the original order
-            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.price_overridden && !l.manual_discount && !l.note);
+            options = options ?? [];
+            const optionKey = (list) => (list ?? []).map((o) => o.id).sort((a, b) => a - b).join(',');
+            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.price_overridden && !l.manual_discount && !l.note && optionKey(l.options) === optionKey(options));
             if (same) {
                 same.quantity = String(Math.round((parseFloat(same.quantity) + parseFloat(quantity)) * 1000) / 1000);
                 this.selectedKey = same.key;
@@ -268,7 +272,9 @@ export const usePos = defineStore('pos', {
                 product_id: product.id,
                 name: product.name,
                 uom: product.uom,
-                unit_price: product.price,
+                // Options (size, extras) add to the price; the server checks the same sum.
+                unit_price: product.price + options.reduce((sum, o) => sum + o.price, 0),
+                options: options.map((o) => ({ id: o.id, name: o.name, price: o.price })),
                 quantity: String(parseFloat(quantity)),
                 discount_percent: '0',
                 taxes: product.taxes,
@@ -306,7 +312,8 @@ export const usePos = defineStore('pos', {
         },
         setPrice(line, major) {
             line.unit_price = fromMajor(major || '0', this.settings.currency?.decimals ?? 0);
-            line.price_overridden = line.unit_price !== this.productsById.get(line.product_id)?.price;
+            const extra = (line.options ?? []).reduce((sum, o) => sum + o.price, 0);
+            line.price_overridden = line.unit_price !== (this.productsById.get(line.product_id)?.price ?? 0) + extra;
             this.applyPromotions();
         },
 
@@ -347,6 +354,7 @@ export const usePos = defineStore('pos', {
                     key: uuid(),
                     product_id: l.product_id,
                     name: l.name,
+                    options: l.options ?? [],
                     uom: l.uom,
                     unit_price: l.unit_price,
                     quantity: String(-parseFloat(l.refundable)),
@@ -375,6 +383,13 @@ export const usePos = defineStore('pos', {
         /** Records the current order with its payments; returns what the receipt needs. */
         async pay(payments) {
             const order = this.current;
+            for (const hook of this.beforePay) {
+                try {
+                    await hook(order);
+                } catch {
+                    // a module's extra step never stops a sale
+                }
+            }
             this.applyPromotions(order); // the clock may have moved past a happy hour
             const priced = this.priced;
             const lines = order.lines.filter((l) => parseFloat(l.quantity) !== 0);
@@ -397,6 +412,7 @@ export const usePos = defineStore('pos', {
                     discount_percent: l.discount_percent,
                     discount_amount: l.discount_amount || 0,
                     promotion_id: l.promotion_id ?? null,
+                    option_ids: (l.options ?? []).map((o) => o.id),
                     note: l.note || null,
                     refunded_line_id: l.refunded_line_id ?? null,
                 })),
