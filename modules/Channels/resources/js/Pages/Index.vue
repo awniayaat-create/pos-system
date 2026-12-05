@@ -18,11 +18,11 @@ const stateTone = { new: 'warning', accepted: 'info', ready: 'info', out: 'info'
 const kinds = computed(() => ({ app: t('Delivery app'), phone: t('Phone'), web: t('Website') }));
 
 const editing = ref(null);
-const form = useForm({ code: '', name: '', kind: 'app', color: '#f97316', commission_percent: '0', payment_method_id: null, webhook_url: '', auto_accept: false, is_active: true });
+const form = useForm({ code: '', name: '', kind: 'app', color: '#f97316', commission_percent: '0', payment_method_id: null, webhook_url: '', auto_accept: false, is_active: true, max_orders: null });
 function edit(channel = null) {
     editing.value = channel ?? {};
     form.clearErrors();
-    form.defaults(channel ? { ...channel, commission_percent: String(channel.commission_percent), webhook_url: channel.webhook_url ?? '' } : { code: '', name: '', kind: 'app', color: '#f97316', commission_percent: '0', payment_method_id: null, webhook_url: '', auto_accept: false, is_active: true });
+    form.defaults(channel ? { ...channel, commission_percent: String(channel.commission_percent), webhook_url: channel.webhook_url ?? '', max_orders: channel.max_orders ?? '' } : { code: '', name: '', kind: 'app', color: '#f97316', commission_percent: '0', payment_method_id: null, webhook_url: '', auto_accept: false, is_active: true, max_orders: '' });
     form.reset();
 }
 function save() {
@@ -61,7 +61,7 @@ const copy = (text) => navigator.clipboard?.writeText(text);
                 <div class="flex items-start gap-3">
                     <span class="mt-1 h-3 w-3 shrink-0 rounded-full" :style="{ background: c.color ?? 'rgb(var(--color-primary))' }" />
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold">{{ c.name }} <UiBadge tone="neutral">{{ kinds[c.kind] }}</UiBadge> <UiBadge v-if="!c.is_active" tone="neutral">{{ t('Off') }}</UiBadge></p>
+                        <p class="font-semibold">{{ c.name }} <UiBadge tone="neutral">{{ kinds[c.kind] }}</UiBadge> <UiBadge v-if="!c.is_active" tone="neutral">{{ t('Switched off') }}</UiBadge> <UiBadge v-if="c.paused" tone="warning">{{ t('Paused') }}</UiBadge></p>
                         <p class="num text-xs text-muted" dir="ltr">{{ c.code }}</p>
                     </div>
                     <UiButton size="sm" variant="ghost" icon="pencil" :title="t('Edit')" @click="edit(c)" />
@@ -111,6 +111,7 @@ const copy = (text) => navigator.clipboard?.writeText(text);
                 <UiInput v-model="form.color" type="color" :label="t('Colour')" />
                 <UiInput v-model="form.commission_percent" inputmode="decimal" dir="ltr" :label="t('Commission %')" :error="form.errors.commission_percent" />
                 <UiSelect v-model="form.payment_method_id" :label="t('Paid on the app with')" :options="paymentMethods.map((m) => ({ value: m.id, label: m.name }))" :placeholder="t('Cash on delivery')" />
+                <UiInput v-model="form.max_orders" inputmode="numeric" dir="ltr" class="sm:col-span-2" :label="t('Most orders per time slot (empty = no limit)')" :error="form.errors.max_orders" />
                 <UiInput v-model="form.webhook_url" class="sm:col-span-2" dir="ltr" type="url" :label="t('Webhook URL (optional)')" placeholder="https://" :error="form.errors.webhook_url" />
                 <UiToggle v-model="form.auto_accept" class="sm:col-span-2" :label="t('Accept orders automatically')" :description="t('They go straight to the kitchen.')" />
                 <UiToggle v-model="form.is_active" class="sm:col-span-2" :label="t('Active')" />

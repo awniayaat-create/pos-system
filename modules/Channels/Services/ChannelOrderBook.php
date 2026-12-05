@@ -48,6 +48,7 @@ class ChannelOrderBook implements ChannelOrders
         if (! empty($order['external_id']) && ($existing = $ch->orders()->where('external_id', $order['external_id'])->first())) {
             return $existing->toData(); // the app sent it twice
         }
+        $this->throttle($ch);
 
         $lines = $this->lines($order['lines'] ?? []);
         $fee = ! empty($order['delivery_fee']) ? $this->feeLine() : null;
@@ -87,6 +88,37 @@ class ChannelOrderBook implements ChannelOrders
         }
 
         return $made->refresh()->toData();
+    }
+
+    /**
+     * The kitchen is busy: a paused channel takes nothing, and a channel (or all apps together)
+     * takes at most so many orders per time slot. Phone orders are taken by a person who can say no.
+     */
+    private function throttle(Channel $ch): void
+    {
+        if ($ch->kind === 'phone') {
+            return;
+        }
+        if ($ch->isPaused()) {
+            throw new ChannelOrderRejected('paused', __('The kitchen is busy: try again later.'), ['retry_after' => (int) now()->diffInSeconds($ch->paused_until)], 503);
+        }
+        $minutes = max(5, (int) Setting::get('channels.slot_minutes', 15));
+        $since = now()->subMinutes($minutes);
+        $recent = ChannelOrder::where('created_at', '>=', $since)->where('state', '!=', 'cancelled')
+            ->whereHas('channel', fn ($q) => $q->where('kind', '!=', 'phone'));
+        $all = (int) Setting::get('channels.kitchen_max', 0);
+        $mine = (clone $recent)->where('channel_id', $ch->id)->count();
+        if (($ch->max_orders && $mine >= $ch->max_orders) || ($all > 0 && $recent->count() >= $all)) {
+            throw new ChannelOrderRejected('busy', __('Too many orders right now: try again in a few minutes.'), ['retry_after' => $minutes * 60], 429);
+        }
+    }
+
+    /** "Busy" for some minutes (0 = take orders again). */
+    public function pause(Channel $ch, int $minutes, ?int $userId = null): void
+    {
+        $ch->update(['paused_until' => $minutes > 0 ? now()->addMinutes($minutes) : null]);
+        Audit::log($minutes > 0 ? 'channel.paused' : 'channel.resumed', $ch, ['minutes' => $minutes], $userId);
+        app(ChannelWebhooks::class)->send($ch, 'channel.paused', ['paused_until' => $ch->paused_until?->toIso8601String()]);
     }
 
     public function find(string $uuid): ?ChannelOrderData

@@ -50,6 +50,8 @@ export const useChannels = defineStore('channels', {
             return map;
         },
         waiting: (s) => s.orders.filter((o) => o.state === 'new').length,
+        apps: (s) => s.list.filter((c) => c.kind !== 'phone'),
+        paused: (s) => s.list.filter((c) => c.paused_until && new Date(c.paused_until) > new Date()),
     },
 
     actions: {
@@ -71,6 +73,7 @@ export const useChannels = defineStore('channels', {
                 for (const o of data.orders) this.seen.add(o.uuid);
                 this.seen.add('*'); // the first load is not "new"
                 this.orders = data.orders;
+                if (data.channels) this.list = data.channels;
             } catch (e) {
                 if (!e.response) this.pos.online = false;
             }
@@ -97,6 +100,16 @@ export const useChannels = defineStore('channels', {
                 return null;
             } finally {
                 this.busy = null;
+            }
+        },
+
+        /** "Busy": the app takes no orders for a while (0 = open again). */
+        async pause(channel, minutes) {
+            try {
+                const { data } = await axios.post(route('pos.channels.pause', channel.id), { minutes });
+                this.list = this.list.map((c) => (c.id === channel.id ? data.channel : c));
+            } catch (e) {
+                toast('error', e.response?.data?.message ?? this.labels.offline ?? 'No connection');
             }
         },
 

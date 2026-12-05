@@ -36,6 +36,8 @@ class ChannelsServiceProvider extends ModuleServiceProvider
     {
         $settings = $this->app->make(SettingsRegistry::class);
         $settings->register('channels.delivery_fee_sku', 'Channels', 'text', 'DELIVERY', 'SKU of the delivery fee product');
+        $settings->register('channels.slot_minutes', 'Channels', 'number', 15, 'Time slot for order limits (minutes)');
+        $settings->register('channels.kitchen_max', 'Channels', 'number', 0, 'Most app orders per time slot, all apps together (0 = no limit)');
         $settings->register('channels.poll_seconds', 'Channels', 'number', 20, 'Check for new delivery orders every (seconds)');
 
         Event::listen(OrderPaid::class, ChannelOrderPaid::class);

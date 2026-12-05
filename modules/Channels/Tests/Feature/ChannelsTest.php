@@ -148,4 +148,28 @@ class ChannelsTest extends TestCase
         $this->assertSame('DELIVERY', collect($order->lines)->firstWhere('fee', true) ? 'DELIVERY' : null);
         $this->assertStringStartsWith('P-', $order->number);
     }
+
+    public function test_a_busy_kitchen_pauses_a_channel_or_limits_its_orders(): void
+    {
+        $cashier = User::factory()->role('cashier')->create();
+        $this->product(2000, ['sku' => 'TEA']);
+        [$channel, $auth] = $this->app_('lezzoo', ['max_orders' => 2]);
+        $send = fn (string $id) => $this->postJson(route('api.v1.channels.orders.store', 'lezzoo'), ['external_id' => $id, 'lines' => [['sku' => 'TEA', 'quantity' => 1]]], $auth);
+
+        $send('L1')->assertCreated();
+        $send('L2')->assertCreated();
+        $send('L3')->assertStatus(429)->assertJsonPath('reason', 'busy')->assertJsonPath('retry_after', 900);
+        $send('L1')->assertCreated(); // the same order again is not a new one
+
+        $channel->update(['max_orders' => null]);
+        $this->actingAs($cashier)->postJson(route('pos.channels.pause', $channel), ['minutes' => 30])->assertOk()
+            ->assertJsonPath('channel.paused_until', fn ($v) => $v !== null);
+        $send('L4')->assertStatus(503)->assertJsonPath('reason', 'paused');
+        $this->getJson(route('api.v1.channels.menu', 'lezzoo'), $auth)->assertJsonPath('accepting', false);
+        // Phone orders are never refused: a person takes them.
+        $this->assertSame('accepted', app(ChannelOrders::class)->place('phone', ['lines' => [['sku' => 'TEA', 'quantity' => 1]]])->state);
+
+        $this->postJson(route('pos.channels.pause', $channel), ['minutes' => 0])->assertOk()->assertJsonPath('channel.paused_until', null);
+        $send('L4')->assertCreated();
+    }
 }

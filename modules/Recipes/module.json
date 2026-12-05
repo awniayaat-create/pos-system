@@ -1,0 +1,17 @@
+{
+    "name": "Recipes",
+    "title": { "ar": "الوصفات والكلفة", "en": "Recipes & costing" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Inventory", "Orders"],
+    "provider": "Modules\\Recipes\\RecipesServiceProvider",
+    "permissions": [
+        { "key": "recipes.view", "defaults": ["manager", "stock_keeper", "accountant"] },
+        { "key": "recipes.manage", "defaults": ["manager"] },
+        { "key": "kitchen.produce", "defaults": ["manager", "stock_keeper"] }
+    ],
+    "menu": [
+        { "key": "recipes", "route": "admin.recipes.index", "label": "Recipes & food cost", "icon": "chef-hat", "group": "inventory", "permission": "recipes.view", "order": 60 },
+        { "key": "production", "route": "admin.production.index", "label": "Production & waste", "icon": "flask-conical", "group": "inventory", "permission": "kitchen.produce", "order": 70 }
+    ]
+}

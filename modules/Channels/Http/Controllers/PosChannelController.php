@@ -5,6 +5,7 @@ namespace Modules\Channels\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Channels\Models\Channel;
 use Modules\Channels\Models\ChannelOrder;
 use Modules\Channels\Services\ChannelOrderBook;
 use Modules\Channels\Support\ChannelOrderRejected;
@@ -18,7 +19,19 @@ class PosChannelController extends Controller
     {
         $orders = ChannelOrder::open()->with('channel')->orderBy('id')->limit(300)->get();
 
-        return response()->json(['orders' => $orders->map->toPos()->values(), 'at' => now()->toIso8601String()]);
+        return response()->json([
+            'orders' => $orders->map->toPos()->values(),
+            'channels' => Channel::where('is_active', true)->orderBy('id')->get()->map->toPos()->values(),
+            'at' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function pause(Request $request, Channel $channel): JsonResponse
+    {
+        $data = $request->validate(['minutes' => ['required', 'integer', 'in:0,15,30,60,120']]);
+        $this->book->pause($channel, (int) $data['minutes'], $request->user()->id);
+
+        return response()->json(['channel' => $channel->refresh()->toPos()]);
     }
 
     public function move(Request $request, ChannelOrder $channelOrder, string $action): JsonResponse

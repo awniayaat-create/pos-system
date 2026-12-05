@@ -38,6 +38,7 @@ class ChannelController extends Controller
                 'id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'kind' => $c->kind, 'color' => $c->color,
                 'commission_percent' => $c->commission_percent, 'payment_method_id' => $c->payment_method_id,
                 'webhook_url' => $c->webhook_url, 'auto_accept' => $c->auto_accept, 'is_active' => $c->is_active,
+                'max_orders' => $c->max_orders, 'paused' => $c->isPaused(),
                 'has_key' => (bool) $c->token,
                 'orders' => (int) ($s->orders ?? 0), 'cancelled' => (int) ($s->cancelled ?? 0), 'sales' => $sales,
                 'commission' => (int) round($sales * $c->commission_percent / 100),
@@ -96,6 +97,7 @@ class ChannelController extends Controller
             'payment_method_id' => ['nullable', 'integer', 'exists:payment_methods,id'],
             'webhook_url' => ['nullable', 'url:https,http', 'max:255'],
             'auto_accept' => ['boolean'],
+            'max_orders' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'is_active' => ['boolean'],
         ]);
         $data['commission_percent'] ??= 0;

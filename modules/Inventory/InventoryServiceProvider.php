@@ -5,9 +5,13 @@ namespace Modules\Inventory;
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use Illuminate\Support\Facades\Event;
+use Modules\Inventory\Contracts\StockComponents;
 use Modules\Inventory\Contracts\StockLevels;
+use Modules\Inventory\Contracts\StockOperations;
 use Modules\Inventory\Listeners\MoveStockForOrder;
+use Modules\Inventory\Services\LedgerStockOperations;
 use Modules\Inventory\Services\LowStock;
+use Modules\Inventory\Services\NoStockComponents;
 use Modules\Inventory\Services\QuantStockLevels;
 use Modules\Orders\Events\OrderPaid;
 
@@ -21,6 +25,9 @@ class InventoryServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(StockLevels::class, QuantStockLevels::class);
+        $this->app->singleton(StockOperations::class, LedgerStockOperations::class);
+        // The Recipes module replaces this: dishes take their ingredients.
+        $this->app->singletonIf(StockComponents::class, NoStockComponents::class);
     }
 
     protected function bootModule(): void

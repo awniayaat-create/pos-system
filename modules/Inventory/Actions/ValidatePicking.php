@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Inventory\Events\StockCostsChanged;
 use Modules\Inventory\Models\Picking;
 use Modules\Inventory\Services\AverageCost;
 use Modules\Inventory\Services\StockLedger;
@@ -32,6 +33,7 @@ class ValidatePicking
             }
 
             $products = $this->catalog->findMany($picking->lines->pluck('product_id')->all());
+            $costChanged = [];
             foreach ($picking->lines as $line) {
                 $product = $products[$line->product_id] ?? null;
                 if (! $product?->tracksStock()) {
@@ -45,6 +47,7 @@ class ValidatePicking
                     $newCost = $this->avco->blend($product->id, $product->cost, Money::fromMajor($qty, 3), $line->unit_cost);
                     if ($newCost !== $product->cost) {
                         $this->catalog->setCost($product->id, $newCost);
+                        $costChanged[] = $product->id;
                     }
                 }
 
@@ -56,6 +59,9 @@ class ValidatePicking
 
             $picking->update(['state' => 'done', 'validated_by' => $user->id, 'done_at' => now()]);
             Audit::log("stock.{$picking->type}_validated", $picking, ['lines' => $picking->lines->count()], $user->id);
+            if ($costChanged) {
+                StockCostsChanged::dispatch($costChanged); // dishes made of these follow
+            }
 
             return $picking;
         });
