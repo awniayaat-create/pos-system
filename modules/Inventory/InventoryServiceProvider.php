@@ -4,9 +4,9 @@ namespace Modules\Inventory;
 
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
-use Modules\Inventory\Services\LowStock;
 use Illuminate\Support\Facades\Event;
 use Modules\Inventory\Listeners\MoveStockForOrder;
+use Modules\Inventory\Services\LowStock;
 use Modules\Orders\Events\OrderPaid;
 
 class InventoryServiceProvider extends ModuleServiceProvider

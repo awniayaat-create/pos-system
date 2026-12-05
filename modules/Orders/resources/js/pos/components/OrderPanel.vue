@@ -102,6 +102,9 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                     × <span :class="{ 'text-warning': line.price_overridden, 'font-semibold text-ink': line.key === selectedKey && mode === 'price' }">{{ money(line.unit_price) }}</span>
                     <span v-if="parseFloat(line.discount_percent)" class="ms-2 text-success" :class="{ 'font-semibold': line.key === selectedKey && mode === 'discount' }">−{{ parseFloat(line.discount_percent) }}%</span>
                 </p>
+                <p v-if="line.promotion_name" class="mt-0.5 flex items-center gap-1 text-xs text-success">
+                    <UiIcon name="ticket" :size="12" /> {{ line.promotion_name }}<span v-if="line.discount_amount" class="num">· −{{ money(line.discount_amount) }}</span>
+                </p>
             </button>
             <div v-if="!current?.lines.length" class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-muted">
                 <UiIcon name="scan-barcode" :size="40" />

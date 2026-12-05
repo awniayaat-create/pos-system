@@ -2,11 +2,12 @@ import { defineStore } from 'pinia';
 import axios from 'axios';
 import { priceOrder } from '@modules/Pricing/resources/js/pricing';
 import { buildBarcodeIndex, lookupBarcode } from '@modules/Catalog/resources/js/barcode';
-import { fromMajor } from '@/pos-app/engine/money';
+import { divRound, fromMajor } from '@/pos-app/engine/money';
 import { outbox } from './outbox';
 import { kv } from './db';
 import { mergeCatalog, isEmptyChange } from './catalog-sync';
 import { uuid } from './uuid';
+import { bestFor, localTime } from '@modules/Promotions/resources/js/promotions';
 
 export const APP_VERSION = '2.0.0';
 let timers = null;
@@ -51,6 +52,7 @@ export const usePos = defineStore('pos', {
         rejectedCount: 0,
         syncing: false,
         fromSnapshot: false,  // the page came from the device's cache (offline start)
+        promotions: [],       // running promotions (Promotions module), applied on the device
         customers: [],        // kept on the device for offline search (Customers module)
         customersEnabled: false,
     }),
@@ -143,6 +145,7 @@ export const usePos = defineStore('pos', {
             this.session = state.session;
             this.settings = { ...this.settings, ...state.settings };
             this.paymentMethods = state.paymentMethods;
+            this.promotions = state.promotions ?? [];
             this.setCatalog(state.catalog);
         },
 
@@ -168,6 +171,7 @@ export const usePos = defineStore('pos', {
                 session: this.session,
                 settings: { ...settings, currency },
                 paymentMethods: this.paymentMethods,
+                promotions: this.promotions,
                 catalog: this.catalogState(),
             });
         },
@@ -252,10 +256,11 @@ export const usePos = defineStore('pos', {
         addProduct(product, quantity = '1') {
             const order = this.current;
             if (order.refund_of) return false; // a refund only takes lines from the original order
-            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.price_overridden && l.discount_percent === '0' && !l.note);
+            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.price_overridden && !l.manual_discount && !l.note);
             if (same) {
                 same.quantity = String(Math.round((parseFloat(same.quantity) + parseFloat(quantity)) * 1000) / 1000);
                 this.selectedKey = same.key;
+                this.applyPromotions();
                 return same;
             }
             const line = {
@@ -272,6 +277,7 @@ export const usePos = defineStore('pos', {
             };
             order.lines.push(line);
             this.selectedKey = line.key;
+            this.applyPromotions();
             return line;
         },
 
@@ -288,13 +294,35 @@ export const usePos = defineStore('pos', {
                 qty = String(-Math.min(Math.abs(parseFloat(qty) || 0), max));
             }
             line.quantity = qty === '' || qty === '-' ? '0' : qty;
+            this.applyPromotions();
         },
         setDiscount(line, pct) {
+            // A discount typed by the cashier replaces any promotion on the line.
+            line.manual_discount = true;
+            line.promotion_id = null;
+            line.promotion_name = null;
+            line.discount_amount = 0;
             line.discount_percent = String(Math.min(100, parseFloat(pct) || 0));
         },
         setPrice(line, major) {
             line.unit_price = fromMajor(major || '0', this.settings.currency?.decimals ?? 0);
             line.price_overridden = line.unit_price !== this.productsById.get(line.product_id)?.price;
+            this.applyPromotions();
+        },
+
+        /** Puts the best running promotion on each line the cashier has not discounted by hand. */
+        applyPromotions(order = this.current) {
+            if (!order || order.refund_of || !this.promotions.length) return;
+            const local = localTime(new Date(), this.settings.timezone || 'Asia/Baghdad');
+            for (const line of order.lines) {
+                if (line.manual_discount) continue;
+                const product = this.productsById.get(line.product_id) ?? { id: line.product_id, category_id: null };
+                const best = bestFor(this.promotions, product, line.quantity, line.unit_price, local);
+                line.promotion_id = best?.promotion_id ?? null;
+                line.promotion_name = best?.name ?? null;
+                line.discount_percent = best?.percent ?? '0';
+                line.discount_amount = best?.amount ?? 0;
+            }
         },
         removeLine(line) {
             const order = this.current;
@@ -324,6 +352,9 @@ export const usePos = defineStore('pos', {
                     quantity: String(-parseFloat(l.refundable)),
                     refundable: l.refundable,
                     discount_percent: l.discount_percent,
+                    // The fixed discount follows the original line by quantity (the server does the same).
+                    discount_amount: l.discount_amount ? divRound(l.discount_amount * fromMajor(String(l.refundable), 3), fromMajor(String(l.quantity), 3)) : 0,
+                    promotion_id: l.promotion_id ?? null,
                     taxes: product?.taxes ?? [],
                     price_overridden: false,
                     refunded_line_id: l.id,
@@ -344,6 +375,7 @@ export const usePos = defineStore('pos', {
         /** Records the current order with its payments; returns what the receipt needs. */
         async pay(payments) {
             const order = this.current;
+            this.applyPromotions(order); // the clock may have moved past a happy hour
             const priced = this.priced;
             const lines = order.lines.filter((l) => parseFloat(l.quantity) !== 0);
             const payload = {
@@ -363,6 +395,8 @@ export const usePos = defineStore('pos', {
                     quantity: l.quantity,
                     unit_price: l.unit_price,
                     discount_percent: l.discount_percent,
+                    discount_amount: l.discount_amount || 0,
+                    promotion_id: l.promotion_id ?? null,
                     note: l.note || null,
                     refunded_line_id: l.refunded_line_id ?? null,
                 })),

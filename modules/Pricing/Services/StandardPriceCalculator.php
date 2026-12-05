@@ -14,7 +14,8 @@ use Modules\Pricing\Data\PricedOrder;
  *
  * Per line:
  *   1. gross    = round(unit price × quantity)
- *   2. discount = round(gross × line discount %)
+ *   2. discount = round(gross × line discount %) + fixed discount amount (same sign as gross),
+ *               never more than the gross
  *   3. after    = gross − discount
  *   4. order discount: round(sum(after) × order %) spread over lines by "after" (largest remainder)
  *   5. net      = after − share of the order discount (tax included when taxes are included)
@@ -33,6 +34,10 @@ class StandardPriceCalculator implements PriceCalculator
             $qtyMilli = Money::fromMajor($line->quantity, 3);
             $gross = Money::divRound($line->unitPrice * $qtyMilli, 1000);
             $discount = Money::percent($gross, $line->discountPercent);
+            if ($line->discountAmount !== 0) {
+                $sign = $gross < 0 ? -1 : 1;
+                $discount = $sign * min(abs($gross), abs($discount) + abs($line->discountAmount));
+            }
             $rows[] = ['line' => $line, 'qtyMilli' => $qtyMilli, 'gross' => $gross, 'discount' => $discount, 'after' => $gross - $discount];
         }
 

@@ -2,6 +2,7 @@
 
 namespace Modules\Orders\Services;
 
+use App\Core\Hooks\Hooks;
 use App\Models\Setting;
 use App\Models\User;
 use Modules\Catalog\Contracts\ProductCatalog;
@@ -15,7 +16,7 @@ use Modules\Sessions\Contracts\PosSessions;
  */
 class PosBootstrap
 {
-    public function __construct(private PosSessions $sessions, private ProductCatalog $catalog, private PaymentMethods $methods) {}
+    public function __construct(private PosSessions $sessions, private ProductCatalog $catalog, private PaymentMethods $methods, private Hooks $hooks) {}
 
     /** @return array<string, mixed>|null null when the register does not exist or is switched off */
     public function forRegister(int $configId, User $user): ?array
@@ -27,7 +28,7 @@ class PosBootstrap
         $config = $register['config'];
         $allowed = $config->paymentMethodIds;
 
-        return [
+        $props = [
             'config' => $config->toArray(),
             'session' => $register['open_session']?->toArray(),
             'catalog' => $this->catalog->posCatalog(),
@@ -35,7 +36,11 @@ class PosBootstrap
             'settings' => $this->settings(),
             'cashier' => $user->only(['id', 'name', 'role']),
             'served_at' => now()->getTimestampMs(),
+            'promotions' => [],
         ];
+
+        // Modules add what their part of the screen needs (promotions, loyalty, tables…).
+        return $this->hooks->filter('pos.bootstrap', $props, $user);
     }
 
     /** @return array<string, mixed> */
@@ -62,6 +67,7 @@ class PosBootstrap
             'heartbeat_seconds' => 60,
             'catalog_refresh_seconds' => (int) config('pos.sync.changes_poll_seconds', 60),
             'sync_batch' => (int) config('pos.sync.batch_size', 50),
+            'timezone' => (string) config('pos.timezone'),
         ];
     }
 }

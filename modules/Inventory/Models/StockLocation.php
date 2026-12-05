@@ -3,6 +3,8 @@
 namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 class StockLocation extends Model
 {
@@ -29,7 +31,7 @@ class StockLocation extends Model
     /** The shelf a register sells from. */
     public static function forRegister(int $configId): self
     {
-        $id = \Illuminate\Support\Facades\DB::table('stock_register_locations')->where('pos_config_id', $configId)->value('location_id');
+        $id = DB::table('stock_register_locations')->where('pos_config_id', $configId)->value('location_id');
 
         return ($id ? self::find($id) : null) ?? self::main();
     }
@@ -39,7 +41,7 @@ class StockLocation extends Model
         return $query->where('type', 'internal');
     }
 
-    public function warehouse(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
     }

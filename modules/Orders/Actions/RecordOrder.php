@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\TaxData;
 use Modules\Orders\Contracts\CustomerAccounts;
+use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Events\OrderPaid;
 use Modules\Orders\Models\Order;
 use Modules\Orders\Models\OrderLine;
@@ -41,6 +42,7 @@ class RecordOrder
         private PosSessions $sessions,
         private Approvals $approvals,
         private CustomerAccounts $customers,
+        private PromotionPolicy $promotions,
     ) {}
 
     /**
@@ -72,6 +74,9 @@ class RecordOrder
             throw new OrderRejected('refund_unknown', __('The order to refund was not found.'));
         }
 
+        $orderedAt = isset($input['ordered_at']) ? CarbonImmutable::parse($input['ordered_at']) : CarbonImmutable::now();
+        $lineDiscounts = [];
+
         // Lines: product, quantity sign, prices and discounts allowed?
         $maxDiscount = (string) Setting::get('pricing.max_discount_percent', 20);
         $priceLines = [];
@@ -90,14 +95,32 @@ class RecordOrder
             }
 
             $discount = (string) ($line['discount_percent'] ?? '0');
-            if (Money::fromMajor($discount, 3) > 0 && ! $isRefund) {
-                $needed = Money::fromMajor($discount, 3) > Money::fromMajor($maxDiscount, 3) ? 'pos.discount_over_limit' : 'pos.discount';
-                if (! $this->allowed($cashier, $needed, $input['approvals']['discount'] ?? null, $approvals)) {
-                    $flags[] = ['type' => 'discount_not_allowed', 'line' => $i, 'percent' => $discount];
-                }
-            }
+            $amount = (int) ($line['discount_amount'] ?? 0);
+            $promotionId = isset($line['promotion_id']) ? (int) $line['promotion_id'] : null;
 
-            $priceLines[] = new PriceLine($unitPrice, $qty, $this->taxesFor($product->taxes, $line), $discount);
+            if ($isRefund) {
+                // A refund gives back what was paid: the fixed discount follows the original line, by quantity.
+                $original = $refundOf->lines->firstWhere('id', $line['refunded_line_id'] ?? null);
+                $amount = $original && (int) $original->discount_amount > 0
+                    ? Money::divRound((int) $original->discount_amount * Money::fromMajor(ltrim($qty, '-'), 3), max(1, Money::fromMajor((string) $original->quantity, 3)))
+                    : 0;
+                $promotionId = $original?->promotion_id;
+            } elseif (Money::fromMajor($discount, 3) > 0 || $amount > 0) {
+                $promo = $promotionId ? $this->promotions->discountFor($promotionId, $product, $qty, $unitPrice, $orderedAt) : null;
+                $covered = $promo && Money::fromMajor($discount, 3) <= Money::fromMajor($promo['percent'], 3) && $amount <= $promo['amount'];
+                if (! $covered) {
+                    $promotionId = null;
+                    $needed = Money::fromMajor($discount, 3) > Money::fromMajor($maxDiscount, 3) ? 'pos.discount_over_limit' : 'pos.discount';
+                    if (! $this->allowed($cashier, $needed, $input['approvals']['discount'] ?? null, $approvals)) {
+                        $flags[] = ['type' => 'discount_not_allowed', 'line' => $i, 'percent' => $discount, 'amount' => $amount];
+                    }
+                }
+            } else {
+                $promotionId = null;
+            }
+            $lineDiscounts[$i] = ['amount' => $amount, 'promotion_id' => $promotionId];
+
+            $priceLines[] = new PriceLine($unitPrice, $qty, $this->taxesFor($product->taxes, $line), $discount, $amount);
         }
 
         $orderDiscount = (string) ($input['order_discount_percent'] ?? '0');
@@ -134,7 +157,7 @@ class RecordOrder
             }
         }
 
-        return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount) {
+        return DB::transaction(function () use ($input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts) {
             $order = Order::create([
                 'client_uuid' => $input['client_uuid'],
                 'pos_session_id' => $session->id,
@@ -177,6 +200,8 @@ class RecordOrder
                     'unit_price' => (int) $line['unit_price'],
                     'price_overridden' => (int) $line['unit_price'] !== $product->price,
                     'discount_percent' => $line['discount_percent'] ?? 0,
+                    'discount_amount' => $lineDiscounts[$i]['amount'],
+                    'promotion_id' => $lineDiscounts[$i]['promotion_id'],
                     'gross' => $p['gross'],
                     'discount' => $p['discount'],
                     'subtotal' => $p['subtotal'],

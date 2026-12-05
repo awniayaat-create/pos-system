@@ -23,6 +23,9 @@ return [
     // Local hardware bridge (hardware-bridge/, Rust).
     'bridge_url' => env('POS_BRIDGE_URL', 'http://127.0.0.1:9100'),
 
+    // The shop's local time: promotions by weekday and hour, and daily reports, use it.
+    'timezone' => env('POS_TIMEZONE', 'Asia/Baghdad'),
+
     'pin' => [
         'max_attempts' => 5,
         'lock_minutes' => 5,

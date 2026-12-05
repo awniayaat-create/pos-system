@@ -3,6 +3,7 @@
 namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockQuant extends Model
 {
@@ -13,7 +14,7 @@ class StockQuant extends Model
         return ['quantity' => 'decimal:3'];
     }
 
-    public function location(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function location(): BelongsTo
     {
         return $this->belongsTo(StockLocation::class, 'location_id');
     }

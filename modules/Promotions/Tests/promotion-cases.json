@@ -1,0 +1,39 @@
+{
+    "promotions": [
+        { "id": 1, "name": "10% drinks", "type": "percent", "applies_to": "category", "category_ids": [5], "percent": "10", "is_active": true },
+        { "id": 2, "name": "Buy 2 get 1 Pepsi", "type": "buy_x_get_y", "applies_to": "product", "product_ids": [100], "buy_qty": 2, "free_qty": 1, "is_active": true },
+        { "id": 3, "name": "Happy hour 25%", "type": "percent", "applies_to": "all", "percent": "25", "time_from": "16:00", "time_to": "18:00", "weekdays": [4, 5], "is_active": true },
+        { "id": 4, "name": "Bulk rice 5%", "type": "percent", "applies_to": "product", "product_ids": [200], "percent": "5", "min_qty": "10", "is_active": true },
+        { "id": 5, "name": "Old offer", "type": "percent", "applies_to": "all", "percent": "50", "ends_on": "2026-11-30", "is_active": true },
+        { "id": 6, "name": "Switched off", "type": "percent", "applies_to": "all", "percent": "90", "is_active": false },
+        { "id": 7, "name": "Night owl", "type": "percent", "applies_to": "product", "product_ids": [300], "percent": "15", "time_from": "22:00", "time_to": "02:00", "is_active": true }
+    ],
+    "cases": [
+        { "name": "category percent", "product": { "id": 101, "category_id": 5 }, "quantity": "1", "unit_price": 1000,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": { "promotion_id": 1, "name": "10% drinks", "percent": "10", "amount": 0 } },
+        { "name": "buy 2 get 1 beats 10% at 3 units", "product": { "id": 100, "category_id": 5 }, "quantity": "3", "unit_price": 750,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": { "promotion_id": 2, "name": "Buy 2 get 1 Pepsi", "percent": "0", "amount": 750 } },
+        { "name": "buy 2 get 1 does not apply at 2 units: 10% does", "product": { "id": 100, "category_id": 5 }, "quantity": "2", "unit_price": 750,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": { "promotion_id": 1, "name": "10% drinks", "percent": "10", "amount": 0 } },
+        { "name": "buy 2 get 1 at 7 units gives 2 free", "product": { "id": 100, "category_id": null }, "quantity": "7", "unit_price": 750,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": { "promotion_id": 2, "name": "Buy 2 get 1 Pepsi", "percent": "0", "amount": 1500 } },
+        { "name": "happy hour on Thursday 17:00", "product": { "id": 999, "category_id": 5 }, "quantity": "1", "unit_price": 4000,
+          "local": { "date": "2026-12-03", "weekday": 4, "minutes": 1020 }, "expected": { "promotion_id": 3, "name": "Happy hour 25%", "percent": "25", "amount": 0 } },
+        { "name": "happy hour ends at 18:00", "product": { "id": 999, "category_id": null }, "quantity": "1", "unit_price": 4000,
+          "local": { "date": "2026-12-03", "weekday": 4, "minutes": 1080 }, "expected": null },
+        { "name": "happy hour not on Saturday", "product": { "id": 999, "category_id": null }, "quantity": "1", "unit_price": 4000,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 1020 }, "expected": null },
+        { "name": "minimum quantity not reached", "product": { "id": 200, "category_id": null }, "quantity": "9.5", "unit_price": 2000,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": null },
+        { "name": "minimum quantity reached", "product": { "id": 200, "category_id": null }, "quantity": "10", "unit_price": 2000,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": { "promotion_id": 4, "name": "Bulk rice 5%", "percent": "5", "amount": 0 } },
+        { "name": "an ended promotion still runs on its last day", "product": { "id": 1, "category_id": null }, "quantity": "1", "unit_price": 1000,
+          "local": { "date": "2026-11-30", "weekday": 1, "minutes": 1300 }, "expected": { "promotion_id": 5, "name": "Old offer", "percent": "50", "amount": 0 } },
+        { "name": "past midnight window, 01:00", "product": { "id": 300, "category_id": null }, "quantity": "1", "unit_price": 1000,
+          "local": { "date": "2026-12-06", "weekday": 0, "minutes": 60 }, "expected": { "promotion_id": 7, "name": "Night owl", "percent": "15", "amount": 0 } },
+        { "name": "past midnight window, 03:00", "product": { "id": 300, "category_id": null }, "quantity": "1", "unit_price": 1000,
+          "local": { "date": "2026-12-06", "weekday": 0, "minutes": 180 }, "expected": null },
+        { "name": "refund quantities get nothing", "product": { "id": 100, "category_id": 5 }, "quantity": "-3", "unit_price": 750,
+          "local": { "date": "2026-12-05", "weekday": 6, "minutes": 600 }, "expected": null }
+    ]
+}
