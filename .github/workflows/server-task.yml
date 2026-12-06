@@ -1,0 +1,59 @@
+name: Server task
+
+# One-off jobs on the live server (pos.azoclinic.duckdns.org), started by hand from the Actions tab.
+#   demo:   load the demo shop (products, registers, cashier / manager / waiter accounts with random passwords,
+#           printed in this run's log and saved on the server in ~/nuqta-demo-accounts.txt)
+#   status: containers, memory, disk and the app's last log lines
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run
+        type: choice
+        options: [status, demo]
+        default: status
+
+env:
+  APP_DIR: /home/ubuntu/nuqta
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps_key
+          if [ "$(grep -c . ~/.ssh/vps_key)" -le 2 ] && grep -q -- '-----BEGIN' ~/.ssh/vps_key; then
+            python3 - <<'PY'
+          import os, re
+          p = os.path.expanduser('~/.ssh/vps_key')
+          t = open(p).read().strip()
+          m = re.match(r'(-----BEGIN [A-Z ]+-----)(.*?)(-----END [A-Z ]+-----)', t, re.S)
+          if m:
+              body = ''.join(m.group(2).split())
+              open(p, 'w').write(m.group(1) + '\n' + '\n'.join(body[i:i+64] for i in range(0, len(body), 64)) + '\n' + m.group(3) + '\n')
+          PY
+          fi
+          chmod 600 ~/.ssh/vps_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Run
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          TASK: ${{ inputs.task }}
+        run: |
+          S="ssh -i $HOME/.ssh/vps_key $VPS_USER@$VPS_HOST"
+          DC="cd '$APP_DIR/deploy/aws' && sudo docker compose -f docker-compose.shared.yml"
+          case "$TASK" in
+            demo)
+              $S "$DC exec -T app php artisan pos:demo | tee ~/nuqta-demo-accounts.txt; chmod 600 ~/nuqta-demo-accounts.txt"
+              ;;
+            status)
+              $S "free -m; df -h / | tail -1; $DC ps; $DC logs --tail 40 app"
+              ;;
+          esac
