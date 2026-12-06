@@ -26,8 +26,15 @@ pub struct PrinterConfig {
     /// `file` (append to a file, for testing) or `none`.
     pub kind: PrinterKind,
     pub target: String,
-    /// Printable dots across the paper: 576 for 80 mm, 384 for 58 mm.
-    pub dots: u32,
+    /// A known printer, which sets the paper width, the cutter and the band size:
+    /// `generic`, `xprinter-80`, `xprinter-58`, `sunmi-80`, `sunmi-58`. See `Model`.
+    pub model: String,
+    /// Printable dots across the paper: 576 for 80 mm, 384 for 58 mm. Empty: from the model.
+    pub dots: Option<u32>,
+    /// Does it have a cutter? Empty: from the model.
+    pub cutter: Option<bool>,
+    /// Raster rows sent per command; cheap printers with small buffers want fewer. Empty: from the model.
+    pub band_rows: Option<u32>,
     /// Cash drawer pin: 0 (pin 2) or 1 (pin 5).
     pub drawer_pin: u8,
     /// Dots fed before cutting.
@@ -75,10 +82,81 @@ impl Default for PrinterConfig {
         Self {
             kind: PrinterKind::None,
             target: String::new(),
-            dots: 576,
+            model: "generic".into(),
+            dots: None,
+            cutter: None,
+            band_rows: None,
             drawer_pin: 0,
             feed_before_cut: 80,
         }
+    }
+}
+
+/// What a printer model needs. The common ones in Iraqi shops are here; anything else is `generic`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Model {
+    pub dots: u32,
+    pub cutter: bool,
+    pub band_rows: u32,
+}
+
+impl Model {
+    pub fn named(name: &str) -> Option<Model> {
+        Some(match name.to_ascii_lowercase().as_str() {
+            "" | "generic" => Model {
+                dots: 576,
+                cutter: true,
+                band_rows: 256,
+            },
+            // Xprinter XP-80C, XP-Q80, XP-N160: 80 mm with a cutter, small receive buffer.
+            "xprinter-80" | "xprinter" => Model {
+                dots: 576,
+                cutter: true,
+                band_rows: 96,
+            },
+            // Xprinter XP-58: 58 mm, no cutter (tear bar).
+            "xprinter-58" => Model {
+                dots: 384,
+                cutter: false,
+                band_rows: 96,
+            },
+            // Sunmi 80 mm (T2 built-in through USB, NT311/NT312 cloud printers on the network).
+            "sunmi-80" | "sunmi" => Model {
+                dots: 576,
+                cutter: true,
+                band_rows: 256,
+            },
+            // Sunmi 58 mm (T2 mini, V2 Pro through USB or as a network printer).
+            "sunmi-58" => Model {
+                dots: 384,
+                cutter: false,
+                band_rows: 256,
+            },
+            _ => return None,
+        })
+    }
+}
+
+impl PrinterConfig {
+    fn model(&self) -> Model {
+        Model::named(&self.model).unwrap_or(Model {
+            dots: 576,
+            cutter: true,
+            band_rows: 256,
+        })
+    }
+    pub fn dots(&self) -> u32 {
+        self.dots
+            .unwrap_or_else(|| self.model().dots)
+            .clamp(8, 2048)
+    }
+    pub fn cutter(&self) -> bool {
+        self.cutter.unwrap_or_else(|| self.model().cutter)
+    }
+    pub fn band_rows(&self) -> u32 {
+        self.band_rows
+            .unwrap_or_else(|| self.model().band_rows)
+            .clamp(8, 1024)
     }
 }
 
@@ -92,7 +170,18 @@ impl Config {
     }
 
     pub fn parse(text: &str) -> Result<Self, String> {
-        toml::from_str(text).map_err(|e| e.to_string())
+        let config: Config = toml::from_str(text).map_err(|e| e.to_string())?;
+        for (name, p) in std::iter::once(("printer", &config.printer))
+            .chain(config.printers.iter().map(|(n, p)| (n.as_str(), p)))
+        {
+            if Model::named(&p.model).is_none() {
+                return Err(format!(
+                    "{name}: unknown model \"{}\" (generic, xprinter-80, xprinter-58, sunmi-80, sunmi-58)",
+                    p.model
+                ));
+            }
+        }
+        Ok(config)
     }
 
     /// The receipt printer (no name) or a named one.
@@ -132,7 +221,7 @@ mod tests {
         .unwrap();
         assert_eq!(c.listen, "127.0.0.1:9200");
         assert_eq!(c.printer.kind, PrinterKind::Network);
-        assert_eq!(c.printer.dots, 384);
+        assert_eq!(c.printer.dots(), 384);
         assert_eq!(c.scale.as_ref().unwrap().baud, 9600);
         assert!(c.origin_allowed("https://POS.shop.iq"));
         assert!(!c.origin_allowed("https://evil.example"));
@@ -153,7 +242,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(c.printer_named(None).unwrap().target, "receipt.bin");
-        assert_eq!(c.printer_named(Some("grill")).unwrap().dots, 384);
+        assert_eq!(c.printer_named(Some("grill")).unwrap().dots(), 384);
         assert_eq!(c.printer_named(Some("grill")).unwrap().drawer_pin, 0);
         assert!(c.printer_named(Some("bar")).is_none());
     }
@@ -163,5 +252,37 @@ mod tests {
         let c = Config::parse("").unwrap();
         assert_eq!(c.printer.kind, PrinterKind::None);
         assert!(c.origin_allowed("http://anything"));
+    }
+
+    #[test]
+    fn models_set_width_cutter_and_bands_and_fields_win() {
+        let c = Config::parse(
+            r#"
+            [printer]
+            model = "xprinter-58"
+            [printers.bar]
+            model = "sunmi-80"
+            cutter = false
+            [printers.old]
+            dots = 512
+            "#,
+        )
+        .unwrap();
+        assert_eq!(
+            (c.printer.dots(), c.printer.cutter(), c.printer.band_rows()),
+            (384, false, 96)
+        );
+        let bar = c.printer_named(Some("bar")).unwrap();
+        assert_eq!((bar.dots(), bar.cutter()), (576, false));
+        let old = c.printer_named(Some("old")).unwrap();
+        assert_eq!(
+            (old.dots(), old.cutter(), old.band_rows()),
+            (512, true, 256)
+        );
+        assert!(
+            Config::parse("[printer]\nmodel = \"brother\"")
+                .unwrap_err()
+                .contains("unknown model")
+        );
     }
 }

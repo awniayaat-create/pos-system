@@ -1,16 +1,18 @@
 <?php
 
-namespace Modules\Wallets\Services;
+namespace Modules\Wallets\Services\Gateways;
 
 use Illuminate\Support\Facades\Http;
+use Modules\Wallets\Services\Jwt;
 use RuntimeException;
 
 /**
- * ZainCash merchant gateway (the msisdn + merchant id + secret API): a signed request
+ * ZainCash's first merchant API (msisdn + merchant id + secret), for merchants who still
+ * have those credentials; new merchants get the v2 API (ZainCashV2). A signed request
  * gives a transaction id, the customer pays on ZainCash's page (we show it as a QR),
  * and we ask for the transaction's status until it is paid.
  */
-class ZainCash
+class ZainCashLegacy implements WalletGateway
 {
     public function configured(): bool
     {
@@ -49,22 +51,22 @@ class ZainCash
         $token = Jwt::encode(['id' => $id, 'msisdn' => (int) config('services.zaincash.msisdn'), 'iat' => $now, 'exp' => $now + 60 * 60 * 4], config('services.zaincash.secret'));
         $response = Http::asForm()->timeout(15)->post($this->base().'/transaction/get', ['token' => $token, 'merchantId' => config('services.zaincash.merchant_id')]);
 
-        return $this->normalise($response->successful() ? (string) $response->json('status') : 'pending');
+        return self::normalise($response->successful() ? (string) $response->json('status') : 'pending');
     }
 
-    /** The token ZainCash puts on the redirect after paying. @return ?array{id: string, status: string, order_id: ?string} */
-    public function fromRedirect(string $token): ?array
+    /** The token ZainCash puts on the redirect after paying. */
+    public function fromRedirect(array $query): ?array
     {
-        $data = Jwt::decode($token, (string) config('services.zaincash.secret'));
+        $data = Jwt::decode((string) ($query['token'] ?? ''), (string) config('services.zaincash.secret'));
 
-        return $data ? ['id' => (string) ($data['id'] ?? ''), 'status' => $this->normalise((string) ($data['status'] ?? '')), 'order_id' => $data['orderid'] ?? $data['orderId'] ?? null] : null;
+        return $data ? ['id' => (string) ($data['id'] ?? ''), 'status' => self::normalise((string) ($data['status'] ?? ''))] : null;
     }
 
-    private function normalise(string $status): string
+    public static function normalise(string $status): string
     {
         return match (strtolower($status)) {
             'success', 'completed' => 'paid',
-            'failed', 'cancel', 'cancelled', 'expired' => 'failed',
+            'failed', 'cancel', 'cancelled', 'canceled', 'expired', 'rejected', 'declined' => 'failed',
             default => 'pending',
         };
     }

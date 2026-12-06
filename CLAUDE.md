@@ -34,7 +34,12 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 
 - `modules/Purchasing` (orders, receiving through `StockOperations::receive`, supplier bills), variants
   (`products.parent_id`), lots with FEFO (`stock_lots`, in `StockLedger`), `modules/Wallets` (QR, transfer number,
-  ZainCash gateway) and the manager app (`/manager`, hook `manager.sections`). See `docs/adr/0010-purchasing-lots-wallets-manager.md`.
+  gateways in `Services/Gateways`: ZainCash v2 + legacy, Qi Card; `Gateways::get($wallet)`) and the manager app (`/manager`, hook `manager.sections`). See `docs/adr/0010-purchasing-lots-wallets-manager.md`.
+
+- Iraqi dinar: cash totals round (`pricing.cash_rounding`, default 250 for IQD; `pricing.rounding_mode` nearest/down/up),
+  in both pricing twins. The cashier screen below `lg` shows products or cart with a tab bar.
+- Printers: `model` in `bridge.toml` (xprinter-80/58, sunmi-80/58, generic) sets width, cutter, band size.
+  Hands-on device checks: `docs/hardware-checklist.ar.md`.
 
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).

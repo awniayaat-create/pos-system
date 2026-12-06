@@ -160,7 +160,7 @@ class RecordOrder
             }
         }
 
-        $priced = $this->pricing->price($priceLines, $orderDiscount, (int) Setting::get('pricing.cash_rounding', 0));
+        $priced = $this->pricing->price($priceLines, $orderDiscount, (int) Setting::get('pricing.cash_rounding', 0), (string) Setting::get('pricing.rounding_mode', 'nearest'));
         if (isset($input['total']) && (int) $input['total'] !== $priced->total) {
             $flags[] = ['type' => 'total_mismatch', 'device' => (int) $input['total'], 'server' => $priced->total];
         }

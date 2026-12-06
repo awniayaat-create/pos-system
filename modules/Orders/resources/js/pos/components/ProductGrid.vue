@@ -43,8 +43,9 @@ const colorOf = (p) => p.color ?? props.categories.find((c) => c.id === p.catego
                 <span class="h-2.5 w-2.5 rounded-full" :style="{ background: c.color ?? '#94a3b8' }" />{{ c.name }}
             </button>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto p-3">
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+        <div class="min-h-0 flex-1 overflow-y-auto p-2 sm:p-3">
+            <!-- Phones: three compact cards a row; wider screens: as many 8.5rem cards as fit. -->
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:gap-3">
                 <button
                     v-for="p in visible"
                     :key="p.id"
@@ -53,13 +54,13 @@ const colorOf = (p) => p.color ?? props.categories.find((c) => c.id === p.catego
                     :class="{ 'opacity-50 grayscale': p.available === false }"
                     @click="emit('add', p)"
                 >
-                    <div class="flex aspect-[4/3] items-center justify-center bg-surface-2" :style="!p.image && colorOf(p) ? { background: `${colorOf(p)}22` } : null">
+                    <div class="flex aspect-[2/1] items-center justify-center bg-surface-2 sm:aspect-[4/3]" :style="!p.image && colorOf(p) ? { background: `${colorOf(p)}22` } : null">
                         <img v-if="p.image" :src="p.image" class="h-full w-full object-cover" alt="" loading="lazy" />
-                        <span v-else class="text-2xl font-semibold" :style="{ color: colorOf(p) ?? 'rgb(var(--color-muted))' }">{{ p.name.charAt(0) }}</span>
+                        <span v-else class="text-xl font-semibold sm:text-2xl" :style="{ color: colorOf(p) ?? 'rgb(var(--color-muted))' }">{{ p.name.charAt(0) }}</span>
                     </div>
-                    <div class="flex flex-1 flex-col justify-between gap-1 p-2.5">
-                        <p class="line-clamp-2 text-sm font-medium leading-snug">{{ p.name }}</p>
-                        <p class="num text-sm font-semibold text-primary">{{ money(p.price) }}<span v-if="p.uom !== 'unit'" class="text-xs font-normal text-muted"> / {{ t(p.uom) }}</span></p>
+                    <div class="flex flex-1 flex-col justify-between gap-1 p-2 sm:p-2.5">
+                        <p class="line-clamp-2 text-xs font-medium leading-snug sm:text-sm">{{ p.name }}</p>
+                        <p class="num text-xs font-semibold text-primary sm:text-sm">{{ money(p.price) }}<span v-if="p.uom !== 'unit'" class="text-xs font-normal text-muted"> / {{ t(p.uom) }}</span></p>
                     </div>
                     <span v-if="p.available === false" class="absolute start-2 top-2 rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-primary-fg">{{ t('Sold out') }}</span>
                     <UiIcon v-if="p.weighable" name="scale" :size="14" class="absolute end-2 top-2 text-muted" />

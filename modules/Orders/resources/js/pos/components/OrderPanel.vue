@@ -16,6 +16,7 @@ const { can } = useCan();
 const extensions = inject('posExtensions', []);
 
 const mode = ref('qty'); // qty | discount | price
+const padOpen = ref(false); // phones only
 const buffer = ref(null); // null = the next key replaces the value
 watch(selectedKey, () => (buffer.value = null));
 watch(mode, () => (buffer.value = null));
@@ -137,6 +138,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
         <div class="border-t border-line px-4 py-3">
             <div v-if="priced?.tax" class="flex justify-between text-sm text-muted"><span>{{ t('Taxes') }}</span><span class="num">{{ money(priced.tax) }}</span></div>
             <div v-if="priced?.discount" class="flex justify-between text-sm text-success"><span>{{ t('Discounts') }}</span><span class="num">−{{ money(priced.discount) }}</span></div>
+            <div v-if="priced?.rounding" class="flex justify-between text-sm text-muted"><span>{{ t('Rounding') }}</span><span class="num">{{ money(priced.rounding) }}</span></div>
             <div class="flex items-baseline justify-between">
                 <span class="text-lg font-semibold">{{ t('Total') }}</span>
                 <span class="num text-3xl font-bold" :class="isRefund ? 'text-danger' : 'text-ink'">{{ money(priced?.total ?? 0) }}</span>
@@ -146,12 +148,16 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
 
         <!-- numpad -->
         <div class="grid grid-cols-4 gap-2 border-t border-line bg-surface-2 p-3" dir="ltr">
-            <div class="col-span-3 grid grid-cols-3 gap-2">
+            <!-- Phones keep the keypad folded so the order lines have room. -->
+            <button type="button" class="col-span-4 flex h-9 items-center justify-center gap-2 rounded-control border border-line bg-surface text-sm text-muted sm:hidden" data-test="toggle-keypad" @click="padOpen = !padOpen">
+                <UiIcon name="keyboard" :size="16" /> {{ padOpen ? t('Hide keypad') : t('Keypad') }}
+            </button>
+            <div class="col-span-3 grid-cols-3 gap-2" :class="padOpen ? 'grid' : 'hidden sm:grid'">
                 <button v-for="k in keys" :key="k" type="button" class="num min-h-touch rounded-control border border-line bg-surface text-xl font-medium hover:bg-bg active:scale-95 disabled:opacity-40" :disabled="!pos.selectedLine" @click="key(k)">
                     <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
                 </button>
             </div>
-            <div class="grid grid-rows-3 gap-2">
+            <div class="grid-rows-3 gap-2" :class="padOpen ? 'grid' : 'hidden sm:grid'">
                 <button
                     v-for="m in modes"
                     :key="m"

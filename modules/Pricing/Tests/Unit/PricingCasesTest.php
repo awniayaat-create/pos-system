@@ -14,7 +14,7 @@ class PricingCasesTest extends TestCase
     public function test_case(array $case): void
     {
         $lines = array_map(fn ($l) => PriceLine::fromArray($l), $case['lines']);
-        $result = (new StandardPriceCalculator)->price($lines, $case['order_discount_percent'] ?? '0', $case['cash_rounding'] ?? 0);
+        $result = (new StandardPriceCalculator)->price($lines, $case['order_discount_percent'] ?? '0', $case['cash_rounding'] ?? 0, $case['rounding_mode'] ?? 'nearest');
 
         $this->assertSame($case['expected'], $result->toArray(), $case['name']);
         $this->assertSame($result->total - $result->rounding, $result->subtotal + $result->tax, 'subtotal + tax = total before rounding');

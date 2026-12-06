@@ -117,7 +117,7 @@ async fn status(State(state): Shared) -> Json<Value> {
     Json(json!({
         "name": "pos-bridge",
         "version": env!("CARGO_PKG_VERSION"),
-        "printer": { "kind": c.printer.kind_name(), "target": c.printer.target, "dots": c.printer.dots },
+        "printer": { "kind": c.printer.kind_name(), "target": c.printer.target, "dots": c.printer.dots(), "model": c.printer.model, "cutter": c.printer.cutter() },
         "printers": c.printers.keys().collect::<Vec<_>>(),
         "drawer": c.printer.kind != config::PrinterKind::None,
         "scale": c.scale.is_some() && cfg!(feature = "scale"),
@@ -161,15 +161,18 @@ pub fn render_job(
         .map_err(|e| format!("image is not base64: {e}"))?;
     let image = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
         .map_err(|e| format!("image is not a PNG: {e}"))?;
-    let gray = escpos::fit(image, config.dots);
+    let gray = escpos::fit(image, config.dots());
 
     let mut out = escpos::init();
     if open_drawer {
         out.extend(escpos::open_drawer(config.drawer_pin));
     }
-    out.extend(escpos::raster(&gray, threshold));
-    if cut {
+    out.extend(escpos::raster(&gray, threshold, config.band_rows()));
+    if cut && config.cutter() {
         out.extend(escpos::cut(config.feed_before_cut));
+    } else if cut {
+        // No cutter: feed past the tear bar.
+        out.extend(escpos::feed(config.feed_before_cut));
     }
     Ok(out)
 }

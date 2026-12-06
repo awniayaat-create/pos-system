@@ -4,7 +4,7 @@ import { UiButton, UiIcon, UiInput, UiModal } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 import { qrSvg } from '@modules/Receipts/resources/js/qr';
-import { useWallets } from './wallets';
+import { GATEWAY_NAMES, useWallets } from './wallets';
 
 /** Paying by wallet: the customer scans the shop's QR (or ZainCash's payment page), the cashier keeps the transfer number. */
 defineProps({ view: String });
@@ -14,6 +14,7 @@ const { t } = useTrans();
 const { money } = useMoney();
 
 const prompt = computed(() => wallets.prompt);
+const gatewayName = computed(() => t(GATEWAY_NAMES[prompt.value?.gateway] ?? ''));
 const open = computed({ get: () => !!prompt.value, set: (v) => !v && cancel() });
 const reference = ref('');
 const error = ref('');
@@ -37,7 +38,7 @@ async function ask() {
     busy.value = true;
     error.value = '';
     try {
-        const data = await wallets.request(prompt.value.remaining);
+        const data = await wallets.request(prompt.value.gateway, prompt.value.remaining);
         gateway.value = { ...data, status: 'pending' };
         timer = setInterval(poll, 3000);
     } catch (e) {
@@ -52,7 +53,7 @@ async function poll() {
         gateway.value.status = s.status;
         if (s.status === 'paid') {
             stopPolling();
-            wallets.close({ reference: s.transaction, amount: s.amount, label: 'ZainCash ' + s.transaction });
+            wallets.close({ reference: s.transaction, amount: s.amount, label: `${gatewayName.value} ${s.transaction}` });
         } else if (s.status === 'failed') {
             stopPolling();
             error.value = t('The payment did not go through.');
@@ -86,11 +87,11 @@ function cancel() {
             <div v-if="qr" class="mx-auto w-48 rounded-card border border-line bg-white p-3" v-html="qr" />
             <p v-if="gateway" class="flex items-center justify-center gap-2 text-sm" :class="gateway.status === 'failed' ? 'text-danger' : 'text-muted'">
                 <UiIcon :name="gateway.status === 'failed' ? 'circle-alert' : 'hourglass'" :size="16" />
-                {{ gateway.status === 'failed' ? t('The payment did not go through.') : t('The customer scans and pays on their phone. This closes by itself when ZainCash confirms.') }}
+                {{ gateway.status === 'failed' ? t('The payment did not go through.') : t('The customer scans and pays on their phone. This closes by itself when :name confirms.', { name: gatewayName }) }}
             </p>
             <p v-else-if="qr" class="text-center text-sm text-muted">{{ t('The customer scans the code and sends the amount.') }}</p>
 
-            <UiButton v-if="prompt.gateway && !gateway" icon="qr-code" class="w-full" :loading="busy" @click="ask">{{ t('Ask ZainCash for the payment') }}</UiButton>
+            <UiButton v-if="prompt.gateway && !gateway" icon="qr-code" class="w-full" :loading="busy" @click="ask">{{ t('Ask :name for the payment', { name: gatewayName }) }}</UiButton>
 
             <UiInput v-if="!gateway" v-model="reference" dir="ltr" :label="prompt.method.require_reference ? t('Transfer number') : t('Transfer number (optional)')" :placeholder="t('From the customer\'s phone')" @keydown.enter.prevent="confirm" />
             <p v-if="error" class="text-sm text-danger">{{ error }}</p>

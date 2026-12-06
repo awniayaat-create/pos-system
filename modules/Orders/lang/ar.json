@@ -97,5 +97,8 @@
     "Unknown payment method.": "طريقة دفع غير معروفة.",
     "Unknown product.": "منتج غير معروف.",
     "Unknown session.": "جلسة غير معروفة.",
-    "Choose a customer to sell on credit.": "اختار زبون حتى تبيع بالآجل."
+    "Choose a customer to sell on credit.": "اختار زبون حتى تبيع بالآجل.",
+    "Cart": "السلة",
+    "Keypad": "لوحة الأرقام",
+    "Hide keypad": "إخفاء لوحة الأرقام"
 }

@@ -36,12 +36,26 @@ return [
     ],
 
     // ZainCash merchant gateway (modules/Wallets). Empty = wallets are paid by QR and a typed transfer number.
+    // ZainCash API v2 (client id + secret + API key from ZainCash); the older msisdn API below still works.
     'zaincash' => [
+        'client_id' => env('ZAINCASH_CLIENT_ID'),
+        'client_secret' => env('ZAINCASH_CLIENT_SECRET'),
+        'api_key' => env('ZAINCASH_API_KEY'),
+        'base_url' => env('ZAINCASH_BASE_URL'),
         'msisdn' => env('ZAINCASH_MSISDN'),
         'merchant_id' => env('ZAINCASH_MERCHANT_ID'),
         'secret' => env('ZAINCASH_SECRET'),
         'service_type' => env('ZAINCASH_SERVICE_TYPE', 'POS'),
         'live' => (bool) env('ZAINCASH_LIVE', false),
+    ],
+
+    // Qi Card payment gateway: terminal user, password and id from Qi; base URL empty = Qi's sandbox.
+    'qicard' => [
+        'username' => env('QICARD_USERNAME'),
+        'password' => env('QICARD_PASSWORD'),
+        'terminal_id' => env('QICARD_TERMINAL_ID'),
+        'base_url' => env('QICARD_BASE_URL'),
+        'notification_url' => env('QICARD_NOTIFICATION_URL'),
     ],
 
 ];

@@ -5,5 +5,9 @@
     "pos.price_override": "تغيير السعر يدوياً",
     "Sales": "المبيعات",
     "Highest discount without manager approval (%)": "أعلى خصم بدون موافقة المدير (%)",
-    "Round cash totals to (e.g. 250)": "تقريب المبلغ النقدي إلى (مثلاً 250)"
+    "Round cash totals to (e.g. 250)": "تقريب المبلغ النقدي إلى (مثلاً 250)",
+    "Round totals": "اتجاه التقريب",
+    "To the nearest step": "لأقرب قيمة",
+    "Down (in the customer's favour)": "للأسفل (لصالح الزبون)",
+    "Up": "للأعلى"
 }

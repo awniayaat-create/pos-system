@@ -27,8 +27,9 @@ function taxLine(net, qtyMilli, taxes = []) {
  * @param {Array<{unit_price:number, quantity:string, taxes?:Array, discount_percent?:string, discount_amount?:number}>} lines
  * @param {string} orderDiscountPercent
  * @param {number} cashRounding
+ * @param {string} roundingMode nearest | down | up
  */
-export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0) {
+export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0, roundingMode = 'nearest') {
     const rows = lines.map((line) => {
         const qtyMilli = fromMajor(String(line.quantity), 3);
         const gross = divRound(line.unit_price * qtyMilli, 1000);
@@ -51,7 +52,7 @@ export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0) 
 
     const sum = (key) => priced.reduce((s, l) => s + l[key], 0);
     const total = sum('total');
-    const rounded = roundTo(total, cashRounding);
+    const rounded = roundTo(total, cashRounding, roundingMode);
 
     return { lines: priced, subtotal: sum('subtotal'), tax: sum('tax'), discount: sum('discount'), rounding: rounded - total, total: rounded };
 }

@@ -57,8 +57,13 @@ export function percent(amount, pct) {
     return divRound(amount * fromMajor(pct, 2), 10000);
 }
 
-export function roundTo(amount, step) {
+/** Round to a step: nearest (half away from zero), down (towards zero) or up (away from zero). Twin of Money::roundTo. */
+export function roundTo(amount, step, mode = 'nearest') {
     if (step <= 1) return amount;
+    const sign = amount < 0 ? -1 : 1;
+    const abs = Math.abs(amount);
+    if (mode === 'down') return sign * Math.floor(abs / step) * step;
+    if (mode === 'up') return sign * Math.ceil(abs / step) * step;
     return divRound(amount, step) * step;
 }
 
