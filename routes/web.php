@@ -6,6 +6,7 @@ use App\Http\Controllers\ManagerController;
 use App\Http\Controllers\Offline\ActivationController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SubscriptionController;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,6 +24,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/pos/pin/cashier', [PinController::class, 'cashier'])->middleware('throttle:20,1')->name('pos.pin.cashier');
 
     Route::get('/ui-kit', fn () => Inertia::render('UiKit'))->middleware('permission:settings.manage')->name('ui-kit');
+
+    Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription');
+    Route::post('/subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

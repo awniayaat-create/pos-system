@@ -41,6 +41,13 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Printers: `model` in `bridge.toml` (xprinter-80/58, sunmi-80/58, generic) sets width, cutter, band size.
   Hands-on device checks: `docs/hardware-checklist.ar.md`.
 
+- Kurdish (Sorani, `ckb`): every `lang/ar.json` has a `ckb.json` twin; `TranslationsTest` checks it covers every key.
+- SMS (`modules/Messaging/Services/Sms.php`, http or twilio driver): off, fallback after the cloud, or always.
+- Subscriptions (`config/subscription.php`, off unless `SUBSCRIPTION_ENABLED`): Ed25519 codes `NQ1.…` checked by
+  `App\Core\Subscription`, `EnsureSubscription` middleware, `subscription:keys` / `subscription:issue`. See `docs/adr/0011-subscriptions-kurdish-sms.md`.
+- `mobile/waiter`: Flutter waiter app (Android) on `GET /api/v1/pos/restaurant/waiter` + the ticket API; `flutter analyze && flutter test`,
+  APK built by `.github/workflows/waiter-app.yml`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.

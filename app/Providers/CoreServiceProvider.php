@@ -8,6 +8,7 @@ use App\Core\Modules\ModuleRegistry;
 use App\Core\Permissions\PermissionRegistry;
 use App\Core\Permissions\Roles;
 use App\Core\Settings\SettingsRegistry;
+use App\Core\Subscription\Subscription;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,7 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(SettingsRegistry::class);
         $this->app->singleton(MenuRegistry::class);
         $this->app->singleton(Hooks::class);
+        $this->app->singleton(Subscription::class);
 
         $this->registerCorePermissions();
         $this->registerCoreSettings();
@@ -63,6 +65,9 @@ class CoreServiceProvider extends ServiceProvider
         $menu->add(['key' => 'modules', 'route' => 'admin.modules.index', 'label' => 'Modules', 'icon' => 'blocks', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 30]);
         $menu->add(['key' => 'settings', 'route' => 'admin.settings.index', 'label' => 'Settings', 'icon' => 'settings', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 40]);
         $menu->add(['key' => 'activity', 'route' => 'admin.activity.index', 'label' => 'Activity log', 'icon' => 'history', 'group' => 'system', 'permission' => 'activity.view', 'order' => 50]);
+        if (config('subscription.enabled')) {
+            $menu->add(['key' => 'subscription', 'route' => 'subscription', 'label' => 'Subscription', 'icon' => 'key-round', 'group' => 'system', 'permission' => 'subscription.manage', 'order' => 5]);
+        }
         $menu->add(['key' => 'ui-kit', 'route' => 'ui-kit', 'label' => 'UI kit', 'icon' => 'palette', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 90]);
     }
 
@@ -75,6 +80,7 @@ class CoreServiceProvider extends ServiceProvider
         $permissions->register('activity.view', 'System', [Roles::MANAGER, Roles::ACCOUNTANT]);
         $permissions->register('admin.access', 'System', [Roles::MANAGER, Roles::STOCK_KEEPER, Roles::ACCOUNTANT]);
         $permissions->register('manager.app', 'System', [Roles::MANAGER]);
+        $permissions->register('subscription.manage', 'System');
     }
 
     private function registerCoreSettings(): void
@@ -85,6 +91,6 @@ class CoreServiceProvider extends ServiceProvider
         $settings->register('company.address', 'Company', 'text', null, 'Address');
         $settings->register('company.tax_id', 'Company', 'text', null, 'Tax number');
         $settings->register('appearance.primary_color', 'Appearance', 'color', '#4f46e5', 'Brand colour');
-        $settings->register('locale.default', 'Language', 'select', 'ar', 'Default language', ['ar' => 'العربية', 'en' => 'English']);
+        $settings->register('locale.default', 'Language', 'select', 'ar', 'Default language', ['ar' => 'العربية', 'ckb' => 'کوردی', 'en' => 'English']);
     }
 }

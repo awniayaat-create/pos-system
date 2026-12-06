@@ -12,7 +12,6 @@ use Modules\Customers\Contracts\CustomerDirectory;
 use Modules\Customers\Contracts\CustomerStatements;
 use Modules\Customers\Data\CustomerData;
 use Modules\Messaging\Services\Messenger;
-use Modules\Messaging\Support\MessagingSettings;
 use Modules\Messaging\Support\WhatsApp;
 
 /** Customers who owe money, with a WhatsApp reminder for each. */
@@ -30,7 +29,7 @@ class DebtorsController extends Controller
                 'reminded_at' => isset($last[$c->id]) ? Carbon::parse($last[$c->id])->toIso8601String() : null,
             ], $debtors),
             'total' => array_sum(array_map(fn (CustomerData $c) => $c->balance, $debtors)),
-            'cloud' => MessagingSettings::current()->cloud(),
+            'cloud' => app(Messenger::class)->automatic(),
         ]);
     }
 
@@ -43,7 +42,7 @@ class DebtorsController extends Controller
 
     public function remindAll(Request $request, CustomerStatements $statements, Messenger $messenger): JsonResponse
     {
-        abort_unless(MessagingSettings::current()->cloud(), 422, __('Sending to everyone needs the WhatsApp Cloud API.'));
+        abort_unless($messenger->automatic(), 422, __('Sending to everyone needs the WhatsApp Cloud API or SMS.'));
         $sent = 0;
         $failed = 0;
         foreach ($statements->debtors() as $debtor) {

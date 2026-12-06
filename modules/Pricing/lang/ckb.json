@@ -1,0 +1,13 @@
+{
+    "Pricing": "نرخدانان",
+    "pos.discount": "پێدانی داشکاندن",
+    "pos.discount_over_limit": "داشکاندن زیاتر لە سنووری ڕێگەپێدراو",
+    "pos.price_override": "گۆڕینی دەستی نرخ",
+    "Sales": "فرۆشتن",
+    "Highest discount without manager approval (%)": "زۆرترین داشکاندن بەبێ ڕەزامەندی بەڕێوەبەر (%)",
+    "Round cash totals to (e.g. 250)": "نزیککردنەوەی بڕی کاش بۆ (بۆ نموونە 250)",
+    "Round totals": "ئاراستەی نزیککردنەوە",
+    "To the nearest step": "بۆ نزیکترین بەها",
+    "Down (in the customer's favour)": "بۆ خوارەوە (لە بەرژەوەندی کڕیار)",
+    "Up": "بۆ سەرەوە"
+}

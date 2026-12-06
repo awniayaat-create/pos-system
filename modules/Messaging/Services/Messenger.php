@@ -10,15 +10,25 @@ use Illuminate\Support\Facades\URL;
 use Modules\Customers\Data\CustomerData;
 use Modules\Messaging\Contracts\MessageSender;
 use Modules\Messaging\Support\MessagingSettings;
+use Modules\Messaging\Support\SmsSettings;
 use Modules\Messaging\Support\WhatsApp;
 use Throwable;
 
 /**
  * Builds the texts (digital receipt, debt reminder) and sends them: as a wa.me link the
- * person opens, or straight from the shop's number with the Cloud API when it is set up.
+ * person opens, straight from the shop's number with the Cloud API when it is set up, or
+ * as an SMS (always, or when WhatsApp fails) when the shop has an SMS company.
  */
 class Messenger implements MessageSender
 {
+    public function __construct(private Sms $sms) {}
+
+    /** Can a message go out with nobody pressing send (WhatsApp Cloud API or SMS always)? */
+    public function automatic(): bool
+    {
+        return MessagingSettings::current()->cloud() || SmsSettings::current()->always();
+    }
+
     public function shop(): string
     {
         return (string) (Setting::get('company.name') ?: config('app.name'));
@@ -62,11 +72,22 @@ class Messenger implements MessageSender
             return ['ok' => false, 'channel' => 'link', 'link' => null, 'error' => __('No valid phone number.')];
         }
         $settings = MessagingSettings::current();
+        $sms = SmsSettings::current();
         $log = fn (string $channel, string $status, ?string $error = null) => DB::table('messages')->insert([
             'customer_id' => $customerId, 'phone' => $to, 'kind' => $kind, 'body' => $text, 'channel' => $channel,
             'status' => $status, 'error' => $error ? mb_substr($error, 0, 250) : null, 'user_id' => $userId, 'created_at' => now(),
         ]);
 
+        $bySms = function (?string $whatsAppError = null) use ($sms, $to, $text, $log) {
+            $result = $this->sms->send($sms, $to, $text);
+            $log('sms', $result['ok'] ? 'sent' : 'failed', $result['error']);
+
+            return ['ok' => $result['ok'], 'channel' => 'sms', 'link' => $result['ok'] ? null : WhatsApp::link($to, $text), 'error' => $result['error'] ?? $whatsAppError];
+        };
+
+        if (! $forceLink && $sms->always()) {
+            return $bySms();
+        }
         if ($forceLink || ! $settings->cloud()) {
             $log('link', 'opened');
 
@@ -85,12 +106,12 @@ class Messenger implements MessageSender
                 $error = $response->json('error.message') ?? 'HTTP '.$response->status();
                 $log('cloud', 'failed', $error);
 
-                return ['ok' => false, 'channel' => 'cloud', 'link' => WhatsApp::link($to, $text), 'error' => $error];
+                return $sms->fallback() ? $bySms($error) : ['ok' => false, 'channel' => 'cloud', 'link' => WhatsApp::link($to, $text), 'error' => $error];
             }
         } catch (Throwable $e) {
             $log('cloud', 'failed', $e->getMessage());
 
-            return ['ok' => false, 'channel' => 'cloud', 'link' => WhatsApp::link($to, $text), 'error' => $e->getMessage()];
+            return $sms->fallback() ? $bySms($e->getMessage()) : ['ok' => false, 'channel' => 'cloud', 'link' => WhatsApp::link($to, $text), 'error' => $e->getMessage()];
         }
         $log('cloud', 'sent');
 

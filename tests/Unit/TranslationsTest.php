@@ -23,4 +23,30 @@ class TranslationsTest extends TestCase
 
         $this->assertSame([], $conflicts, "Use a more specific English key:\n".implode("\n", $conflicts));
     }
+
+    /** Kurdish (Sorani) covers every key Arabic has, with the same placeholders. */
+    public function test_kurdish_translates_every_key_with_its_placeholders(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $missing = [];
+        foreach (array_merge([$root.'/lang/ar.json'], glob($root.'/modules/*/lang/ar.json')) as $file) {
+            $ckbFile = dirname($file).'/ckb.json';
+            $ckb = is_file($ckbFile) ? json_decode(file_get_contents($ckbFile), true, flags: JSON_THROW_ON_ERROR) : [];
+            foreach (array_keys(json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)) as $key) {
+                if (! isset($ckb[$key]) || $ckb[$key] === '') {
+                    $missing[] = basename(dirname($file, 2)).": \"{$key}\"";
+
+                    continue;
+                }
+                preg_match_all('/:[a-z_]+/', $key, $want);
+                foreach ($want[0] as $placeholder) {
+                    if (! str_contains($ckb[$key], $placeholder)) {
+                        $missing[] = basename(dirname($file, 2)).": \"{$key}\" lost {$placeholder}";
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, "Add these to the module's lang/ckb.json:\n".implode("\n", $missing));
+    }
 }

@@ -266,10 +266,10 @@ onBeforeUnmount(() => {
             <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
             <!-- Phones and small tablets show one side at a time with a tab bar; from lg both sides. -->
             <div v-else class="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
-                <div class="min-h-0 flex-1" :class="mobileTab === 'products' ? 'block' : 'hidden lg:block'">
+                <div class="min-h-0 min-w-0 flex-1" :class="mobileTab === 'products' ? 'block' : 'hidden lg:block'">
                     <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="h-full" @add="addFromGrid" />
                 </div>
-                <div class="min-h-0 flex-1 lg:border-s lg:border-line" :class="mobileTab === 'cart' ? 'block' : 'hidden lg:block'">
+                <div class="min-h-0 min-w-0 flex-1 lg:border-s lg:border-line" :class="mobileTab === 'cart' ? 'block' : 'hidden lg:block'">
                     <OrderPanel class="h-full" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
                 </div>
                 <nav class="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface p-2 lg:hidden" data-test="mobile-tabs">
