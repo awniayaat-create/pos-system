@@ -1,0 +1,15 @@
+*.log
+.env
+.git
+deploy/aws/.env
+hardware-bridge/target
+node_modules
+offline/build
+public/build
+public/storage
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+vendor
+bootstrap/cache/*.php

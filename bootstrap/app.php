@@ -30,6 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [EnsureOfflineActivated::class]);
 
+        // Behind a reverse proxy (Caddy in deploy/aws): trust it for HTTPS and the client's IP.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : explode(',', $proxies));
+        }
+
         $middleware->alias([
             'permission' => RequirePermission::class,
         ]);
