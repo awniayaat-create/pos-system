@@ -102,14 +102,24 @@ final class Money
         return self::divRound($amount * $basisPoints, 10000);
     }
 
-    /** Round to the nearest step (cash rounding, e.g. 250 IQD). */
-    public static function roundTo(int $amount, int $step): int
+    /**
+     * Round to a step (cash rounding, e.g. 250 IQD). Mode: nearest (half away
+     * from zero), down (towards zero, in the customer's favour) or up (away from zero).
+     */
+    public static function roundTo(int $amount, int $step, string $mode = 'nearest'): int
     {
         if ($step <= 1) {
             return $amount;
         }
 
-        return self::divRound($amount, $step) * $step;
+        $sign = $amount < 0 ? -1 : 1;
+        $abs = abs($amount);
+
+        return match ($mode) {
+            'down' => $sign * intdiv($abs, $step) * $step,
+            'up' => $sign * intdiv($abs + $step - 1, $step) * $step,
+            default => self::divRound($amount, $step) * $step,
+        };
     }
 
     /**

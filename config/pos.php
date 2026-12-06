@@ -12,8 +12,11 @@ return [
         'EUR' => ['decimals' => 2, 'symbol' => '€'],
     ],
 
-    // Round cash totals to this step in minor units (e.g. 250 IQD). 0 = none.
-    'cash_rounding' => (int) env('POS_CASH_ROUNDING', 0),
+    // Round cash totals to this step in minor units. 0 = none. Iraqi dinar defaults to 250
+    // (small change is not in use); the Sales settings page overrides it.
+    'cash_rounding' => (int) env('POS_CASH_ROUNDING', env('POS_CURRENCY', 'IQD') === 'IQD' ? 250 : 0),
+    // nearest | down (customer's favour) | up
+    'rounding_mode' => env('POS_ROUNDING_MODE', 'nearest'),
 
     // Allow selling below zero stock. Offline sales are always accepted.
     'allow_negative_stock' => (bool) env('POS_ALLOW_NEGATIVE_STOCK', true),

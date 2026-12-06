@@ -15,8 +15,12 @@ allowed_origins = ["*"]
 # file:    write to a file (for testing)
 kind = "network"
 target = "192.168.1.50:9100"
-# 576 for 80 mm paper, 384 for 58 mm
-dots = 576
+# Your printer: generic, xprinter-80 (XP-80C, XP-Q80), xprinter-58 (XP-58, no cutter),
+# sunmi-80 (T2, NT311), sunmi-58 (T2 mini, V2 Pro). It sets the width, the cutter and the speed.
+model = "xprinter-80"
+# Only to override the model: 576 dots for 80 mm paper, 384 for 58 mm; cutter = true/false
+# dots = 576
+# cutter = true
 # Cash drawer connector: 0 = pin 2, 1 = pin 5
 drawer_pin = 0
 

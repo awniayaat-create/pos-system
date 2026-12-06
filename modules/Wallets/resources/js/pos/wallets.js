@@ -1,31 +1,35 @@
 import { defineStore } from 'pinia';
 import axios from 'axios';
 
+/** Gateway names shown on the till. */
+export const GATEWAY_NAMES = { zaincash: 'ZainCash', qicard: 'Qi Card' };
+
 /** Does paying with this method need the wallet prompt (a QR to show, a transfer number to type, a gateway)? */
-export function needsPrompt(method, online) {
-    return !!(method.merchant_qr || method.require_reference || (method.wallet === 'zaincash' && online));
+export function needsPrompt(method, gateways) {
+    return !!(method.merchant_qr || method.require_reference || gateways?.[method.wallet]);
 }
 
 /**
  * Wallet payments on the cashier screen. The shop's QR and the typed transfer number work
- * offline; with ZainCash set up on the server the till asks the gateway and waits for the payment.
+ * offline; with ZainCash or Qi Card set up on the server the till asks the gateway and waits for the payment.
  */
 export const useWallets = defineStore('wallets', {
-    state: () => ({ pos: null, online: false, prompt: null }),
+    state: () => ({ pos: null, gateways: {}, prompt: null }),
     actions: {
         init(pos, config) {
             this.pos = pos;
-            this.online = !!config?.zaincash;
+            this.gateways = { ...(config ?? {}) };
         },
 
         /** Resolves the payment line's extra fields ({ reference }) or null when cancelled. */
         transfer({ method, remaining, isRefund }) {
-            if (!needsPrompt(method, this.online)) return {};
-            return new Promise((resolve) => (this.prompt = { method, remaining, isRefund, resolve, gateway: method.wallet === 'zaincash' && this.online && !isRefund }));
+            if (!needsPrompt(method, this.gateways)) return {};
+            const gateway = this.gateways[method.wallet] && !isRefund ? method.wallet : null;
+            return new Promise((resolve) => (this.prompt = { method, remaining, isRefund, resolve, gateway }));
         },
 
-        async request(amount) {
-            const { data } = await axios.post(route('pos.wallets.zaincash.start'), { amount, order_uid: this.pos.current.uid });
+        async request(provider, amount) {
+            const { data } = await axios.post(route('pos.wallets.start', provider), { amount, order_uid: this.pos.current.uid });
             return data;
         },
 

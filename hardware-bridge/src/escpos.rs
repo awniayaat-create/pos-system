@@ -22,13 +22,13 @@ pub fn fit(image: DynamicImage, dots: u32) -> GrayImage {
 
 /// `GS v 0` raster bit image, sent in bands so small printer buffers keep up.
 /// A dot prints when the pixel is darker than `threshold`.
-pub fn raster(image: &GrayImage, threshold: u8) -> Vec<u8> {
+pub fn raster(image: &GrayImage, threshold: u8, band_rows: u32) -> Vec<u8> {
     let width_bytes = image.width().div_ceil(8) as usize;
     let mut out = Vec::with_capacity(width_bytes * image.height() as usize + 64);
-    const BAND: u32 = 256;
+    let band = band_rows.max(1);
     let mut top = 0;
     while top < image.height() {
-        let rows = BAND.min(image.height() - top);
+        let rows = band.min(image.height() - top);
         out.extend_from_slice(&[GS, b'v', b'0', 0]);
         out.extend_from_slice(&(width_bytes as u16).to_le_bytes());
         out.extend_from_slice(&(rows as u16).to_le_bytes());
@@ -51,6 +51,11 @@ pub fn cut(feed: u8) -> Vec<u8> {
     vec![GS, b'V', 66, feed]
 }
 
+/// Feed paper by dots (`ESC J`), for printers without a cutter.
+pub fn feed(dots: u8) -> Vec<u8> {
+    vec![ESC, b'J', dots]
+}
+
 /// Pulse the cash drawer: pin 0 = connector pin 2, pin 1 = pin 5.
 pub fn open_drawer(pin: u8) -> Vec<u8> {
     vec![ESC, b'p', pin.min(1), 25, 250]
@@ -66,7 +71,7 @@ mod tests {
         let mut img = GrayImage::from_pixel(10, 2, Luma([255]));
         img.put_pixel(0, 0, Luma([0]));
         img.put_pixel(9, 1, Luma([10]));
-        let bytes = raster(&img, 128);
+        let bytes = raster(&img, 128, 256);
         assert_eq!(&bytes[..8], &[GS, b'v', b'0', 0, 2, 0, 2, 0]);
         assert_eq!(&bytes[8..], &[0b1000_0000, 0, 0, 0b0100_0000]);
     }
@@ -74,7 +79,7 @@ mod tests {
     #[test]
     fn tall_images_are_sent_in_bands() {
         let img = GrayImage::from_pixel(8, 300, Luma([0]));
-        let bytes = raster(&img, 128);
+        let bytes = raster(&img, 128, 256);
         // header + 256 rows, header + 44 rows
         assert_eq!(bytes.len(), 8 + 256 + 8 + 44);
         assert_eq!(&bytes[264..272], &[GS, b'v', b'0', 0, 1, 0, 44, 0]);

@@ -67,7 +67,7 @@ export const usePos = defineStore('pos', {
         priced() {
             const o = this.current;
             if (!o) return null;
-            return priceOrder(o.lines, o.discount_percent, this.settings.cash_rounding ?? 0);
+            return priceOrder(o.lines, o.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest');
         },
         selectedLine() {
             return this.current?.lines.find((l) => l.key === this.selectedKey) ?? null;
@@ -440,7 +440,7 @@ export const usePos = defineStore('pos', {
 
             const tendered = payments.reduce((s, p) => s + p.amount, 0);
             const change = order.refund_of ? 0 : Math.max(0, tendered - priced.total);
-            const pricedAll = priceOrder(lines, order.discount_percent, this.settings.cash_rounding ?? 0);
+            const pricedAll = priceOrder(lines, order.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest');
             const done = {
                 uid: order.uid,
                 number: payload.local_number,

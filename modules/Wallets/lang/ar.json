@@ -1,9 +1,12 @@
 {
-    "Ask ZainCash for the payment": "اطلب الدفع من زين كاش",
+    ":name is not set up on the server.": ":name غير مُعدّ على الخادم.",
+    ":name refused the request: :reason": "رفض :name الطلب: :reason",
+    "Ask :name for the payment": "اطلب الدفع من :name",
     "From the customer's phone": "من هاتف الزبون",
     "Paid. You can close this page.": "تم الدفع. يمكنك إغلاق هذه الصفحة.",
+    "Qi Card": "كي كارد",
     "Send back": "يُعاد للزبون",
-    "The customer scans and pays on their phone. This closes by itself when ZainCash confirms.": "يمسح الزبون الرمز ويدفع من هاتفه. تُغلق هذه النافذة وحدها عند تأكيد زين كاش.",
+    "The customer scans and pays on their phone. This closes by itself when :name confirms.": "يمسح الزبون الرمز ويدفع من هاتفه. تُغلق هذه النافذة وحدها عند تأكيد :name.",
     "The customer scans the code and sends the amount.": "يمسح الزبون الرمز ويرسل المبلغ.",
     "The payment did not go through.": "لم يتم الدفع.",
     "To pay": "للدفع",
@@ -11,6 +14,5 @@
     "Transfer number (optional)": "رقم الحوالة (اختياري)",
     "Type the transfer number from the customer's phone.": "اكتب رقم الحوالة من هاتف الزبون.",
     "Wallets": "المحافظ الإلكترونية",
-    "ZainCash is not set up on the server.": "زين كاش غير مُعدّ على الخادم.",
-    "ZainCash refused the request: :reason": "رفض زين كاش الطلب: :reason"
+    "ZainCash": "زين كاش"
 }

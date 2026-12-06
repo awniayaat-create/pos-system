@@ -27,7 +27,7 @@ use Modules\Pricing\Data\PricedOrder;
  */
 class StandardPriceCalculator implements PriceCalculator
 {
-    public function price(array $lines, string $orderDiscountPercent = '0', int $cashRounding = 0): PricedOrder
+    public function price(array $lines, string $orderDiscountPercent = '0', int $cashRounding = 0, string $roundingMode = 'nearest'): PricedOrder
     {
         $rows = [];
         foreach ($lines as $line) {
@@ -60,7 +60,7 @@ class StandardPriceCalculator implements PriceCalculator
         ], $priced);
 
         $total = array_sum(array_column($priced, 'total'));
-        $rounded = Money::roundTo($total, $cashRounding);
+        $rounded = Money::roundTo($total, $cashRounding, $roundingMode);
 
         return new PricedOrder(
             lines: $priced,

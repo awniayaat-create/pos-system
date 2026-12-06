@@ -23,6 +23,11 @@ class PricingServiceProvider extends ModuleServiceProvider
     {
         $settings = $this->app->make(SettingsRegistry::class);
         $settings->register('pricing.max_discount_percent', 'Sales', 'number', 20, 'Highest discount without manager approval (%)');
-        $settings->register('pricing.cash_rounding', 'Sales', 'number', 0, 'Round cash totals to (e.g. 250)');
+        $settings->register('pricing.cash_rounding', 'Sales', 'number', (int) config('pos.cash_rounding', 0), 'Round cash totals to (e.g. 250)');
+        $settings->register('pricing.rounding_mode', 'Sales', 'select', (string) config('pos.rounding_mode', 'nearest'), 'Round totals', [
+            'nearest' => 'To the nearest step',
+            'down' => 'Down (in the customer\'s favour)',
+            'up' => 'Up',
+        ]);
     }
 }

@@ -44,6 +44,8 @@ for (const ext of extensions) ext.setup?.(pos, page.props);
 provide('posExtensions', extensions);
 
 const view = ref('order'); // order | payment | receipt
+const mobileTab = ref('products'); // phones: products | cart
+const cartCount = computed(() => pos.current?.lines.length ?? 0);
 const receipt = ref(null);
 const search = ref('');
 const searchInput = ref(null);
@@ -262,9 +264,24 @@ onBeforeUnmount(() => {
             <OpenSessionPanel v-if="!session" />
             <PaymentPanel v-else-if="view === 'payment'" @back="view = 'order'" @done="paid" @need-approval="needApproval" />
             <ReceiptPanel v-else-if="view === 'receipt'" :receipt="receipt" :labels="labels" :auto-print="settings.receipt.auto_print" @next="nextOrder" />
-            <div v-else class="grid h-full min-h-0 grid-cols-1 md:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
-                <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="hidden md:flex" @add="addFromGrid" />
-                <OrderPanel class="border-s border-line" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
+            <!-- Phones and small tablets show one side at a time with a tab bar; from lg both sides. -->
+            <div v-else class="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[1fr_24rem] xl:grid-cols-[1fr_28rem]">
+                <div class="min-h-0 flex-1" :class="mobileTab === 'products' ? 'block' : 'hidden lg:block'">
+                    <ProductGrid v-model:search="search" :products="pos.products" :categories="pos.categories" class="h-full" @add="addFromGrid" />
+                </div>
+                <div class="min-h-0 flex-1 lg:border-s lg:border-line" :class="mobileTab === 'cart' ? 'block' : 'hidden lg:block'">
+                    <OrderPanel class="h-full" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
+                </div>
+                <nav class="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface p-2 lg:hidden" data-test="mobile-tabs">
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-medium" :class="mobileTab === 'products' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'products'">
+                        <UiIcon name="layout-grid" :size="18" /> {{ t('Products') }}
+                    </button>
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-medium" :class="mobileTab === 'cart' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'cart'">
+                        <UiIcon name="shopping-cart" :size="18" /> {{ t('Cart') }}
+                        <span v-if="cartCount" class="num rounded-full px-2 py-0.5 text-xs" :class="mobileTab === 'cart' ? 'bg-primary-fg/20' : 'bg-primary/15 text-primary'">{{ cartCount }}</span>
+                        <span class="num text-xs opacity-80">{{ money(pos.priced?.total ?? 0) }}</span>
+                    </button>
+                </nav>
             </div>
             <template v-for="ext in extensions" :key="ext.key"><component :is="ext.Layer" v-if="ext.Layer && session" :view="view" @need-approval="needApproval" /></template>
         </main>

@@ -166,7 +166,7 @@ export const useRestaurant = defineStore('restaurant', {
         /** Saves the bill on the server; with send, what is new goes to the kitchen (and prints there). */
         async save(order = this.pos.current, send = false) {
             if (!order?.ticket) return false;
-            const priced = priceOrder(order.lines, order.discount_percent, this.pos.settings.cash_rounding ?? 0);
+            const priced = priceOrder(order.lines, order.discount_percent, this.pos.settings.cash_rounding ?? 0, this.pos.settings.rounding_mode ?? 'nearest');
             try {
                 this.busy = true;
                 const { data } = await axios.put(route('pos.restaurant.tickets.save', order.ticket.uuid), {
