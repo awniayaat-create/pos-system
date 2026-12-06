@@ -86,3 +86,20 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  docker:
+    # The server image in deploy/aws builds and answers.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/aws/Dockerfile -t nuqta-pos .
+      - name: Start the stack and log in page answers
+        working-directory: deploy/aws
+        run: |
+          cp .env.production.example .env
+          sed -i "s#^APP_KEY=.*#APP_KEY=base64:$(openssl rand -base64 32)#; s#^DB_PASSWORD=.*#DB_PASSWORD=ci#; s#^DB_ROOT_PASSWORD=.*#DB_ROOT_PASSWORD=ciroot#; s#^SITE_ADDRESS=.*#SITE_ADDRESS=:80#" .env
+          docker compose up -d --no-build
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1/login >/dev/null && break; sleep 3; done
+          curl -sf http://127.0.0.1/login | grep -q 'Nuqta'
+          docker compose exec -T app php artisan pos:owner ci@example.com --if-none
+          docker compose ps

@@ -1,0 +1,5 @@
+# SITE_ADDRESS=pos.example.com gets a Let's Encrypt certificate by itself; ":80" serves plain HTTP on the IP.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy app:80
+}
