@@ -1,0 +1,108 @@
+name: Deploy to AWS
+
+# Ships Nuqta POS to https://pos.azoclinic.duckdns.org on the AWS server that already runs the
+# Masmari, SIS and clinic sites. The image is built here (the 2 GB server is too small to build it
+# next to the other sites), sent over SSH with `docker load`, then deploy/aws/shared-deploy.sh starts it
+# behind the server's shared Caddy.
+#
+# Repository secret: VPS_SSH_KEY (private key of the ubuntu user on the server, the same key the
+# other sites use). Optional: VPS_HOST (default 16.16.76.126), VPS_USER (default ubuntu).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  # Pull requests that touch the deploy kit only build the image, to catch a broken build early.
+  pull_request:
+    paths: ['deploy/aws/**', '.github/workflows/deploy-aws.yml', 'composer.lock', 'package-lock.json']
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /home/ubuntu/nuqta
+  DOMAIN: pos.azoclinic.duckdns.org
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the server key
+        if: github.event_name != 'pull_request'
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Secret VPS_SSH_KEY is not set on this repository (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/aws/Dockerfile
+          tags: nuqta-pos:latest
+          outputs: type=docker,dest=/tmp/nuqta-pos.tar
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Set up SSH
+        if: github.event_name != 'pull_request'
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps_key
+          # A key pasted on one line (line breaks turned into spaces) is put back into PEM shape.
+          if [ "$(grep -c . ~/.ssh/vps_key)" -le 2 ] && grep -q -- '-----BEGIN' ~/.ssh/vps_key; then
+            python3 - <<'PY'
+          import os, re
+          p = os.path.expanduser('~/.ssh/vps_key')
+          t = open(p).read().strip()
+          m = re.match(r'(-----BEGIN [A-Z ]+-----)(.*?)(-----END [A-Z ]+-----)', t, re.S)
+          if m:
+              body = ''.join(m.group(2).split())
+              lines = [body[i:i+64] for i in range(0, len(body), 64)]
+              open(p, 'w').write(m.group(1) + '\n' + '\n'.join(lines) + '\n' + m.group(3) + '\n')
+          PY
+          fi
+          chmod 600 ~/.ssh/vps_key
+          ssh-keygen -y -f ~/.ssh/vps_key >/dev/null || { echo "::error::VPS_SSH_KEY is not a valid private key (paste the whole key file, including the BEGIN and END lines)."; exit 1; }
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Send the image and deploy
+        if: github.event_name != 'pull_request'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+        run: |
+          S="ssh -i $HOME/.ssh/vps_key $VPS_USER@$VPS_HOST"
+          $S "df -h / | tail -1; free -m | head -2"
+          gzip -1 -c /tmp/nuqta-pos.tar | $S "gunzip -c | sudo docker load"
+          # Only the deploy kit goes to the server; deploy/aws/.env there is kept.
+          tar czf - --exclude='./.env' -C deploy/aws . | $S "mkdir -p '$APP_DIR/deploy/aws' && tar xzf - -C '$APP_DIR/deploy/aws'"
+          $S "bash '$APP_DIR/deploy/aws/shared-deploy.sh' '$DOMAIN'"
+
+      - name: Check the site answers
+        if: github.event_name != 'pull_request'
+        run: |
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/login" || true)
+            [ "$code" = 200 ] && { echo "https://$DOMAIN/login answers 200."; exit 0; }
+            sleep 6
+          done
+          echo "Login page did not answer 200 (last: $code)."; exit 1
+
+      - name: Server state after a failed deploy
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+        run: |
+          ssh -i ~/.ssh/vps_key "$VPS_USER@$VPS_HOST" "free -m; sudo docker ps -a --filter name=nuqta --format '{{.Names}}  {{.Status}}'; sudo docker logs --tail 80 nuqta-app 2>&1" || true
