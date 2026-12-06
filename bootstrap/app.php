@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureOfflineActivated;
+use App\Http\Middleware\EnsureSubscription;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePermission;
@@ -24,11 +25,12 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureOfflineActivated::class,
             SetLocale::class,
             EnsureUserIsActive::class,
+            EnsureSubscription::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        $middleware->api(append: [EnsureOfflineActivated::class]);
+        $middleware->api(append: [EnsureOfflineActivated::class, EnsureSubscription::class]);
 
         // Behind a reverse proxy (Caddy in deploy/aws): trust it for HTTPS and the client's IP.
         if ($proxies = env('TRUSTED_PROXIES')) {

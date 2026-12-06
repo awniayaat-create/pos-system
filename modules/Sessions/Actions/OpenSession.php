@@ -3,6 +3,7 @@
 namespace Modules\Sessions\Actions;
 
 use App\Core\Audit\Audit;
+use App\Core\Subscription\Subscription;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,11 @@ class OpenSession
     {
         if (! $config->is_active) {
             throw ValidationException::withMessages(['config' => __('This register is switched off.')]);
+        }
+        $subscription = app(Subscription::class)->status();
+        if ($subscription['registers'] !== null
+            && PosSession::where('state', PosSession::OPENED)->where('pos_config_id', '!=', $config->id)->count() >= $subscription['registers']) {
+            throw ValidationException::withMessages(['config' => __('Your plan allows :n open registers at a time. Close another one or upgrade the plan.', ['n' => $subscription['registers']])]);
         }
 
         $session = DB::transaction(function () use ($config, $user, $openingCash) {

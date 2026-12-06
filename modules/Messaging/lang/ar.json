@@ -37,10 +37,20 @@
     "You owe": "المستحق عليك",
     "Your receipt is on its way": "وصلك في الطريق",
     "No valid phone number.": "لا يوجد رقم هاتف صحيح.",
-    "Sending to everyone needs the WhatsApp Cloud API.": "الإرسال للجميع يحتاج WhatsApp Cloud API.",
     "A test message from :shop.": "رسالة تجربة من :shop.",
     "Debt reminder": "تذكير دين",
     "Installment": "قسط",
     "Test": "تجربة",
-    "Purchase on account": "شراء بالآجل"
+    "Purchase on account": "شراء بالآجل",
+    "Text messages (SMS)": "الرسائل النصية (SMS)",
+    "For customers without WhatsApp, through your SMS company.": "للزبائن اللي ما عدهم واتساب، عن طريق شركة الرسائل مالتك.",
+    "When WhatsApp fails": "لما يفشل واتساب",
+    "Always by SMS": "دائماً برسالة SMS",
+    "Any SMS company (web API)": "أي شركة رسائل (واجهة ويب)",
+    "Address of the SMS company's API": "عنوان واجهة شركة الرسائل",
+    "Request body (JSON)": "محتوى الطلب (JSON)",
+    "Key header (optional)": "ترويسة المفتاح (اختياري)",
+    "Key": "المفتاح",
+    "Sender name or number": "اسم أو رقم المرسل",
+    "Sending to everyone needs the WhatsApp Cloud API or SMS.": "الإرسال للجميع يحتاج WhatsApp Cloud API أو رسائل SMS."
 }

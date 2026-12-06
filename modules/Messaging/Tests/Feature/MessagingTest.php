@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Services\CustomerLedger;
+use Modules\Messaging\Services\Messenger;
 use Modules\Messaging\Support\MessagingSettings;
+use Modules\Messaging\Support\SmsSettings;
 use Modules\Messaging\Support\WhatsApp;
 use Tests\Support\PosFixtures;
 use Tests\TestCase;
@@ -86,5 +88,54 @@ class MessagingTest extends TestCase
         $this->artisan('messaging:remind-debts')->assertSuccessful();
         $this->assertSame(1, DB::table('messages')->where('customer_id', $a->id)->count());
         $this->assertSame(2, DB::table('messages')->where('customer_id', $b->id)->count());
+    }
+
+    public function test_sms_always_goes_through_any_company_api_with_the_text_filled_in(): void
+    {
+        SmsSettings::save(['sms_mode' => 'always', 'sms_driver' => 'http', 'sms_url' => 'https://sms.example.iq/api/send', 'sms_method' => 'POST',
+            'sms_body' => '{"phone":"{to_plus}","text":"{message}","sender":"{from}"}', 'sms_auth_header' => 'Authorization', 'sms_secret' => 'Bearer k1', 'sms_from' => 'NUQTA']);
+        Http::fake(['sms.example.iq/*' => Http::response(['status' => 'ok'])]);
+        $customer = Customer::factory()->create(['phone' => '0770 111 1111', 'name' => 'سعد "أبو علي"']);
+        app(CustomerLedger::class)->post($customer->id, 'opening', 9000);
+
+        $this->assertTrue(app(Messenger::class)->automatic());
+        $this->artisan('messaging:remind-debts', ['--force' => true])->assertSuccessful();
+
+        Http::assertSent(fn ($r) => $r->url() === 'https://sms.example.iq/api/send' && $r->hasHeader('Authorization', 'Bearer k1')
+            && $r['phone'] === '+9647701111111' && $r['sender'] === 'NUQTA' && str_contains($r['text'], 'سعد "أبو علي"'));
+        $this->assertSame(['sms', 'sent'], [DB::table('messages')->value('channel'), DB::table('messages')->value('status')]);
+    }
+
+    public function test_sms_is_the_fallback_when_whatsapp_fails_and_twilio_works_too(): void
+    {
+        MessagingSettings::save(['driver' => 'cloud', 'cloud_token' => 'tok', 'cloud_phone_id' => '123456']);
+        SmsSettings::save(['sms_mode' => 'fallback', 'sms_driver' => 'twilio', 'sms_account' => 'AC1', 'sms_secret' => 'tw', 'sms_from' => '+15550001']);
+        Http::fake([
+            'graph.facebook.com/*' => Http::response(['error' => ['message' => 'Not on WhatsApp']], 400),
+            'api.twilio.com/*' => Http::response(['sid' => 'SM1'], 201),
+        ]);
+
+        $result = app(Messenger::class)->send('07709999999', 'مرحبا', 'test');
+
+        $this->assertSame(['ok' => true, 'channel' => 'sms'], ['ok' => $result['ok'], 'channel' => $result['channel']]);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'Accounts/AC1/Messages.json') && $r['To'] === '+9647709999999' && $r['Body'] === 'مرحبا' && $r->hasHeader('Authorization', 'Basic '.base64_encode('AC1:tw')));
+        $this->assertSame(['cloud:failed', 'sms:sent'], DB::table('messages')->orderBy('id')->get()->map(fn ($m) => $m->channel.':'.$m->status)->all());
+    }
+
+    public function test_the_settings_page_saves_sms_and_keeps_the_key_secret(): void
+    {
+        $manager = User::factory()->role('manager')->create();
+        $this->actingAs($manager)->put(route('admin.messaging.settings.update'), [
+            'driver' => 'link', 'receipt_text' => 'r', 'debt_text' => 'd', 'auto_remind' => false,
+            'sms_mode' => 'always', 'sms_driver' => 'http', 'sms_url' => 'https://sms.example.iq/send', 'sms_method' => 'GET', 'sms_secret' => 'k',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(SmsSettings::current()->always());
+        $this->assertNotSame('k', DB::table('settings')->where('key', 'messaging.sms_secret')->value('value'));
+        $props = $this->get(route('admin.messaging.settings'))->viewData('page')['props']['settings'];
+        $this->assertTrue($props['has_sms_secret']);
+        $this->assertArrayNotHasKey('sms_secret', $props);
+
+        $this->put(route('admin.messaging.settings.update'), ['driver' => 'link', 'receipt_text' => 'r', 'debt_text' => 'd', 'sms_mode' => 'always', 'sms_driver' => 'http', 'sms_url' => ''])
+            ->assertSessionHasErrors('sms_url');
     }
 }

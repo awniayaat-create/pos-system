@@ -1,0 +1,18 @@
+{
+    ":name is not set up on the server.": ":name لەسەر سێرڤەر ڕێکنەخراوە.",
+    ":name refused the request: :reason": ":name داواکارییەکەی ڕەتکردەوە: :reason",
+    "Ask :name for the payment": "داوای پارەدان لە :name بکە",
+    "From the customer's phone": "لە مۆبایلی کڕیار",
+    "Paid. You can close this page.": "پارە درا. دەتوانیت ئەم پەڕەیە دابخەیت.",
+    "Qi Card": "کی کارد",
+    "Send back": "دەگەڕێنرێتەوە بۆ کڕیار",
+    "The customer scans and pays on their phone. This closes by itself when :name confirms.": "کڕیار کۆدەکە سکان دەکات و لە مۆبایلەکەیەوە پارە دەدات. ئەم پەنجەرەیە خۆی دادەخرێت کاتێک :name پشتڕاستی دەکاتەوە.",
+    "The customer scans the code and sends the amount.": "کڕیار کۆدەکە سکان دەکات و بڕەکە دەنێرێت.",
+    "The payment did not go through.": "پارەدان سەرنەکەوت.",
+    "To pay": "بۆ پارەدان",
+    "Transfer number": "ژمارەی حەواڵە",
+    "Transfer number (optional)": "ژمارەی حەواڵە (ئارەزوومەندانە)",
+    "Type the transfer number from the customer's phone.": "ژمارەی حەواڵە لە مۆبایلی کڕیارەوە بنووسە.",
+    "Wallets": "جزدانە ئەلیکترۆنییەکان",
+    "ZainCash": "زەین کاش"
+}

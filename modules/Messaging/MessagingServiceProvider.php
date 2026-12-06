@@ -28,7 +28,7 @@ class MessagingServiceProvider extends ModuleServiceProvider
         $this->app->make(Hooks::class)->add('pos.bootstrap', function (array $props) {
             $settings = MessagingSettings::current();
             $props['messaging'] = [
-                'cloud' => $settings->cloud(),
+                'cloud' => $this->app->make(Messenger::class)->automatic(),
                 'receipt_text' => $settings->receiptText,
                 'shop' => $this->app->make(Messenger::class)->shop(),
                 'receipt_base' => url('r'),

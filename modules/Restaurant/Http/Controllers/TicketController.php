@@ -5,6 +5,9 @@ namespace Modules\Restaurant\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Pricing\Contracts\PriceCalculator;
+use Modules\Pricing\Data\PriceLine;
 use Modules\Restaurant\Actions\CancelTicket;
 use Modules\Restaurant\Actions\MergeTickets;
 use Modules\Restaurant\Actions\MoveTicket;
@@ -56,6 +59,9 @@ class TicketController extends Controller
             'lines.*.course' => ['nullable', 'integer', 'min:1', 'max:9'],
         ]);
 
+        // Apps that do not price the bill themselves (the phone app) leave the total to the server.
+        $data['total'] ??= $this->priced($data['lines']);
+
         return $this->attempt(function () use ($save, $uuid, $data, $request) {
             $result = $save($uuid, $data, $request->user(), (bool) ($data['send'] ?? false));
 
@@ -93,6 +99,19 @@ class TicketController extends Controller
         $data = $request->validate(['approval_token' => ['nullable', 'string']]);
 
         return $this->attempt(fn () => ['kitchen' => $cancel($this->ticket($uuid), $request->user(), $data['approval_token'] ?? null)]);
+    }
+
+    private function priced(array $lines): int
+    {
+        $products = app(ProductCatalog::class)->findMany(array_map(fn ($l) => (int) $l['product_id'], $lines));
+        $priceLines = array_map(fn ($l) => new PriceLine(
+            (int) $l['unit_price'],
+            (string) $l['quantity'],
+            array_map(fn ($t) => $t->toArray(), ($products[(int) $l['product_id']] ?? null)?->taxes ?? []),
+            (string) ($l['discount_percent'] ?? '0'),
+        ), $lines);
+
+        return app(PriceCalculator::class)->price($priceLines)->total;
     }
 
     private function ticket(string $uuid): Ticket

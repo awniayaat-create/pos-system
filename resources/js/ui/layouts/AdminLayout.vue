@@ -24,13 +24,25 @@ const groupLabels = { main: '', sales: 'Sales', catalog: 'Catalog', inventory: '
 
 const isActive = (item) => route().current(item.route) || route().current(item.route.replace(/\.index$/, '.*'));
 const user = computed(() => page.props.auth.user);
-const otherLocale = computed(() => (page.props.app.locale === 'ar' ? 'en' : 'ar'));
+const langOpen = ref(false);
+const subWarning = computed(() => {
+    const s = page.props.subscription;
+    if (!s) return null;
+    if (s.state === 'expired') return t('The subscription has ended. Renew it to keep selling.');
+    if (s.state === 'grace') return t('The subscription ended. Selling stops in :n days: renew now.', { n: Math.max(0, s.days_left + s.grace) });
+    if (s.state === 'trial') return t('Free trial: :n days left.', { n: s.days_left });
+    if (s.days_left <= 7) return t('The subscription ends in :n days.', { n: s.days_left });
+    return null;
+});
 
 function toggleCollapse() {
     collapsed.value = !collapsed.value;
     localStorage.setItem('sidebar', collapsed.value ? 'collapsed' : 'open');
 }
-const switchLocale = () => router.post(route('locale.update'), { locale: otherLocale.value }, { preserveScroll: true });
+const switchLocale = (locale) => {
+    langOpen.value = false;
+    router.post(route('locale.update'), { locale }, { preserveScroll: true });
+};
 </script>
 
 <template>
@@ -76,7 +88,21 @@ const switchLocale = () => router.post(route('locale.update'), { locale: otherLo
                     <Link v-if="can('pos.sell') && route().has('pos.index')" :href="route('pos.index')" class="me-2 hidden items-center gap-2 rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-fg sm:inline-flex">
                         <UiIcon name="monitor-smartphone" /> {{ t('Open POS') }}
                     </Link>
-                    <button type="button" class="rounded-control px-2.5 py-2 text-sm font-medium hover:bg-ink/5" @click="switchLocale">{{ page.props.app.locales[otherLocale]?.name }}</button>
+                    <div class="relative">
+                        <button type="button" class="flex items-center gap-1.5 rounded-control px-2.5 py-2 text-sm font-medium hover:bg-ink/5" :title="t('Language')" data-test="language" @click="langOpen = !langOpen">
+                            <UiIcon name="languages" :size="16" /> {{ page.props.app.locales[page.props.app.locale]?.name }}
+                        </button>
+                        <div v-if="langOpen" class="absolute end-0 top-11 z-30 w-40 rounded-card border border-line bg-surface p-1 shadow-pop">
+                            <button
+                                v-for="(l, code) in page.props.app.locales"
+                                :key="code"
+                                type="button"
+                                class="flex w-full items-center justify-between rounded-control px-3 py-2 text-sm hover:bg-ink/5"
+                                :class="code === page.props.app.locale ? 'font-semibold text-primary' : ''"
+                                @click="switchLocale(code)"
+                            >{{ l.name }}<UiIcon v-if="code === page.props.app.locale" name="check" :size="14" /></button>
+                        </div>
+                    </div>
                     <button type="button" class="rounded-control p-2 hover:bg-ink/5" :title="t('Theme')" @click="toggle"><UiIcon name="sun-moon" /></button>
                     <Link :href="route('profile.edit')" class="flex items-center gap-2 rounded-control p-1.5 hover:bg-ink/5">
                         <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{{ user?.name?.charAt(0) }}</span>
@@ -85,6 +111,16 @@ const switchLocale = () => router.post(route('locale.update'), { locale: otherLo
                     <Link :href="route('logout')" method="post" as="button" class="rounded-control p-2 text-muted hover:bg-ink/5 hover:text-danger" :title="t('Log out')"><UiIcon name="log-out" class="rtl:-scale-x-100" /></Link>
                 </div>
             </header>
+            <!-- Subscription warning: trial, last week, ended -->
+            <Link
+                v-if="subWarning"
+                :href="route('subscription')"
+                class="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium"
+                :class="['grace', 'expired'].includes(page.props.subscription.state) ? 'bg-danger text-white' : 'bg-warning/15 text-warning'"
+                data-test="subscription-banner"
+            >
+                <UiIcon name="key-round" :size="16" />{{ subWarning }}
+            </Link>
             <main class="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8"><slot /></main>
         </div>
         <UiToaster />

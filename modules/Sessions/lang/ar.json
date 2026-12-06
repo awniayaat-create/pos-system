@@ -73,5 +73,6 @@
     "Devices still hold orders of this session: :list": "أجهزة بعدها محتفظة بطلبات من هذه الجلسة: :list",
     "This device still holds orders that the server has not seen.": "هذا الجهاز بعده محتفظ بطلبات ما وصلت للخادم.",
     "Device removed.": "تم حذف الجهاز.",
-    "Access revoked.": "تم إلغاء الصلاحية."
+    "Access revoked.": "تم إلغاء الصلاحية.",
+    "Your plan allows :n open registers at a time. Close another one or upgrade the plan.": "باقتك تسمح بـ :n كاشير مفتوح بنفس الوقت. سكّر واحد ثاني أو رقّي الباقة."
 }

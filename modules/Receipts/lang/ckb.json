@@ -1,0 +1,12 @@
+{
+    "Receipts": "پسوولەکان",
+    "Receipt": "پسوولە",
+    "pos.reprint": "دووبارە چاپکردنەوەی پسوولە",
+    "Paper width": "پانی کاغەز",
+    "Show the tax breakdown": "پیشاندانی وردەکاری باج",
+    "Print a QR code with the order number": "چاپکردنی کۆدی QR بە ژمارەی داواکاری",
+    "Print automatically after payment": "چاپکردنی خۆکار دوای پارەدان",
+    "Hardware": "ئامێرە دەرەکییەکان",
+    "Address of the hardware bridge on the cashier computer": "ناونیشانی پردی ئامێرەکان لەسەر کۆمپیوتەری کاشێر",
+    "Hardware bridge token (optional)": "کۆدی پردی ئامێرەکان (ئارەزوومەندانە)"
+}

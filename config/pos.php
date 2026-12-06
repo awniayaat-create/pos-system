@@ -42,6 +42,7 @@ return [
 
     'locales' => [
         'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
+        'ckb' => ['name' => 'کوردی', 'dir' => 'rtl'],
         'en' => ['name' => 'English', 'dir' => 'ltr'],
     ],
 ];

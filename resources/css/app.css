@@ -7,7 +7,7 @@
 @layer base {
     html { @apply bg-bg text-ink; }
     /* Arabic text first in Arabic, so Latin digits still come from Inter. */
-    html[lang='ar'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; }
+    html[lang='ar'] body, html[lang='ckb'] body { font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; }
     .num { font-variant-numeric: tabular-nums; font-family: 'Inter', system-ui, sans-serif; }
 }
 

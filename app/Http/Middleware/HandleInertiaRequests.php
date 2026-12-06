@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Core\Menu\MenuRegistry;
 use App\Core\Money\Money;
 use App\Core\Permissions\PermissionRegistry;
+use App\Core\Subscription\Subscription;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -45,6 +46,8 @@ class HandleInertiaRequests extends Middleware
                 'foreignCurrencies' => config('pos.foreign_currencies'),
             ],
             'menu' => fn () => app(MenuRegistry::class)->for($user),
+            // Warnings before the subscription runs out (null while subscriptions are off).
+            'subscription' => fn () => $user && config('subscription.enabled') ? array_intersect_key(app(Subscription::class)->status(), array_flip(['state', 'until', 'days_left'])) + ['grace' => config('subscription.grace_days')] : null,
             'translations' => fn () => $this->translations($locale),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

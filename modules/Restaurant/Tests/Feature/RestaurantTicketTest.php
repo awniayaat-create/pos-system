@@ -5,6 +5,7 @@ namespace Modules\Restaurant\Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Models\Product;
 use Modules\Orders\Models\Order;
@@ -73,6 +74,26 @@ class RestaurantTicketTest extends TestCase
         // The floor shows the table as taken.
         $this->actingAs($waiter)->getJson(route('pos.restaurant.floor', $config->id))
             ->assertJsonPath('tickets.0.table_id', $table->id)->assertJsonPath('tickets.0.total', 27500)->assertJsonPath('tickets.0.unsent', false);
+    }
+
+    public function test_the_phone_app_gets_its_data_and_the_server_prices_the_bill(): void
+    {
+        $waiter = User::factory()->role('waiter')->create();
+        $config = $this->register();
+        $table = $this->table();
+        $kebab = $this->product(9000);
+        Sanctum::actingAs($waiter);
+
+        $this->getJson('/api/v1/pos/restaurant/waiter?config='.$config->id)->assertOk()
+            ->assertJsonPath('configId', $config->id)
+            ->assertJsonPath('waiter.id', $waiter->id)
+            ->assertJsonPath('currency', config('pos.currency'))
+            ->assertJsonStructure(['registers', 'catalog' => ['products', 'categories'], 'floors', 'options' => ['groups']]);
+
+        // No total from the app: the server works it out.
+        $uuid = (string) Str::uuid();
+        $this->putJson('/api/v1/pos/restaurant/tickets/'.$uuid, ['config_id' => $config->id, 'table_id' => $table->id, 'send' => true, 'lines' => [$this->line($kebab, '2')]])
+            ->assertOk()->assertJsonPath('ticket.total', 18000);
     }
 
     public function test_an_old_version_is_a_conflict(): void
