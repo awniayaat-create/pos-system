@@ -11,6 +11,7 @@
     ],
     "menu": [
         { "key": "reports.sales", "route": "admin.reports.sales", "label": "Sales report", "icon": "chart-column", "group": "reports", "permission": "reports.view", "order": 10 },
-        { "key": "reports.products", "route": "admin.reports.products", "label": "Products report", "icon": "chart-line", "group": "reports", "permission": "reports.view", "order": 20 }
+        { "key": "reports.products", "route": "admin.reports.products", "label": "Products report", "icon": "chart-line", "group": "reports", "permission": "reports.view", "order": 20 },
+        { "key": "reports.taxes", "route": "admin.reports.taxes", "label": "Tax report", "icon": "landmark", "group": "reports", "permission": "reports.view", "order": 30 }
     ]
 }

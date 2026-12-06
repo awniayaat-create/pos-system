@@ -56,5 +56,21 @@
     "Amount": "بڕ",
     "Tax": "باج",
     "Name": "ناو",
-    "Date": "بەروار"
+    "Date": "بەروار",
+    "Tax report": "ڕاپۆرتی باج",
+    "Tax collected by rate and by month, refunds taken off, for the tax return and the accountant.": "باجی وەرگیراو بەپێی ڕێژە و مانگ دوای لابردنی گەڕاوەکان، بۆ ڕاگەیاندنی باج و ژمێریار.",
+    "Excel for the accountant": "فایلی Excel بۆ ژمێریار",
+    "By tax rate": "بەپێی ڕێژەی باج",
+    "By month": "بەپێی مانگ",
+    "Taxable sales": "فرۆشتنی باجدار",
+    "Tax collected": "باجی وەرگیراو",
+    "Refunded tax": "باجی گەڕاوە",
+    "Refunded base": "بڕی گەڕاوە پێش باج",
+    "Net tax": "باجی پوخت",
+    "No tax": "بێ باج",
+    "Refunded": "گەڕێندراوە",
+    "By day": "بەپێی ڕۆژ",
+    "Item": "بڕگە",
+    "Shop": "دوکان",
+    "Payment method": "شێوازی پارەدان"
 }

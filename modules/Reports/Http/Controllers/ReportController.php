@@ -2,6 +2,7 @@
 
 namespace Modules\Reports\Http\Controllers;
 
+use App\Core\Export\Xlsx;
 use App\Core\Money\Money;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -9,6 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Reports\Services\SalesReport;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Sales and product reports for a period. Profit and cost only with reports.profit. */
@@ -63,6 +65,75 @@ class ReportController extends Controller
                 'profit' => $profit ? array_sum(array_column($rows, 'profit')) : null,
             ],
         ]);
+    }
+
+    /** Tax by rate and by month, for the tax return. */
+    public function taxes(Request $request): Response
+    {
+        $period = $this->period($request);
+
+        return Inertia::render('Reports::Reports/Taxes', [
+            'filters' => $this->filters($period),
+            'registers' => $this->report->registers(),
+            'summary' => $this->report->summary($period),
+            'taxes' => $this->report->taxes($period),
+            'months' => $this->report->byMonth($period),
+        ]);
+    }
+
+    /**
+     * One Excel workbook for the accountant: summary, months, days, taxes, payments and products
+     * (cost and profit only with reports.profit). Amounts in the currency's major units.
+     */
+    public function accounting(Request $request): BinaryFileResponse
+    {
+        $period = $this->period($request);
+        $profit = $request->user()->hasPermission('reports.profit');
+        $m = fn (int $minor) => Money::decimals() === 0 ? $minor : (float) Money::toMajor($minor);
+        $s = $this->report->summary($period);
+        $currency = config('pos.currency');
+        $rtl = (config('pos.locales.'.app()->getLocale().'.dir') ?? 'ltr') === 'rtl';
+        $register = $period['config'] ? collect($this->report->registers())->firstWhere('value', $period['config'])['label'] ?? '' : __('All registers');
+
+        $summary = [
+            [__('Shop'), config('app.name')],
+            [__('From'), $period['from']->toDateString()],
+            [__('To'), $period['to']->toDateString()],
+            [__('Register'), $register],
+            [__('Currency'), $currency],
+            [__('Orders'), $s['orders']],
+            [__('Refunds'), $s['refunds']],
+            [__('Net before tax'), $m($s['net'])],
+            [__('Tax'), $m($s['tax'])],
+            [__('Discounts'), $m($s['discount'])],
+            [__('Refunded'), $m($s['refunded'])],
+            [__('Sales'), $m($s['total'])],
+        ];
+        if ($profit) {
+            array_push($summary, [__('Cost of goods'), $m($s['cost'])], [__('Gross profit'), $m($s['profit'])], [__('Margin %'), $s['margin']]);
+        }
+
+        $xlsx = (new Xlsx($rtl))
+            ->sheet(__('Summary'), [__('Item'), __('Value')], $summary)
+            ->sheet(__('By month'), [__('Month'), __('Orders'), __('Net before tax'), __('Discounts'), __('Tax'), __('Refunded'), __('Sales')],
+                array_map(fn ($r) => [$r['month'], $r['orders'], $m($r['net']), $m($r['discount']), $m($r['tax']), $m($r['refunded']), $m($r['total'])], $this->report->byMonth($period)))
+            ->sheet(__('By day'), [__('Date'), __('Orders'), __('Net before tax'), __('Discounts'), __('Tax'), __('Sales')],
+                array_map(fn ($r) => [$r['date'], $r['orders'], $m($r['net']), $m($r['discount']), $m($r['tax']), $m($r['total'])], $this->report->dailyTotals($period)))
+            ->sheet(__('Taxes'), [__('Tax'), __('Orders'), __('Taxable sales'), __('Tax collected'), __('Refunded base'), __('Refunded tax'), __('Net tax')],
+                array_map(fn ($r) => [$r['name'] ?? __('No tax'), $r['orders'], $m($r['sales_base']), $m($r['sales_tax']), $m($r['refund_base']), $m($r['refund_tax']), $m($r['tax'])], $this->report->taxes($period)))
+            ->sheet(__('Payments'), [__('Payment method'), __('Orders'), __('Amount')],
+                array_map(fn ($r) => [$r['name'], $r['orders'], $m($r['amount'])], $this->report->byPayment($period)));
+
+        $head = [__('Product'), __('Category'), __('Quantity'), __('Returned'), __('Gross'), __('Discount'), __('Net'), __('Tax'), __('Total')];
+        if ($profit) {
+            array_push($head, __('Cost'), __('Profit'), __('Margin %'));
+        }
+        $xlsx->sheet(__('Products'), $head, array_map(fn ($r) => array_merge(
+            [$r['name'], $r['category'], (float) $r['quantity'], (float) $r['returned'], $m($r['gross']), $m($r['discount']), $m($r['net']), $m($r['tax']), $m($r['total'])],
+            $profit ? [$m($r['cost']), $m($r['profit']), $r['margin']] : [],
+        ), $this->report->products($period)));
+
+        return $xlsx->download('accounting-'.$period['from']->toDateString().'-'.$period['to']->toDateString().'.xlsx');
     }
 
     public function salesCsv(Request $request): StreamedResponse

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Models\Tax;
 use Modules\Orders\Models\Order;
 use Modules\Sessions\Models\PosSession;
 use Tests\Support\PosFixtures;
@@ -115,6 +116,45 @@ class SalesReportTest extends TestCase
         $this->artisan('reports:rebuild')->assertSuccessful();
         $this->assertSame(1, DB::table('report_orders')->count());
         $this->assertSame(1, DB::table('report_sales_lines')->count());
+    }
+
+    public function test_tax_report_splits_by_rate_and_the_accountant_gets_an_excel_workbook(): void
+    {
+        $user = User::factory()->role('accountant')->create();
+        $seller = $this->manager();
+        $session = $this->openSession($seller);
+        $vat = Tax::create(['name' => 'VAT 10%', 'type' => 'percent', 'amount' => '10', 'price_include' => true, 'is_active' => true]);
+        $taxed = $this->product(1100, [], $vat);
+        $plain = $this->product(500);
+        $now = now()->toIso8601String();
+        $this->sell($seller, $session, $taxed, '2', $now);
+        $this->sell($seller, $session, $plain, '1', $now);
+
+        $today = now(config('pos.timezone'))->toDateString();
+        $this->actingAs($user)->get(route('admin.reports.taxes', ['from' => $today, 'to' => $today]))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Reports::Reports/Taxes', false)
+                ->where('taxes.0.name', 'VAT 10%')
+                ->where('taxes.0.sales_base', 2000)
+                ->where('taxes.0.tax', 200)
+                ->where('taxes.1.id', null)
+                ->where('taxes.1.sales_base', 500)
+                ->where('months.0.tax', 200)
+                ->where('months.0.total', 2700));
+
+        $res = $this->actingAs($user)->get(route('admin.reports.accounting', ['from' => $today, 'to' => $today]))->assertOk();
+        $this->assertStringContainsString('spreadsheetml', $res->headers->get('Content-Type'));
+        $path = $res->getFile()->getPathname();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $this->assertSame(6, substr_count($zip->getFromName('xl/workbook.xml'), '<sheet '));
+        $this->assertStringContainsString('VAT 10%', $zip->getFromName('xl/worksheets/sheet4.xml'));
+        $this->assertStringContainsString('<v>200</v>', $zip->getFromName('xl/worksheets/sheet4.xml'));
+        $zip->close();
+
+        // Rebuilding keeps the tax rows.
+        $this->artisan('reports:rebuild')->assertSuccessful();
+        $this->assertSame(200, (int) DB::table('report_sales_taxes')->sum('amount'));
     }
 
     public function test_cashier_cannot_open_reports(): void

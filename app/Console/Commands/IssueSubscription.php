@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Core\Subscription\SubscriptionCode;
 use Illuminate\Console\Command;
-use Illuminate\Support\Str;
 
 /** Signs a subscription code for a shop (on the vendor's server, which holds the private key). */
 class IssueSubscription extends Command
@@ -34,9 +33,7 @@ class IssueSubscription extends Command
         $until = $this->option('until') ?: now(config('pos.timezone'))->addMonthsNoOverflow((int) $this->option('months'))->toDateString();
         $registers = $this->option('registers') !== null ? (int) $this->option('registers') : $plans[$plan]['registers'];
 
-        $code = SubscriptionCode::sign([
-            'id' => (string) Str::ulid(), 'shop' => (string) $this->argument('shop'), 'plan' => $plan, 'until' => $until, 'registers' => $registers,
-        ], config('subscription.private_key'));
+        $code = SubscriptionCode::issue((string) $this->argument('shop'), $plan, $until, $registers);
 
         $this->line($code);
 

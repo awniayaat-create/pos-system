@@ -131,6 +131,56 @@ class SalesReport
             ])->all();
     }
 
+    /** Tax by rate: taxable base and tax collected, sales and refunds apart. "No tax" has a null id. */
+    public function taxes(array $period): array
+    {
+        return $this->scoped('report_sales_taxes', $period)
+            ->selectRaw('tax_id, MAX(tax_name) tax_name,
+                COALESCE(SUM(CASE WHEN is_refund = 0 THEN base ELSE 0 END),0) sales_base, COALESCE(SUM(CASE WHEN is_refund = 0 THEN amount ELSE 0 END),0) sales_tax,
+                COALESCE(SUM(CASE WHEN is_refund = 1 THEN base ELSE 0 END),0) refund_base, COALESCE(SUM(CASE WHEN is_refund = 1 THEN amount ELSE 0 END),0) refund_tax,
+                COUNT(DISTINCT order_id) orders')
+            ->groupBy('tax_id')->orderByRaw('tax_id IS NULL')->orderBy('tax_id')->get()
+            ->map(fn ($r) => [
+                'id' => $r->tax_id ? (int) $r->tax_id : null,
+                'name' => $r->tax_id ? ($r->tax_name ?: '#'.$r->tax_id) : null,
+                'orders' => (int) $r->orders,
+                'sales_base' => (int) $r->sales_base, 'sales_tax' => (int) $r->sales_tax,
+                'refund_base' => (int) $r->refund_base, 'refund_tax' => (int) $r->refund_tax,
+                'base' => (int) $r->sales_base + (int) $r->refund_base, 'tax' => (int) $r->sales_tax + (int) $r->refund_tax,
+            ])->all();
+    }
+
+    /** Net, tax and total per month of the period, for the accountant. */
+    public function byMonth(array $period): array
+    {
+        $month = DB::connection()->getDriverName() === 'sqlite' ? "strftime('%Y-%m', local_date)" : "DATE_FORMAT(local_date, '%Y-%m')";
+
+        return $this->scoped('report_orders', $period)
+            ->selectRaw("$month month, COALESCE(SUM(net),0) net, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total, COALESCE(SUM(discount),0) discount,
+                SUM(CASE WHEN is_refund = 0 THEN 1 ELSE 0 END) orders, COALESCE(SUM(CASE WHEN is_refund = 1 THEN total ELSE 0 END),0) refunded")
+            ->groupByRaw($month)->orderByRaw($month)->get()
+            ->map(fn ($r) => ['month' => (string) $r->month, 'orders' => (int) $r->orders, 'net' => (int) $r->net, 'tax' => (int) $r->tax,
+                'discount' => (int) $r->discount, 'refunded' => -(int) $r->refunded, 'total' => (int) $r->total])->all();
+    }
+
+    /** Net, tax and total per day (zeros included). */
+    public function dailyTotals(array $period): array
+    {
+        $rows = $this->scoped('report_orders', $period)
+            ->selectRaw('local_date, COALESCE(SUM(net),0) net, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total, COALESCE(SUM(discount),0) discount,
+                SUM(CASE WHEN is_refund = 0 THEN 1 ELSE 0 END) orders')
+            ->groupBy('local_date')->get()->keyBy(fn ($r) => substr((string) $r->local_date, 0, 10));
+
+        $days = [];
+        foreach (CarbonPeriod::create($period['from'], $period['to']) as $day) {
+            $r = $rows[$day->toDateString()] ?? null;
+            $days[] = ['date' => $day->toDateString(), 'orders' => (int) ($r->orders ?? 0), 'net' => (int) ($r->net ?? 0),
+                'discount' => (int) ($r->discount ?? 0), 'tax' => (int) ($r->tax ?? 0), 'total' => (int) ($r->total ?? 0)];
+        }
+
+        return $days;
+    }
+
     /** Products sold in the period, best sellers first. */
     public function products(array $period, ?int $categoryId = null, string $search = '', ?int $limit = null): array
     {
