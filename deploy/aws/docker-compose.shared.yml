@@ -1,0 +1,64 @@
+# Nuqta POS on a server that already runs other sites behind a shared Caddy (the AWS "masmari-server").
+# No Caddy and no published ports here: the shared Caddy (network headscale_default) proxies
+# pos.azoclinic.duckdns.org to nuqta-app:80. The image is built by GitHub Actions and loaded with
+# `docker load` (.github/workflows/deploy-aws.yml), so the small server never builds it.
+# Settings: deploy/aws/.env (made by shared-deploy.sh). Memory kept small: the server has 2 GB for every site.
+name: nuqta
+
+x-app: &app
+  image: nuqta-pos:latest
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - storage:/var/www/html/storage
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [default]
+
+services:
+  app:
+    <<: *app
+    container_name: nuqta-app
+    command: web
+    networks: [default, shared]
+  worker:
+    <<: *app
+    container_name: nuqta-worker
+    command: worker
+    depends_on: [app]
+  scheduler:
+    <<: *app
+    container_name: nuqta-scheduler
+    command: scheduler
+    depends_on: [app]
+
+  db:
+    # mysql:8.0 is already on the server for the other sites, so no extra download.
+    image: mysql:8.0
+    container_name: nuqta-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-log-bin --performance-schema=OFF --max-connections=60 --innodb-buffer-pool-size=128M
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [default]
+
+networks:
+  default:
+  shared:
+    external: true
+    name: headscale_default
+
+volumes:
+  storage:
+  mysql:
