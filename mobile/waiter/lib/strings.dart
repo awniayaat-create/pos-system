@@ -49,7 +49,7 @@ const Map<String, Map<String, String>> _texts = {
     'min_choices': 'اختر :n على الأقل',
   },
   'ckb': {
-    'app': 'خاڵ - گارسۆن',
+    'app': 'نوقتە - گارسۆن',
     'server': 'ناونیشانی سێرڤەر',
     'server_hint': 'وەک https://pos.example.com',
     'email': 'ئیمەیڵ',

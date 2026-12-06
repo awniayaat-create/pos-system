@@ -16,6 +16,12 @@ class Tax extends Model
 
     public function toData(): TaxData
     {
-        return new TaxData($this->id, $this->name, $this->type, rtrim(rtrim((string) $this->amount, '0'), '.') ?: '0', $this->price_include);
+        return new TaxData($this->id, $this->name, $this->type, self::plain((string) $this->amount), $this->price_include);
+    }
+
+    /** "10.0000" => "10", "12.5000" => "12.5"; "10" stays "10". */
+    public static function plain(string $amount): string
+    {
+        return (str_contains($amount, '.') ? rtrim(rtrim($amount, '0'), '.') : $amount) ?: '0';
     }
 }

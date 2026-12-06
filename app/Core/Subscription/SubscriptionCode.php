@@ -2,6 +2,8 @@
 
 namespace App\Core\Subscription;
 
+use Illuminate\Support\Str;
+
 /**
  * A subscription code: "NQ1." + base64url(JSON payload) + "." + base64url(Ed25519 signature).
  * Payload: id, shop, plan, until (Y-m-d, last day included), registers (null = any), issued.
@@ -25,6 +27,25 @@ final class SubscriptionCode
     }
 
     /** The payload when the code is genuine, else null. */
+    /**
+     * A new code for a shop with the vendor's private key (config subscription.private_key).
+     *
+     * @param  ?int  $registers  null = the plan's limit
+     */
+    public static function issue(string $shop, string $plan, string $until, ?int $registers = null): string
+    {
+        $plans = config('subscription.plans');
+        if (! isset($plans[$plan])) {
+            throw new \InvalidArgumentException("Unknown plan $plan");
+        }
+        $key = config('subscription.private_key') ?: throw new \RuntimeException('SUBSCRIPTION_PRIVATE_KEY is not set');
+
+        return self::sign([
+            'id' => (string) Str::ulid(), 'shop' => $shop, 'plan' => $plan, 'until' => $until,
+            'registers' => $registers ?? $plans[$plan]['registers'],
+        ], $key);
+    }
+
     public static function verify(?string $code, ?string $publicKeyB64): ?array
     {
         $parts = explode('.', trim((string) $code));

@@ -46,7 +46,23 @@ class SalesRecorder
             ];
         }
 
-        DB::transaction(function () use ($order, $local, $date, $lines) {
+        // Tax by rate; lines without tax count as one "no tax" row so the report adds up to net sales.
+        $taxes = [];
+        foreach ($order->lines as $line) {
+            $rows = $line['taxes'] ?? [];
+            if ($rows === []) {
+                $rows = [['id' => null, 'name' => '', 'base' => (int) $line['subtotal'], 'amount' => 0]];
+            }
+            foreach ($rows as $t) {
+                $key = $t['id'] ?? 0;
+                $taxes[$key] ??= ['order_id' => $order->id, 'local_date' => $date, 'config_id' => $order->configId, 'tax_id' => $t['id'] ?? null,
+                    'tax_name' => (string) ($t['name'] ?? ''), 'base' => 0, 'amount' => 0, 'is_refund' => $order->isRefund];
+                $taxes[$key]['base'] += (int) ($t['base'] ?? 0);
+                $taxes[$key]['amount'] += (int) ($t['amount'] ?? 0);
+            }
+        }
+
+        DB::transaction(function () use ($order, $local, $date, $lines, $taxes) {
             DB::table('report_orders')->insert([
                 'order_id' => $order->id,
                 'local_date' => $date,
@@ -74,12 +90,16 @@ class SalesRecorder
             if ($payments) {
                 DB::table('report_sales_payments')->insert($payments);
             }
+            if ($taxes) {
+                DB::table('report_sales_taxes')->insert(array_values($taxes));
+            }
         });
     }
 
     /** Empties the report tables (before a rebuild). */
     public function truncate(): void
     {
+        DB::table('report_sales_taxes')->delete();
         DB::table('report_sales_payments')->delete();
         DB::table('report_sales_lines')->delete();
         DB::table('report_orders')->delete();

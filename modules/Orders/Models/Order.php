@@ -67,7 +67,7 @@ class Order extends Model
             lines: $this->lines->map(fn (OrderLine $l) => [
                 'id' => $l->id, 'product_id' => $l->product_id, 'quantity' => (string) $l->quantity,
                 'unit_cost' => $l->unit_cost, 'total' => $l->total, 'subtotal' => $l->subtotal,
-                'name' => $l->name, 'options' => $l->options ?? [], 'gross' => $l->gross, 'discount' => $l->discount, 'tax' => $l->tax,
+                'name' => $l->name, 'options' => $l->options ?? [], 'gross' => $l->gross, 'discount' => $l->discount, 'tax' => $l->tax, 'taxes' => $l->taxes ?? [],
             ])->all(),
             payments: $this->payments->map(fn (Payment $p) => ['method_id' => $p->payment_method_id, 'amount' => $p->amount])->all(),
             orderedAt: $this->ordered_at->toImmutable(),

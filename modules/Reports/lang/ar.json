@@ -56,5 +56,21 @@
     "Amount": "المبلغ",
     "Tax": "الضريبة",
     "Name": "الاسم",
-    "Date": "التاريخ"
+    "Date": "التاريخ",
+    "Tax report": "تقرير الضرائب",
+    "Tax collected by rate and by month, refunds taken off, for the tax return and the accountant.": "الضريبة المحصلة حسب النسبة والشهر بعد طرح المرتجعات، للإقرار الضريبي والمحاسب.",
+    "Excel for the accountant": "ملف Excel للمحاسب",
+    "By tax rate": "حسب نسبة الضريبة",
+    "By month": "حسب الشهر",
+    "Taxable sales": "المبيعات الخاضعة للضريبة",
+    "Tax collected": "الضريبة المحصلة",
+    "Refunded tax": "ضريبة المرتجعات",
+    "Refunded base": "قيمة المرتجعات قبل الضريبة",
+    "Net tax": "صافي الضريبة",
+    "No tax": "بدون ضريبة",
+    "Refunded": "المسترجع",
+    "By day": "حسب اليوم",
+    "Item": "البند",
+    "Shop": "المحل",
+    "Payment method": "طريقة الدفع"
 }

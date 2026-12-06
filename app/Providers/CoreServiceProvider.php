@@ -68,6 +68,10 @@ class CoreServiceProvider extends ServiceProvider
         if (config('subscription.enabled')) {
             $menu->add(['key' => 'subscription', 'route' => 'subscription', 'label' => 'Subscription', 'icon' => 'key-round', 'group' => 'system', 'permission' => 'subscription.manage', 'order' => 5]);
         }
+        if (config('subscription.vendor')) {
+            $menu->add(['key' => 'shops', 'route' => 'admin.shops.index', 'label' => 'Shops & sign-ups', 'icon' => 'store', 'group' => 'system', 'permission' => 'subscription.vendor', 'order' => 6]);
+        }
+        $menu->add(['key' => 'help', 'route' => 'help', 'label' => 'User guide', 'icon' => 'book-open', 'group' => 'system', 'order' => 95]);
         $menu->add(['key' => 'ui-kit', 'route' => 'ui-kit', 'label' => 'UI kit', 'icon' => 'palette', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 90]);
     }
 
@@ -81,6 +85,7 @@ class CoreServiceProvider extends ServiceProvider
         $permissions->register('admin.access', 'System', [Roles::MANAGER, Roles::STOCK_KEEPER, Roles::ACCOUNTANT]);
         $permissions->register('manager.app', 'System', [Roles::MANAGER]);
         $permissions->register('subscription.manage', 'System');
+        $permissions->register('subscription.vendor', 'System');
     }
 
     private function registerCoreSettings(): void

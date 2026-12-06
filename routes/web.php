@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManagerController;
 use App\Http\Controllers\Offline\ActivationController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\Vendor\ShopController;
+use App\Http\Controllers\Vendor\SignupController;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -17,6 +20,7 @@ Route::post('/locale', LocaleController::class)->name('locale.update');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/help', HelpController::class)->name('help');
     Route::get('/manager', [ManagerController::class, 'page'])->middleware('permission:manager.app')->name('manager');
     Route::get('/manager/data', [ManagerController::class, 'data'])->middleware('permission:manager.app')->name('manager.data');
 
@@ -28,10 +32,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/subscription', [SubscriptionController::class, 'show'])->name('subscription');
     Route::post('/subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
 
+    // The vendor's server only (SUBSCRIPTION_VENDOR): shops that signed up and their codes.
+    Route::middleware('permission:subscription.vendor')->prefix('admin/shops')->name('admin.shops.')->group(function () {
+        Route::get('/', [ShopController::class, 'index'])->name('index');
+        Route::put('{shop}', [ShopController::class, 'update'])->name('update');
+        Route::post('{shop}/code', [ShopController::class, 'issue'])->middleware('throttle:30,1')->name('issue');
+    });
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// The vendor's public sign-up page for new shops (SUBSCRIPTION_VENDOR only).
+Route::get('/signup', [SignupController::class, 'show'])->name('signup');
+Route::post('/signup', [SignupController::class, 'store'])->middleware('throttle:5,10')->name('signup.store');
 
 // The offline edition's activation page; see EnsureOfflineActivated.
 Route::get('/activate', [ActivationController::class, 'show'])->name('offline.activate');
