@@ -40,6 +40,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.
   First owner: `php artisan pos:owner <email>`.
+- Live server (shared AWS host, https://pos.azoclinic.duckdns.org): every push to `main` deploys through
+  `.github/workflows/deploy-aws.yml` (`docker-compose.shared.yml`, `shared-deploy.sh`). One-off jobs: `server-task.yml`
+  (status, `demo` = `php artisan pos:demo`, demo shop with random passwords).
 
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
