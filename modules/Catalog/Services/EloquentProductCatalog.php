@@ -170,4 +170,23 @@ class EloquentProductCatalog implements ProductCatalog
     {
         return Category::orderBy('name')->pluck('name', 'id')->all();
     }
+
+    public function priceChangedSince(\DateTimeInterface $since): array
+    {
+        return Product::with(['taxes', 'barcodes'])->where('is_active', true)
+            ->where('price_changed_at', '>=', $since)
+            ->orderBy('category_id')->orderBy('name')->limit(2000)->get()
+            ->map(fn (Product $p) => $p->toData())->all();
+    }
+
+    public function addBarcode(int $productId, string $barcode): bool
+    {
+        $barcode = trim($barcode);
+        if ($barcode === '' || ProductBarcode::where('barcode', $barcode)->exists() || ! Product::whereKey($productId)->exists()) {
+            return false;
+        }
+        ProductBarcode::create(['product_id' => $productId, 'barcode' => $barcode, 'quantity' => 1]);
+
+        return true;
+    }
 }

@@ -192,3 +192,58 @@ async fn prints_to_a_named_kitchen_printer() {
     assert_eq!(status, 404);
     assert!(json["error"].as_str().unwrap().contains("bar"));
 }
+
+#[tokio::test]
+async fn prints_labels_on_a_tspl_printer() {
+    let dir = std::env::temp_dir().join(format!("pos-bridge-label-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = dir.join("labels.bin");
+    let _ = std::fs::remove_file(&out);
+    let config = Config::parse(&format!(
+        "[printer]\nkind = \"none\"\n[printers.labels]\nkind = \"file\"\nmodel = \"xprinter-label\"\ntarget = {:?}\n",
+        out.to_string_lossy()
+    ))
+    .unwrap();
+
+    let (status, json, _) = call(
+        config.clone(),
+        Request::get("/status").body(Body::empty()).unwrap(),
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert_eq!(json["label_printers"], serde_json::json!(["labels"]));
+
+    let body = serde_json::json!({ "image": png(16, 4), "width_mm": 40, "height_mm": 30, "copies": 5, "printer": "labels" }).to_string();
+    let (status, json, _) = call(
+        config,
+        Request::post("/label")
+            .header("Content-Type", "application/json")
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, 200, "{json}");
+    let text = String::from_utf8_lossy(&std::fs::read(&out).unwrap()).into_owned();
+    assert!(
+        text.starts_with("SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm\r\n"),
+        "{text}"
+    );
+    assert!(text.contains("BITMAP 0,0,2,4,0,"));
+    assert!(text.ends_with("PRINT 5,1\r\n"));
+}
+
+#[tokio::test]
+async fn label_sizes_are_checked() {
+    let body =
+        serde_json::json!({ "image": png(8, 8), "width_mm": 1, "height_mm": 30 }).to_string();
+    let (status, json, _) = call(
+        Config::parse("[printer]\nkind = \"file\"\ntarget = \"/dev/null\"\n").unwrap(),
+        Request::post("/label")
+            .header("Content-Type", "application/json")
+            .body(Body::from(body))
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(status, 422);
+    assert!(json["error"].as_str().unwrap().contains("5–300"));
+}

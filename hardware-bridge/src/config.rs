@@ -39,6 +39,11 @@ pub struct PrinterConfig {
     pub drawer_pin: u8,
     /// Dots fed before cutting.
     pub feed_before_cut: u8,
+    /// Label printers: 0 or 1 turns the print around (TSPL `DIRECTION`).
+    pub direction: u8,
+    /// Label printers: darkness 0–15 and speed 1–6. Empty: the printer's own.
+    pub density: Option<u8>,
+    pub speed: Option<u8>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -88,6 +93,9 @@ impl Default for PrinterConfig {
             band_rows: None,
             drawer_pin: 0,
             feed_before_cut: 80,
+            direction: 0,
+            density: None,
+            speed: None,
         }
     }
 }
@@ -98,6 +106,8 @@ pub struct Model {
     pub dots: u32,
     pub cutter: bool,
     pub band_rows: u32,
+    /// Speaks TSPL (a label printer) instead of ESC/POS.
+    pub tspl: bool,
 }
 
 impl Model {
@@ -107,30 +117,43 @@ impl Model {
                 dots: 576,
                 cutter: true,
                 band_rows: 256,
+                tspl: false,
             },
             // Xprinter XP-80C, XP-Q80, XP-N160: 80 mm with a cutter, small receive buffer.
             "xprinter-80" | "xprinter" => Model {
                 dots: 576,
                 cutter: true,
                 band_rows: 96,
+                tspl: false,
             },
             // Xprinter XP-58: 58 mm, no cutter (tear bar).
             "xprinter-58" => Model {
                 dots: 384,
                 cutter: false,
                 band_rows: 96,
+                tspl: false,
             },
             // Sunmi 80 mm (T2 built-in through USB, NT311/NT312 cloud printers on the network).
             "sunmi-80" | "sunmi" => Model {
                 dots: 576,
                 cutter: true,
                 band_rows: 256,
+                tspl: false,
             },
             // Sunmi 58 mm (T2 mini, V2 Pro through USB or as a network printer).
             "sunmi-58" => Model {
                 dots: 384,
                 cutter: false,
                 band_rows: 256,
+                tspl: false,
+            },
+            // Label printers (TSPL) at 203 dpi: Xprinter XP-365B / XP-370B / XP-420B, TSC, Gprinter.
+            // Up to 104 mm wide; the label size comes with each job.
+            "xprinter-label" | "tspl" | "tsc" | "gprinter" => Model {
+                dots: 832,
+                cutter: false,
+                band_rows: 256,
+                tspl: true,
             },
             _ => return None,
         })
@@ -143,6 +166,7 @@ impl PrinterConfig {
             dots: 576,
             cutter: true,
             band_rows: 256,
+            tspl: false,
         })
     }
     pub fn dots(&self) -> u32 {
@@ -152,6 +176,9 @@ impl PrinterConfig {
     }
     pub fn cutter(&self) -> bool {
         self.cutter.unwrap_or_else(|| self.model().cutter)
+    }
+    pub fn tspl(&self) -> bool {
+        self.model().tspl
     }
     pub fn band_rows(&self) -> u32 {
         self.band_rows
@@ -176,7 +203,7 @@ impl Config {
         {
             if Model::named(&p.model).is_none() {
                 return Err(format!(
-                    "{name}: unknown model \"{}\" (generic, xprinter-80, xprinter-58, sunmi-80, sunmi-58)",
+                    "{name}: unknown model \"{}\" (generic, xprinter-80, xprinter-58, sunmi-80, sunmi-58, xprinter-label, tspl)",
                     p.model
                 ));
             }

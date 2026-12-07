@@ -1,0 +1,15 @@
+{
+    "name": "Labels",
+    "title": { "ar": "طباعة الليبلات", "en": "Labels" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog"],
+    "provider": "Modules\\Labels\\LabelsServiceProvider",
+    "permissions": [
+        { "key": "labels.print", "defaults": ["manager", "stock_keeper", "cashier"] },
+        { "key": "labels.design", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "labels", "route": "admin.labels.index", "label": "Print labels", "icon": "tags", "group": "catalog", "permission": "labels.print", "order": 40 }
+    ]
+}

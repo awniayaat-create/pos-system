@@ -33,6 +33,13 @@ class CurrenciesServiceProvider extends ModuleServiceProvider
 
             return $props;
         });
+        // Dollar prices on labels, at today's rate.
+        $hooks->add('labels.bootstrap', function (array $props) {
+            $rate = $this->app->make(ExchangeRates::class)->rate('USD');
+            $props['usd'] = $rate ? ['rate' => $rate, 'decimals' => config('pos.foreign_currencies.USD.decimals', 2)] : null;
+
+            return $props;
+        });
         $hooks->add('dashboard.cards', function ($user) {
             $rate = $this->app->make(ExchangeRates::class)->rate('USD');
 

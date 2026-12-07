@@ -57,4 +57,14 @@ interface ProductCatalog
 
     /** A product (and quantity) for a scanned barcode, including scale barcodes. */
     public function lookupBarcode(string $barcode): ?array;
+
+    /**
+     * Active products whose selling price changed (or that were added) since a moment: shelf labels to reprint.
+     *
+     * @return list<ProductData>
+     */
+    public function priceChangedSince(\DateTimeInterface $since): array;
+
+    /** Gives a product one more barcode. False when another product already has it. */
+    public function addBarcode(int $productId, string $barcode): bool;
 }

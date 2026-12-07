@@ -31,6 +31,18 @@ drawer_pin = 0
 # target = "192.168.1.60:9100"
 # dots = 576
 
+# A label (sticker) printer for price and barcode labels: Xprinter XP-365B / XP-370B /
+# XP-420B, TSC, Gprinter. Choose it under Labels → print → printer "labels".
+# [printers.labels]
+# USB on Windows: share the printer (Printer properties → Sharing) and use its share path;
+# on the network use kind = "network" and target = "192.168.1.70:9100".
+# kind = "device"
+# target = '\\localhost\XP-365B'
+# model = "xprinter-label"
+# direction = 0            # 1 if labels come out upside down
+# density = 8              # darker: up to 15
+# speed = 4
+
 # Needs a build with: cargo build --release --features scale
 # [scale]
 # port = "COM4"          # /dev/ttyUSB0 on Linux

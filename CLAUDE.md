@@ -70,6 +70,11 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   tables via `Restaurant\Contracts\TableDirectory`) and the warehouse app `/stock-app` (Inventory: lookup, scan counts,
   receiving; modules add modes with the `stock_app.modes` hook, Purchasing adds purchase orders). See `docs/adr/0017-reservations-warehouse-app.md`.
 
+- `modules/Labels`: price/barcode labels drawn by the browser (`resources/js/layout.js`, `paint.js`, `symbology.js`), templates
+  in `label_templates`, A4 sheets or rolls through the print dialog, or TSPL label printers through the bridge (`POST /label`,
+  `model = "xprinter-label"`). Sources: `?products=id:qty`, categories, `products.price_changed_at`, hook `labels.source`
+  (Purchasing). See `docs/adr/0018-label-printing.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.
