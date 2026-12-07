@@ -104,3 +104,5 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - 3D: `resources/js/three/stage.js` (lazy three.js stage, hotspots = HTML pinned to 3D points, picking, camera moves) and
   `layout.js` (pure geometry, tested). Restaurant floor in 3D: `Components/Floor3D.vue` + `three/floor-scene.js`, floors'
   `markers` (points of interest). Guided tours: `UiTour` (`resources/js/ui/components/tour.js`).
+- `modules/StoreMap`: areas, fixtures (shelf/fridge/… with rotation, levels) and slots (product per level/position) in 3D;
+  `/store-map` finder, `/admin/store-map` editor, cashier "Where is it?" (`pos.bootstrap`), warehouse app link mode.
