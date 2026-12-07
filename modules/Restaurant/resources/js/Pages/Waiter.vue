@@ -6,7 +6,7 @@ import { UiButton, UiEmptyState, UiIcon, UiInput, UiModal, UiToaster } from '@/u
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 import { priceOrder } from '@modules/Pricing/resources/js/pricing';
-import FloorPlan from '../Components/FloorPlan.vue';
+import FloorView from '../Components/FloorView.vue';
 import OptionPicker from '../Components/OptionPicker.vue';
 import { groupsFor, ticketLines, unsentCount } from '../options';
 
@@ -200,7 +200,7 @@ watch(() => props.floors, () => (floorId.value = props.floors[0]?.id ?? null));
                 <div v-if="floors.length > 1" class="mb-3 flex gap-2 overflow-x-auto">
                     <button v-for="f in floors" :key="f.id" type="button" class="min-h-touch shrink-0 rounded-control border px-4 text-sm font-medium" :class="f.id === floorId ? 'border-primary bg-primary/10 text-primary' : 'border-line bg-surface'" @click="floorId = f.id">{{ f.name }}</button>
                 </div>
-                <FloorPlan v-if="floor" :tables="floor.tables" :tickets="byTable" :now="now" compact @tap="tapTable" />
+                <FloorView v-if="floor" :tables="floor.tables" :markers="floor.markers ?? []" :tickets="byTable" :now="now" compact @tap="tapTable" />
             </template>
         </main>
 

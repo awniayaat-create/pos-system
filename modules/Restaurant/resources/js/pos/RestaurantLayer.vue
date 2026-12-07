@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { UiButton, UiIcon } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
-import FloorPlan from '../Components/FloorPlan.vue';
+import FloorView from '../Components/FloorView.vue';
 import OptionPicker from '../Components/OptionPicker.vue';
 import SplitModal from './SplitModal.vue';
 import { useRestaurant } from './restaurant';
@@ -73,7 +73,7 @@ function pick(uuid) {
             {{ r.mode === 'move' ? t('Tap the table the guests move to.') : t('Tap the table whose bill this one joins.') }}
         </div>
         <div class="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[1fr_18rem]">
-            <FloorPlan v-if="floor" :tables="floor.tables" :tickets="r.ticketsByTable" :now="now" @tap="tap" />
+            <FloorView v-if="floor" :tables="floor.tables" :markers="floor.markers ?? []" :tickets="r.ticketsByTable" :now="now" @tap="tap" />
             <aside class="space-y-2">
                 <h3 class="text-sm font-semibold text-muted">{{ t('Takeaway & other bills') }}</h3>
                 <button

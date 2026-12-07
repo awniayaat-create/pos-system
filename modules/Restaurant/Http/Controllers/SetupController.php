@@ -25,7 +25,7 @@ class SetupController extends Controller
     {
         return Inertia::render('Restaurant::Floors', [
             'floors' => Floor::with('tables')->orderBy('sort')->orderBy('id')->get()->map(fn (Floor $f) => [
-                'id' => $f->id, 'name' => $f->name, 'pos_config_id' => $f->pos_config_id, 'tables' => $f->tables->map(fn (Table $t) => $t->toPos() + ['is_active' => $t->is_active])->all(),
+                'id' => $f->id, 'name' => $f->name, 'pos_config_id' => $f->pos_config_id, 'markers' => $f->markers ?? [], 'tables' => $f->tables->map(fn (Table $t) => $t->toPos() + ['is_active' => $t->is_active])->all(),
             ]),
             'registers' => collect($sessions->registers(false))->map(fn ($r) => ['value' => $r['config']->id, 'label' => $r['config']->name])->values(),
         ]);
@@ -62,6 +62,13 @@ class SetupController extends Controller
             'tables.*.w' => ['required', 'integer', 'min:1', 'max:8'],
             'tables.*.h' => ['required', 'integer', 'min:1', 'max:8'],
             'tables.*.is_active' => ['boolean'],
+            'markers' => ['nullable', 'array', 'max:60'],
+            'markers.*.type' => ['required', Rule::in(Floor::MARKER_TYPES)],
+            'markers.*.label' => ['nullable', 'string', 'max:40'],
+            'markers.*.x' => ['required', 'integer', 'min:0', 'max:23'],
+            'markers.*.y' => ['required', 'integer', 'min:0', 'max:15'],
+            'markers.*.w' => ['required', 'integer', 'min:1', 'max:12'],
+            'markers.*.h' => ['required', 'integer', 'min:1', 'max:8'],
         ]);
 
         $keep = [];
@@ -73,6 +80,12 @@ class SetupController extends Controller
         }
         // Tables taken off the plan are switched off, so old bills keep their table name.
         $floor->tables()->whereNotIn('id', $keep)->update(['is_active' => false]);
+        if ($request->has('markers')) {
+            $floor->update(['markers' => array_map(fn ($m) => [
+                'type' => $m['type'], 'label' => $m['label'] ?? null,
+                'x' => (int) $m['x'], 'y' => (int) $m['y'], 'w' => (int) $m['w'], 'h' => (int) $m['h'],
+            ], $data['markers'] ?? [])]);
+        }
 
         return back()->with('success', __('Floor plan saved.'));
     }

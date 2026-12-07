@@ -17,3 +17,20 @@ what matters (a table whose food is ready, where a product sits, a shelf running
 - The cashier screen maps store actions to cues in one place (`Orders/resources/js/pos/sounds.js`, `$onAction`):
   scan, add, remove, paid, drawer on opening a session. Every `toast` event of type error/warning/success plays its cue,
   so errors are heard on every screen. The kitchen display, food ready on a table and new channel orders play `notify`.
+
+### 3D restaurant floor (phase 2)
+- three.js, loaded only when a 3D view opens (`defineAsyncComponent` + dynamic import), so the cashier bundle stays
+  the same size for shops that never use it. The service worker still caches the chunk for offline use.
+- `resources/js/three/stage.js` is the shared engine: renderer with soft shadows and ACES tone mapping, orbit / pinch
+  controls that never go under the floor, studio lighting, tap picking (a tap, not a drag), smooth camera moves,
+  render-on-demand (no frames while nothing moves) and **hotspots**: HTML elements a component renders itself that the
+  stage pins to 3D points every frame, so markers stay sharp, translated, RTL-correct and clickable. Colours come from
+  the design tokens (brand colour, dark mode). Devices without WebGL fall back to the 2D plan.
+- `resources/js/three/layout.js` holds the geometry (grid → world, mirrored in RTL like the 2D plan; chairs per seat
+  around round and long tables) and is unit-tested without WebGL.
+- `Restaurant/resources/js/three/floor-scene.js` builds the hall: tiled floor, three walls (front cut away), tables,
+  chairs whose cushions take the bill's state colour, a ring per table and a pulsing glow when food is ready.
+- Floors gain `markers` (points of interest: entrance, kitchen, cashier, bar, restrooms, plants) on the same grid,
+  edited on the floors page next to a live 3D preview and sent to the cashier and waiter apps.
+- `FloorView.vue` switches 2D / 3D per device; `UiTour` (design system) is a guided tour with a spotlight, a pulsing
+  beacon and Back / Next / Skip, remembered per device; it explains the 3D view the first time it opens.
