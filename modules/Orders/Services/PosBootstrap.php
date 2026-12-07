@@ -56,6 +56,7 @@ class PosBootstrap
                 'width' => (string) Setting::get('receipts.width', '80'),
                 'show_taxes' => (bool) Setting::get('receipts.show_taxes', true),
                 'show_qr' => (bool) Setting::get('receipts.show_qr', true),
+                'zatca_qr' => (bool) Setting::get('receipts.zatca_qr', false),
                 'auto_print' => (bool) Setting::get('receipts.auto_print', true),
             ],
             'company' => [

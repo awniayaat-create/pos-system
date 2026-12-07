@@ -15,6 +15,7 @@ final class PaymentMethodData
         public readonly ?string $wallet = null,        // qicard | zaincash | fastpay | fib | other
         public readonly ?string $merchantQr = null,    // what the shop's QR says, for the customer to scan
         public readonly bool $requireReference = false, // the cashier types the transfer's number
+        public readonly ?string $journalCode = null,    // the account it posts to (Accounting), by code
     ) {}
 
     /** Wallets the shop can name on a transfer method. */

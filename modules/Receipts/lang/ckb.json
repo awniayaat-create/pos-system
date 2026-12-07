@@ -8,5 +8,6 @@
     "Print automatically after payment": "چاپکردنی خۆکار دوای پارەدان",
     "Hardware": "ئامێرە دەرەکییەکان",
     "Address of the hardware bridge on the cashier computer": "ناونیشانی پردی ئامێرەکان لەسەر کۆمپیوتەری کاشێر",
-    "Hardware bridge token (optional)": "کۆدی پردی ئامێرەکان (ئارەزوومەندانە)"
+    "Hardware bridge token (optional)": "کۆدی پردی ئامێرەکان (ئارەزوومەندانە)",
+    "Print the Saudi tax invoice QR code (ZATCA) instead": "چاپکردنی QR ـی پسوولەی باجی سعوودی (ZATCA) لە جیاتی"
 }

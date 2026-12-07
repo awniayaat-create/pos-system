@@ -23,8 +23,8 @@ const adjust = useForm({ amount: '', note: '' });
 const submitPay = () => pay.post(route('admin.customers.payments', props.customer.id), { preserveScroll: true, onSuccess: () => { paying.value = false; pay.reset('amount', 'note'); } });
 const submitAdjust = () => adjust.post(route('admin.customers.adjust', props.customer.id), { preserveScroll: true, onSuccess: () => { adjusting.value = false; adjust.reset(); } });
 
-const types = computed(() => ({ sale: t('Sale on account'), refund: t('Refund'), payment: t('Payment received'), adjustment: t('Adjustment'), opening: t('Opening balance') }));
-const tones = { sale: 'danger', refund: 'success', payment: 'success', adjustment: 'warning', opening: 'info' };
+const types = computed(() => ({ sale: t('Sale on account'), refund: t('Refund'), payment: t('Payment received'), adjustment: t('Adjustment'), opening: t('Opening balance'), invoice: t('Invoice') }));
+const tones = { sale: 'danger', refund: 'success', payment: 'success', adjustment: 'warning', opening: 'info', invoice: 'danger' };
 const when = (iso) => new Date(iso).toLocaleString();
 const exportUrl = computed(() => route('admin.customers.export', { customer: props.customer.id, from: filters.from || undefined, to: filters.to || undefined }));
 </script>

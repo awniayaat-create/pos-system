@@ -1,0 +1,18 @@
+{
+    "name": "Accounting",
+    "title": { "ar": "المحاسبة", "en": "Accounting" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Orders", "Payments", "Customers", "Purchasing", "Inventory"],
+    "provider": "Modules\\Accounting\\AccountingServiceProvider",
+    "permissions": [
+        { "key": "accounting.view", "defaults": ["manager", "accountant"] },
+        { "key": "accounting.manage", "defaults": ["manager", "accountant"] }
+    ],
+    "menu": [
+        { "key": "accounting.statements", "route": "admin.accounting.statements", "label": "Financial statements", "icon": "scale", "group": "reports", "permission": "accounting.view", "order": 40 },
+        { "key": "accounting.journal", "route": "admin.accounting.journal", "label": "Journal entries", "icon": "book-text", "group": "reports", "permission": "accounting.view", "order": 41 },
+        { "key": "accounting.accounts", "route": "admin.accounting.accounts", "label": "Chart of accounts", "icon": "list-checks", "group": "reports", "permission": "accounting.view", "order": 42 },
+        { "key": "accounting.bank", "route": "admin.accounting.bank", "label": "Bank reconciliation", "icon": "landmark", "group": "reports", "permission": "accounting.manage", "order": 43 }
+    ]
+}

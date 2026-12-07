@@ -48,7 +48,7 @@ class ReceivePayment
                 $this->sessions->addCashMove($sessionId, 'in', $amount, __('Debt payment').': '.$customer->name, $user->id);
             }
             Audit::log('customer.payment', $customer, ['amount' => $amount, 'method' => $method->name, 'session_id' => $sessionId], $user->id);
-            CustomerPaid::dispatch($customer->id, $amount, $entry->id);
+            CustomerPaid::dispatch($customer->id, $amount, $entry->id, $method->id);
 
             return $entry;
         });

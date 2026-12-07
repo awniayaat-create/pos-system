@@ -13,7 +13,7 @@ const r = computed(() => props.receipt);
 const L = (key, fallback) => props.labels[key] ?? fallback;
 const m = (v) => formatMoney(v, r.value.currency.decimals, '', 'en');
 const qty = (q) => String(parseFloat(q));
-const qr = computed(() => (r.value.show_qr ? qrSvg(r.value.number) : null));
+const qr = computed(() => (r.value.zatca ? qrSvg(r.value.zatca) : r.value.show_qr ? qrSvg(r.value.number) : null));
 </script>
 
 <template>

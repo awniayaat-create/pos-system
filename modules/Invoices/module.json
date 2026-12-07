@@ -1,0 +1,15 @@
+{
+    "name": "Invoices",
+    "title": { "ar": "الفواتير وعروض الأسعار", "en": "Invoices & quotations" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Customers", "Inventory", "Payments", "Accounting"],
+    "provider": "Modules\\Invoices\\InvoicesServiceProvider",
+    "permissions": [
+        { "key": "invoices.view", "defaults": ["manager", "accountant"] },
+        { "key": "invoices.manage", "defaults": ["manager", "accountant"] }
+    ],
+    "menu": [
+        { "key": "invoices", "route": "admin.invoices.index", "label": "Invoices & quotations", "icon": "file-text", "group": "sales", "permission": "invoices.view", "order": 30 }
+    ]
+}

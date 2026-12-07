@@ -8,5 +8,6 @@
     "Print automatically after payment": "الطباعة تلقائياً بعد الدفع",
     "Hardware": "الأجهزة الطرفية",
     "Address of the hardware bridge on the cashier computer": "عنوان جسر الأجهزة على حاسوب الكاشير",
-    "Hardware bridge token (optional)": "رمز جسر الأجهزة (اختياري)"
+    "Hardware bridge token (optional)": "رمز جسر الأجهزة (اختياري)",
+    "Print the Saudi tax invoice QR code (ZATCA) instead": "طباعة رمز QR للفاتورة الضريبية السعودية (هيئة الزكاة) بدلاً منه"
 }

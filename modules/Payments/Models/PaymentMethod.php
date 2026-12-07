@@ -17,6 +17,6 @@ class PaymentMethod extends Model
 
     public function toData(): PaymentMethodData
     {
-        return new PaymentMethodData($this->id, $this->name, $this->type, $this->is_active, $this->currency, $this->wallet, $this->merchant_qr, (bool) $this->require_reference);
+        return new PaymentMethodData($this->id, $this->name, $this->type, $this->is_active, $this->currency, $this->wallet, $this->merchant_qr, (bool) $this->require_reference, $this->journal_code);
     }
 }

@@ -1,3 +1,5 @@
+import { zatcaQr } from '@/zatca';
+
 // Builds the plain receipt object that modules/Receipts/resources/js/Receipt.vue prints.
 
 /**
@@ -36,6 +38,8 @@ export function buildReceipt(order, ctx) {
         copy: !!ctx.copy,
         lines: order.lines.map((l) => ({ name: l.name, quantity: l.quantity, unit_price: l.unit_price, discount: l.discount, total: l.total, note: [l.combo?.name, (l.options ?? []).map((o) => o.name).join('، '), l.promotion_name, l.note].filter(Boolean).join(' · '), serials: l.serials ?? [], warranty: l.warranty ?? null })),
         order_type: order.order_type ?? null,
+        // Saudi simplified tax invoice: the QR carries seller, VAT number, time, total and VAT (ZATCA phase 1).
+        zatca: settings.receipt.zatca_qr ? zatcaQr(settings.company?.name, settings.company?.tax_id, new Date(order.ordered_at ?? Date.now()), order.total, order.tax ?? 0, ctx.currency?.decimals ?? 0) : null,
         service: order.service ?? 0,
         tip: order.tip ?? 0,
         subtotal: order.subtotal,

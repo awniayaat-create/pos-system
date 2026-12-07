@@ -61,6 +61,11 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `modules/Serials` (serial/IMEI per unit, warranty months, `pos_order_lines.serials`, cashier `pos.payChecks` and the
   `LineInfo` slot). See `docs/adr/0015-staff-attendance-serials-warranty.md`.
 
+- `modules/Accounting` (Iraqi unified chart, journal posted by `Ledger::post` from `OrderPaid`, `CustomerPaid`,
+  supplier bills/payments; statements, bank reconciliation) and `modules/Invoices` (quotations → invoices, posting through
+  `StockOperations::deliver` and `CustomerStatements::charge`). ZATCA QR: `App\Core\Zatca\ZatcaQr` + `resources/js/zatca.js`.
+  See `docs/adr/0016-accounting-invoices-zatca.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.
