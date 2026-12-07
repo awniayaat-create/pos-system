@@ -198,5 +198,22 @@
     "Your name": "ناوت",
     "a month": "مانگانە",
     "Contacted": "پەیوەندی کرا",
-    "Rejected": "ڕەتکرایەوە"
+    "Rejected": "ڕەتکرایەوە",
+    "Sound": "دەنگ",
+    "Play sounds on the cashier screen": "لێدانی دەنگ لە شاشەی کاشێر",
+    "Sound volume (0 to 100)": "ئاستی دەنگ (0 بۆ 100)",
+    "Sound style": "شێوازی دەنگ",
+    "Classic register": "کاشێری کلاسیک",
+    "Soft": "نەرم",
+    "Digital": "دیجیتاڵ",
+    "Click on every key press": "کرتە لەگەڵ هەر دوگمەیەک",
+    "Sounds": "دەنگەکان",
+    "Shop defaults": "ڕێکخستنی دوکان",
+    "Play sounds on this device": "لێدانی دەنگ لەسەر ئەم ئامێرە",
+    "Volume": "ئاستی دەنگ",
+    "Try them": "تاقییان بکەرەوە",
+    "Scan": "سکان",
+    "Add item": "زیادکردنی کاڵا",
+    "Warning": "ئاگاداری",
+    "Error": "هەڵە"
 }

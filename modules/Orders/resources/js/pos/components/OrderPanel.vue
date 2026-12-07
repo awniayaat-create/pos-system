@@ -6,6 +6,7 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 import { useCan } from '@/Composables/useCan';
 import { usePos } from '../store';
+import { sound } from '@/sound';
 
 const emit = defineEmits(['pay', 'need-approval', 'customer']);
 const pos = usePos();
@@ -52,6 +53,7 @@ function guard(next) {
 function key(k) {
     const line = pos.selectedLine;
     if (!line) return;
+    sound.play('tap');
     if (k === 'back') {
         if (buffer.value === null || buffer.value === '') {
             if (mode.value === 'qty') return pos.removeLine(line);

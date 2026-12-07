@@ -1,4 +1,5 @@
 <script setup>
+import { useSound } from '@/Composables/useSound';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import axios from 'axios';
@@ -42,20 +43,9 @@ function headerTone(ticket) {
     return m >= 20 ? 'bg-danger text-white' : m >= 10 ? 'bg-warning text-white' : 'bg-surface-2';
 }
 
+const sound = useSound();
 function beep() {
-    try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.value = 880;
-        gain.gain.setValueAtTime(0.2, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.4);
-    } catch {
-        // No sound without a user gesture first; the card still shows.
-    }
+    sound.play('notify');
 }
 
 async function load() {

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import axios from 'axios';
+import { sound } from '@/sound';
 import { priceOrder } from '@modules/Pricing/resources/js/pricing';
 import { groupsFor, ticketLines, unsentCount } from '../options';
 import { printKitchenTickets } from '../kitchen-print';
@@ -86,6 +87,9 @@ export const useRestaurant = defineStore('restaurant', {
         async refreshFloor() {
             try {
                 const { data } = await axios.get(route('pos.restaurant.floor', this.configId));
+                // Food just became ready on a bill: ring, so the cashier looks up.
+                const wasReady = new Set(this.tickets.filter((x) => x.ready).map((x) => x.uuid));
+                if (this.loadedAt && data.tickets.some((x) => x.ready && !wasReady.has(x.uuid))) sound.play('notify');
                 this.tickets = data.tickets;
                 this.loadedAt = Date.now();
                 this.pos.online = true;
