@@ -9,6 +9,7 @@
  *       Layer,          // component mounted over the screen's body (views, modals)
  *       HeaderButton,   // component in the top bar
  *       OrderBar,       // component at the top of the order panel
+ *       LineInfo,       // component under each order line (prop: line), e.g. its serial numbers
  *       CustomerInfo,   // component beside the order's customer (prop: customer)
  *       ReceiptActions, // component under the buttons after a payment (prop: receipt, with uid and customer_phone)
  *       TotalInfo,      // component under the order total (prop: total), e.g. the total in dollars

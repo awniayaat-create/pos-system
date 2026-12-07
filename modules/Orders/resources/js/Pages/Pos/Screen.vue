@@ -56,7 +56,7 @@ const pinRequest = ref({ permission: null, kind: null });
 const labels = computed(() => ({
     copy: t('COPY'), refund: t('REFUND'), cashier: t('Cashier'), discount: t('Discount'), discounts: t('Discounts'),
     subtotal: t('Subtotal'), rounding: t('Rounding'), total: t('TOTAL'), change: t('Change'), tax_id: t('Tax no.'),
-    service: t('Service charge'), tip: t('Tip'),
+    service: t('Service charge'), tip: t('Tip'), serial: t('S/N'), warranty: t('Warranty until'),
 }));
 const receiptContext = (copy = false) => ({ settings: props.settings, config: props.config, currency: page.props.app.currency, dir: page.props.app.dir, copy });
 
@@ -172,6 +172,7 @@ function goPay() {
     if (pos.current.refund_of && !page.props.auth.can.includes('pos.refund') && page.props.auth.user.role !== 'owner' && !pos.current.approvals.refund) {
         return needApproval({ permission: 'pos.refund', kind: 'refund' });
     }
+    if (pos.payChecks.some((check) => check(pos.current))) return;
     view.value = 'payment';
 }
 function switchedCashier(data) {

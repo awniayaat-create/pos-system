@@ -1,0 +1,14 @@
+{
+    "name": "Serials",
+    "title": { "ar": "الأرقام التسلسلية والضمان", "en": "Serial numbers & warranty" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Customers"],
+    "provider": "Modules\\Serials\\SerialsServiceProvider",
+    "permissions": [
+        { "key": "serials.manage", "defaults": ["manager", "stock_keeper"] }
+    ],
+    "menu": [
+        { "key": "serials", "route": "admin.serials.index", "label": "Serial numbers & warranty", "icon": "scan-line", "group": "catalog", "permission": "serials.manage", "order": 45 }
+    ]
+}

@@ -103,6 +103,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 <p v-if="line.combo" class="mt-0.5 flex items-center gap-1 text-xs text-primary"><UiIcon name="sandwich" :size="12" /> {{ line.combo.name }}</p>
                 <p v-if="line.options?.length" class="mt-0.5 text-xs text-muted">{{ line.options.map((o) => o.name).join('، ') }}</p>
                 <p v-if="line.note" class="mt-0.5 text-xs italic text-muted">{{ line.note }}</p>
+                <template v-for="ext in extensions" :key="ext.key"><component :is="ext.LineInfo" v-if="ext.LineInfo" :line="line" /></template>
                 <p class="num mt-0.5 text-sm text-muted">
                     <span :class="{ 'font-semibold text-ink': line.key === selectedKey && mode === 'qty' }">{{ parseFloat(line.quantity) }} {{ line.uom !== 'unit' ? t(line.uom) : '' }}</span>
                     × <span :class="{ 'text-warning': line.price_overridden, 'font-semibold text-ink': line.key === selectedKey && mode === 'price' }">{{ money(line.unit_price) }}</span>

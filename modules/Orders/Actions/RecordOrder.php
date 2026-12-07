@@ -296,6 +296,7 @@ class RecordOrder
                         'key' => (string) $line['combo']['key'], 'product_id' => (int) $line['combo']['product_id'], 'item_id' => (int) $line['combo']['item_id'],
                         'name' => $comboNames[(string) $line['combo']['key']] ?? ($isRefund ? ($refundOf->lines->firstWhere('id', $line['refunded_line_id'] ?? null)?->combo['name'] ?? null) : null),
                     ] : null,
+                    'serials' => array_values(array_filter(array_map(fn ($s) => trim((string) $s), $line['serials'] ?? []), 'strlen')) ?: null,
                     'quantity' => $line['quantity'],
                     'uom' => $product->uom,
                     'unit_price' => (int) $line['unit_price'],
