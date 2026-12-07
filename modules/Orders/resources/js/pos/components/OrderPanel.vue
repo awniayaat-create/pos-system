@@ -100,6 +100,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                     <p class="font-medium leading-snug">{{ line.name }}</p>
                     <p class="num font-semibold">{{ money(lineTotal(i)) }}</p>
                 </div>
+                <p v-if="line.combo" class="mt-0.5 flex items-center gap-1 text-xs text-primary"><UiIcon name="sandwich" :size="12" /> {{ line.combo.name }}</p>
                 <p v-if="line.options?.length" class="mt-0.5 text-xs text-muted">{{ line.options.map((o) => o.name).join('، ') }}</p>
                 <p v-if="line.note" class="mt-0.5 text-xs italic text-muted">{{ line.note }}</p>
                 <p class="num mt-0.5 text-sm text-muted">
@@ -138,6 +139,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
         <div class="border-t border-line px-4 py-3">
             <div v-if="priced?.tax" class="flex justify-between text-sm text-muted"><span>{{ t('Taxes') }}</span><span class="num">{{ money(priced.tax) }}</span></div>
             <div v-if="priced?.discount" class="flex justify-between text-sm text-success"><span>{{ t('Discounts') }}</span><span class="num">−{{ money(priced.discount) }}</span></div>
+            <div v-if="priced?.service" class="flex justify-between text-sm text-muted"><span>{{ t('Service charge') }} {{ parseFloat(current.service_percent) }}%</span><span class="num">{{ money(priced.service) }}</span></div>
             <div v-if="priced?.rounding" class="flex justify-between text-sm text-muted"><span>{{ t('Rounding') }}</span><span class="num">{{ money(priced.rounding) }}</span></div>
             <div class="flex items-baseline justify-between">
                 <span class="text-lg font-semibold">{{ t('Total') }}</span>

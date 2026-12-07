@@ -30,6 +30,7 @@ const qr = computed(() => (r.value.show_qr ? qrSvg(r.value.number) : null));
         <p v-if="r.is_refund" class="center bold">{{ L('refund', 'REFUND') }}<span v-if="r.refund_of"> · {{ r.refund_of }}</span></p>
         <div class="row small"><span>{{ r.number }}</span><span dir="ltr">{{ r.date }}</span></div>
         <div class="row small"><span>{{ L('cashier', 'Cashier') }}: {{ r.cashier }}</span><span v-if="r.customer">{{ r.customer }}</span></div>
+        <p v-if="r.order_type" class="center bold">{{ r.order_type }}</p>
         <hr />
         <div v-for="(line, i) in r.lines" :key="i" class="line">
             <p class="bold">{{ line.name }}</p>
@@ -46,9 +47,11 @@ const qr = computed(() => (r.value.show_qr ? qrSvg(r.value.number) : null));
             <div v-for="t in r.taxes" :key="t.name" class="row small"><span>{{ t.name }}</span><span class="num">{{ m(t.amount) }}</span></div>
         </template>
         <div v-if="r.discount" class="row small"><span>{{ L('discounts', 'Discounts') }}</span><span class="num">−{{ m(r.discount) }}</span></div>
+        <div v-if="r.service" class="row small"><span>{{ L('service', 'Service') }}</span><span class="num">{{ m(r.service) }}</span></div>
         <div v-if="r.rounding" class="row small"><span>{{ L('rounding', 'Rounding') }}</span><span class="num">{{ m(r.rounding) }}</span></div>
         <div class="row total"><span>{{ L('total', 'TOTAL') }}</span><span class="num">{{ m(r.total) }} {{ r.currency.symbol }}</span></div>
         <div v-for="(p, i) in r.payments" :key="i" class="row"><span>{{ p.name }}</span><span class="num">{{ m(p.tendered ?? p.amount) }}</span></div>
+        <div v-if="r.tip" class="row"><span>{{ L('tip', 'Tip') }}</span><span class="num">{{ m(r.tip) }}</span></div>
         <div v-if="r.change" class="row bold"><span>{{ L('change', 'Change') }}</span><span class="num">{{ m(r.change) }}</span></div>
         <div v-for="(block, i) in r.blocks ?? []" :key="`b${i}`" class="center small pre">{{ block }}</div>
         <div v-if="qr" class="center qr" v-html="qr" />

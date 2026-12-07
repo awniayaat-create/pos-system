@@ -48,18 +48,20 @@ class SalesReport
     {
         $o = $this->scoped('report_orders', $period)->selectRaw(
             'COALESCE(SUM(total),0) total, COALESCE(SUM(net),0) net, COALESCE(SUM(tax),0) tax, COALESCE(SUM(discount),0) discount, COALESCE(SUM(cost),0) cost,
+             COALESCE(SUM(service),0) service, COALESCE(SUM(tip),0) tip,
              SUM(CASE WHEN is_refund = 0 THEN 1 ELSE 0 END) orders, SUM(CASE WHEN is_refund = 1 THEN 1 ELSE 0 END) refunds,
              COALESCE(SUM(CASE WHEN is_refund = 0 THEN total ELSE 0 END),0) sales, COALESCE(SUM(CASE WHEN is_refund = 1 THEN total ELSE 0 END),0) refunded'
         )->first();
 
         $orders = (int) $o->orders;
         $net = (int) $o->net;
-        $profit = $net - (int) $o->cost;
+        $profit = $net + (int) $o->service - (int) $o->cost;
 
         return [
             'total' => (int) $o->total, 'net' => $net, 'tax' => (int) $o->tax, 'discount' => (int) $o->discount,
             'orders' => $orders, 'refunds' => (int) $o->refunds, 'refunded' => -(int) $o->refunded,
             'average' => $orders ? intdiv((int) $o->sales, $orders) : 0,
+            'service' => (int) $o->service, 'tips' => (int) $o->tip,
             'cost' => (int) $o->cost, 'profit' => $profit,
             'margin' => $net !== 0 ? round($profit * 100 / $net, 1) : null,
         ];

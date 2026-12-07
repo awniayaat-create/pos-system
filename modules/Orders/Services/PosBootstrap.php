@@ -48,6 +48,7 @@ class PosBootstrap
     {
         return [
             'max_discount_percent' => (float) Setting::get('pricing.max_discount_percent', 20),
+            'tips' => (bool) Setting::get('orders.tips', true),
             'cash_rounding' => (int) Setting::get('pricing.cash_rounding', 0),
             'rounding_mode' => (string) Setting::get('pricing.rounding_mode', 'nearest'),
             'denominations' => array_values(array_filter(array_map('intval', explode(',', (string) Setting::get('sessions.denominations', ''))))),

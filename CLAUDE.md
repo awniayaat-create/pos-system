@@ -51,6 +51,10 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - User guide: `resources/docs/guide.ar.md` at `/help`. Tax report (`report_sales_taxes`) and the accountant's workbook
   (`App\Core\Export\Xlsx`, `/admin/reports/accounting.xlsx`). See `docs/adr/0012-signup-guide-tax-export.md`.
 
+- `modules/Pricelists` (price lists by product/category/quantity, customers' lists, order types with a service charge)
+  and `modules/Combos` (one item per group, sold as item lines sharing the combo price), via `Orders\Contracts\OrderPricing`
+  and `ComboMenus`; tips on `pos_orders.tip`. See `docs/adr/0013-pricelists-combos-order-types-tips.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.

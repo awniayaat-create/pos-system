@@ -19,7 +19,37 @@ const extensions = inject('posExtensions', []);
 const handlerFor = (type) => extensions.find((e) => e.paymentTypes?.[type])?.paymentTypes[type];
 const isRefund = computed(() => !!pos.current.refund_of);
 // Amounts here are what the customer hands over (or gets back), always positive.
-const due = computed(() => Math.abs(pos.priced.total));
+// A tip is paid with the order, on top of its total (sales only).
+const tip = computed(() => (isRefund.value ? 0 : pos.current.tip || 0));
+const due = computed(() => Math.abs(pos.priced.total) + tip.value);
+const tipsOn = computed(() => !isRefund.value && pos.settings.tips !== false);
+const tipLine = { tip: true }; // the keypad types the tip when this is selected
+const tipBuffer = ref(null);
+function setTip(amount) {
+    pos.current.tip = Math.max(0, Math.round(amount));
+    tipBuffer.value = null;
+    fitStarter();
+}
+const tipPercents = [5, 10, 15];
+// Percent tips round to the shop's cash step (250 dinars) so they can be paid in notes.
+const roundTip = (amount) => {
+    const step = pos.settings.cash_rounding || 1;
+    return Math.max(step, Math.round(amount / step) * step);
+};
+/** "Keep the change": what would be handed back becomes the tip. */
+function changeAsTip() {
+    setTip(tip.value + change.value);
+}
+// Split the bill: each guest pays an equal share; the next method takes what is left.
+const guests = ref(1);
+const share = computed(() => Math.ceil(due.value / Math.max(1, guests.value)));
+function payShare() {
+    const line = selected.value && selected.value !== tipLine ? selected.value : lines.value.at(-1);
+    if (!line) return;
+    line.amount = Math.min(share.value, line.amount + remaining.value);
+    line.buffer = null;
+    line.auto = false;
+}
 const lines = ref([]); // [{ method, amount (minor), buffer }]
 const selected = ref(null);
 const busy = ref(false);
@@ -64,9 +94,26 @@ function removeLine(line) {
     lines.value = lines.value.filter((l) => l !== line);
     selected.value = lines.value.at(-1) ?? null;
 }
+/** The untouched first line follows the amount due (after a tip). */
+function fitStarter() {
+    const starter = lines.value.find((l) => l.auto && l.buffer === null);
+    if (!starter) return;
+    const others = lines.value.filter((l) => l !== starter).reduce((s, l) => s + l.amount, 0);
+    starter.amount = Math.max(0, due.value - others);
+}
 function key(k) {
     const line = selected.value;
     if (!line) return;
+    if (line === tipLine) {
+        let buf = tipBuffer.value ?? '';
+        if (k === 'back') buf = buf.slice(0, -1);
+        else if (k === '.' && (dec() === 0 || buf.includes('.'))) return;
+        else buf += k;
+        pos.current.tip = buf ? fromMajor(buf === '.' ? '0' : buf, dec()) : 0;
+        tipBuffer.value = buf;
+        fitStarter();
+        return;
+    }
     let buf = line.buffer ?? '';
     if (k === 'back') buf = buf.slice(0, -1);
     else if (k === '.' && ((line.decimals ?? dec()) === 0 || buf.includes('.'))) return;
@@ -156,7 +203,7 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
                 <div class="rounded-card border border-line bg-surface p-5 text-center shadow-card">
                     <p class="text-sm text-muted">{{ remaining > 0 ? t('Remaining') : change > 0 ? t('Change') : t('Paid') }}</p>
                     <p class="num text-5xl font-bold" :class="remaining > 0 ? 'text-ink' : change > 0 ? 'text-success' : 'text-primary'">{{ money(remaining > 0 ? remaining : change) }}</p>
-                    <p class="num mt-1 text-sm text-muted">{{ t('Total') }} {{ money(due) }}</p>
+                    <p class="num mt-1 text-sm text-muted">{{ t('Total') }} {{ money(due) }}<span v-if="tip"> ({{ t('Tip') }} {{ money(tip) }})</span></p>
                 </div>
                 <div class="space-y-2">
                     <div
@@ -171,6 +218,25 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
                         <span class="num text-lg font-semibold">{{ money(l.amount) }}</span>
                         <button type="button" class="rounded-control p-1 text-muted hover:text-danger" @click.stop="removeLine(l)"><UiIcon name="x" /></button>
                     </div>
+                </div>
+                <!-- tip -->
+                <div v-if="tipsOn" class="flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface px-3 py-2" :class="{ 'ring-1 ring-primary': selected === tipLine }">
+                    <UiIcon name="hand-heart" class="text-muted" />
+                    <span class="text-sm font-medium">{{ t('Tip') }}</span>
+                    <button v-for="p in tipPercents" :key="p" type="button" class="num rounded-full border border-line px-3 py-1 text-xs hover:border-primary/60" @click="setTip(roundTip((Math.abs(pos.priced.total) * p) / 100))">{{ p }}%</button>
+                    <button type="button" class="rounded-full border border-line px-3 py-1 text-xs hover:border-primary/60" @click="selected = tipLine; tipBuffer = ''">{{ t('Other') }}</button>
+                    <button v-if="change > 0" type="button" class="rounded-full border border-success/40 px-3 py-1 text-xs text-success hover:bg-success/10" @click="changeAsTip">{{ t('Keep the change') }}</button>
+                    <span class="num ms-auto font-semibold">{{ money(tip) }}</span>
+                    <button v-if="tip" type="button" class="rounded-control p-1 text-muted hover:text-danger" @click="setTip(0)"><UiIcon name="x" :size="16" /></button>
+                </div>
+                <!-- split equally -->
+                <div v-if="!isRefund" class="flex items-center gap-2 text-sm">
+                    <UiIcon name="divide" class="text-muted" />
+                    <span class="text-muted">{{ t('Split between') }}</span>
+                    <button type="button" class="h-8 w-8 rounded-control border border-line" @click="guests = Math.max(1, guests - 1)">−</button>
+                    <span class="num w-6 text-center font-semibold">{{ guests }}</span>
+                    <button type="button" class="h-8 w-8 rounded-control border border-line" @click="guests = Math.min(50, guests + 1)">+</button>
+                    <button v-if="guests > 1" type="button" class="num ms-auto rounded-full bg-primary/10 px-3 py-1 font-medium text-primary" @click="payShare">{{ t('Each pays') }} {{ money(share) }}</button>
                 </div>
                 <div v-if="!isRefund && quickAmounts.length" class="flex flex-wrap gap-2">
                     <button v-for="a in quickAmounts" :key="a" type="button" class="num rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-primary/60" @click="quick(a)">{{ money(a) }}</button>

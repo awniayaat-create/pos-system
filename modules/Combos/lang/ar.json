@@ -1,0 +1,21 @@
+{
+    "Combo saved.": "تم حفظ الوجبة.",
+    "Combo deleted.": "تم حذف الوجبة.",
+    "Main": "الرئيسي",
+    "Side": "جانبي",
+    "Drink": "مشروب",
+    "Delete this combo?": "حذف هذه الوجبة؟",
+    "Combos": "الوجبات المركّبة",
+    "A meal at one price: the customer picks one item from each group, and each item leaves stock and goes to the kitchen.": "وجبة بسعر واحد: الزبون يختار صنف من كل مجموعة، وكل صنف ينزل من المخزن ويروح للمطبخ.",
+    "New combo": "وجبة جديدة",
+    "Combo": "الوجبة",
+    "Groups": "المجموعات",
+    "No combos yet": "ماكو وجبات بعد",
+    "Make a product such as “Shawarma meal” in the catalog, then give it groups here.": "سوّي منتج مثل «وجبة شاورما» بالكتالوج، وبعدين حط له مجموعات هنا.",
+    "Combo product": "منتج الوجبة",
+    "The product the cashier taps; its price is the combo’s price.": "المنتج اللي يدوسه الكاشير؛ سعره هو سعر الوجبة.",
+    "Group name": "اسم المجموعة",
+    "+ extra": "+ زيادة",
+    "Add a group": "أضف مجموعة",
+    "Add to order": "أضف للطلب"
+}

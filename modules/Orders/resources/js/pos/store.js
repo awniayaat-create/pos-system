@@ -3,6 +3,7 @@ import axios from 'axios';
 import { priceOrder } from '@modules/Pricing/resources/js/pricing';
 import { buildBarcodeIndex, lookupBarcode } from '@modules/Catalog/resources/js/barcode';
 import { divRound, fromMajor } from '@/pos-app/engine/money';
+import { comboUnitPrices } from './combo-prices';
 import { outbox } from './outbox';
 import { kv } from './db';
 import { mergeCatalog, isEmptyChange } from './catalog-sync';
@@ -12,7 +13,12 @@ import { bestFor, localTime } from '@modules/Promotions/resources/js/promotions'
 export const APP_VERSION = '2.0.0';
 let timers = null;
 
-const emptyOrder = () => ({ uid: uuid(), lines: [], discount_percent: '0', note: '', refund_of: null, approvals: {}, customer_id: null, customer: null, created_at: Date.now() });
+const emptyOrder = () => ({
+    uid: uuid(), lines: [], discount_percent: '0', note: '', refund_of: null, approvals: {}, customer_id: null, customer: null, created_at: Date.now(),
+    // Price list and order type (dine-in with service, takeaway, delivery…), set by the Pricelists module; tip paid on top.
+    pricelist_id: null, order_type_id: null, order_type: null, service_percent: '0', tip: 0,
+});
+
 const storageKey = (configId) => `pos.orders.${configId}`;
 const snapshotKey = (configId) => `snapshot.${configId}`;
 
@@ -56,6 +62,9 @@ export const usePos = defineStore('pos', {
         customers: [],        // kept on the device for offline search (Customers module)
         customersEnabled: false,
         optionPicker: null,   // set by a module (Restaurant): product => Promise<options[] | null>
+        comboPicker: null,    // set by a module (Combos): product => Promise<picks[] | null> | false when not a combo
+        priceResolver: null,  // set by a module (Pricelists): (product, quantity, order) => unit price | null
+        newOrderHooks: [],    // modules' (order) => void on every new order (default order type…)
         printKitchen: null,   // set by a module (Restaurant): kitchen tickets => prints them at the stations
         beforePay: [],        // modules' async (order) => void, run before an order is recorded (send to kitchen…)
         afterPay: [],         // modules' (order, payments, priced) => void, once it is saved on the device (points…)
@@ -67,7 +76,7 @@ export const usePos = defineStore('pos', {
         priced() {
             const o = this.current;
             if (!o) return null;
-            return priceOrder(o.lines, o.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest');
+            return priceOrder(o.lines, o.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest', o.service_percent ?? '0');
         },
         selectedLine() {
             return this.current?.lines.find((l) => l.key === this.selectedKey) ?? null;
@@ -85,7 +94,7 @@ export const usePos = defineStore('pos', {
             this.applyServerState(props);
 
             const saved = JSON.parse(localStorage.getItem(storageKey(this.config.id)) ?? 'null');
-            this.orders = saved?.orders?.length ? saved.orders : [emptyOrder()];
+            this.orders = saved?.orders?.length ? saved.orders.map((o) => ({ ...emptyOrder(), ...o })) : [this.freshOrder()];
             this.currentUid = this.orders.find((o) => o.uid === saved?.currentUid)?.uid ?? this.orders[0].uid;
             this.$subscribe(() => this.persist(), { detached: true });
 
@@ -238,8 +247,20 @@ export const usePos = defineStore('pos', {
         },
 
         // ---- orders (tabs) ----
-        newOrder() {
+        /** A new empty order, as the modules want it (default order type…). */
+        freshOrder() {
             const order = emptyOrder();
+            for (const hook of this.newOrderHooks) {
+                try {
+                    hook(order);
+                } catch {
+                    // never stops the screen
+                }
+            }
+            return order;
+        },
+        newOrder() {
+            const order = this.freshOrder();
             this.orders.push(order);
             this.currentUid = order.uid;
             this.selectedKey = null;
@@ -251,22 +272,82 @@ export const usePos = defineStore('pos', {
         },
         discardOrder(uid = this.currentUid) {
             this.orders = this.orders.filter((o) => o.uid !== uid);
-            if (!this.orders.length) this.orders.push(emptyOrder());
+            if (!this.orders.length) this.orders.push(this.freshOrder());
             if (!this.orders.some((o) => o.uid === this.currentUid)) this.currentUid = this.orders.at(-1).uid;
             this.selectedKey = null;
         },
 
         // ---- lines ----
+        /** The product's unit price on this order: its price list's, or the catalog's. */
+        basePrice(product, quantity = '1', order = this.current) {
+            if (this.priceResolver && order && !order.refund_of) {
+                const price = this.priceResolver(product, quantity, order);
+                if (price !== null && price !== undefined) return price;
+            }
+            return product.price;
+        },
+        /** Prices the lines again after the price list or a quantity changed (lines priced by hand stay). */
+        reprice(order = this.current) {
+            if (!order || order.refund_of) return;
+            const done = new Set();
+            for (const line of order.lines) {
+                if (line.combo) {
+                    if (done.has(line.combo.key)) continue;
+                    done.add(line.combo.key);
+                    const items = order.lines.filter((l) => l.combo?.key === line.combo.key);
+                    if (items.some((l) => l.price_overridden)) continue;
+                    const combo = this.productsById.get(line.combo.product_id);
+                    if (!combo) continue;
+                    const prices = comboUnitPrices(this.basePrice(combo, line.quantity, order), items.map((l) => l.combo));
+                    items.forEach((l, i) => (l.unit_price = prices[i]));
+                    continue;
+                }
+                if (line.price_overridden) continue;
+                const product = this.productsById.get(line.product_id);
+                if (!product) continue;
+                line.unit_price = this.basePrice(product, line.quantity, order) + (line.options ?? []).reduce((sum, o) => sum + o.price, 0);
+            }
+            this.applyPromotions(order);
+        },
+        /**
+         * Adds a combo: one line per picked item, all sharing the combo's
+         * price. picks: [{ item_id, product, extra }].
+         */
+        addCombo(combo, picks, quantity = '1') {
+            const order = this.current;
+            if (order.refund_of || !picks.length) return false;
+            const key = uuid();
+            const lines = picks.map((p) => ({
+                key: uuid(),
+                product_id: p.product.id,
+                name: p.product.name,
+                uom: p.product.uom,
+                unit_price: 0,
+                options: [],
+                quantity: String(parseFloat(quantity)),
+                discount_percent: '0',
+                taxes: p.product.taxes,
+                price_overridden: false,
+                note: '',
+                combo: { key, product_id: combo.id, item_id: p.item_id, name: combo.name, extra: p.extra ?? 0, weight: p.product.price },
+            }));
+            const prices = comboUnitPrices(this.basePrice(combo, quantity, order), lines.map((l) => l.combo));
+            lines.forEach((l, i) => (l.unit_price = prices[i]));
+            order.lines.push(...lines);
+            this.selectedKey = lines[0].key;
+            this.applyPromotions();
+            return lines[0];
+        },
         addProduct(product, quantity = '1', options = []) {
             const order = this.current;
             if (order.refund_of) return false; // a refund only takes lines from the original order
             options = options ?? [];
             const optionKey = (list) => (list ?? []).map((o) => o.id).sort((a, b) => a - b).join(',');
-            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.price_overridden && !l.manual_discount && !l.note && optionKey(l.options) === optionKey(options));
+            const same = !product.weighable && order.lines.find((l) => l.product_id === product.id && !l.combo && !l.price_overridden && !l.manual_discount && !l.note && optionKey(l.options) === optionKey(options));
             if (same) {
                 same.quantity = String(Math.round((parseFloat(same.quantity) + parseFloat(quantity)) * 1000) / 1000);
                 this.selectedKey = same.key;
-                this.applyPromotions();
+                this.reprice(order);
                 return same;
             }
             const line = {
@@ -275,7 +356,7 @@ export const usePos = defineStore('pos', {
                 name: product.name,
                 uom: product.uom,
                 // Options (size, extras) add to the price; the server checks the same sum.
-                unit_price: product.price + options.reduce((sum, o) => sum + o.price, 0),
+                unit_price: this.basePrice(product, quantity, order) + options.reduce((sum, o) => sum + o.price, 0),
                 options: options.map((o) => ({ id: o.id, name: o.name, price: o.price })),
                 quantity: String(parseFloat(quantity)),
                 discount_percent: '0',
@@ -316,7 +397,10 @@ export const usePos = defineStore('pos', {
                 qty = String(-Math.min(Math.abs(parseFloat(qty) || 0), max));
             }
             line.quantity = qty === '' || qty === '-' ? '0' : qty;
-            this.applyPromotions();
+            // A combo's items go up and down together.
+            if (line.combo) for (const l of this.current.lines) if (l.combo?.key === line.combo.key) l.quantity = line.quantity;
+            if (this.current.refund_of) this.applyPromotions();
+            else this.reprice();
         },
         setDiscount(line, pct) {
             // A discount typed by the cashier replaces any promotion on the line.
@@ -329,7 +413,8 @@ export const usePos = defineStore('pos', {
         setPrice(line, major) {
             line.unit_price = fromMajor(major || '0', this.settings.currency?.decimals ?? 0);
             const extra = (line.options ?? []).reduce((sum, o) => sum + o.price, 0);
-            line.price_overridden = line.unit_price !== (this.productsById.get(line.product_id)?.price ?? 0) + extra;
+            const product = this.productsById.get(line.product_id);
+            line.price_overridden = line.combo ? true : line.unit_price !== (product ? this.basePrice(product, line.quantity) : 0) + extra;
             this.applyPromotions();
         },
 
@@ -338,7 +423,7 @@ export const usePos = defineStore('pos', {
             if (!order || order.refund_of || !this.promotions.length) return;
             const local = localTime(new Date(), this.settings.timezone || 'Asia/Baghdad');
             for (const line of order.lines) {
-                if (line.manual_discount) continue;
+                if (line.manual_discount || line.combo) continue; // a combo is already its own deal
                 const product = this.productsById.get(line.product_id) ?? { id: line.product_id, category_id: null };
                 const best = bestFor(this.promotions, product, line.quantity, line.unit_price, local);
                 line.promotion_id = best?.promotion_id ?? null;
@@ -350,7 +435,8 @@ export const usePos = defineStore('pos', {
         removeLine(line) {
             const order = this.current;
             const i = order.lines.indexOf(line);
-            order.lines.splice(i, 1);
+            if (line.combo) order.lines = order.lines.filter((l) => l.combo?.key !== line.combo.key);
+            else order.lines.splice(i, 1);
             this.selectedKey = order.lines[Math.min(i, order.lines.length - 1)]?.key ?? null;
         },
 
@@ -359,6 +445,11 @@ export const usePos = defineStore('pos', {
             const order = this.newOrder();
             order.refund_of = { id: original.id, number: original.number };
             order.discount_percent = '0';
+            // The service charge comes back in proportion; price list and type stay the original's.
+            order.service_percent = original.service_percent ?? '0';
+            order.pricelist_id = original.pricelist_id ?? null;
+            order.order_type = original.order_type ?? null;
+            order.tip = 0;
             if (original.customer_id) {
                 order.customer_id = original.customer_id;
                 order.customer = this.customers.find((c) => c.id === original.customer_id) ?? { id: original.customer_id, name: `#${original.customer_id}`, balance: 0 };
@@ -382,6 +473,7 @@ export const usePos = defineStore('pos', {
                     taxes: product?.taxes ?? [],
                     price_overridden: false,
                     refunded_line_id: l.id,
+                    combo: l.combo ?? null,
                     note: '',
                 });
             }
@@ -420,6 +512,9 @@ export const usePos = defineStore('pos', {
                 order_discount_percent: order.discount_percent,
                 note: order.note || null,
                 channel: order.channel ?? null,
+                pricelist_id: order.pricelist_id ?? null,
+                order_type_id: order.order_type_id ?? null,
+                tip: order.refund_of ? 0 : order.tip || 0,
                 total: priced.total,
                 approvals: order.approvals,
                 lines: lines.map((l) => ({
@@ -432,6 +527,7 @@ export const usePos = defineStore('pos', {
                     option_ids: (l.options ?? []).map((o) => o.id),
                     note: l.note || null,
                     refunded_line_id: l.refunded_line_id ?? null,
+                    ...(l.combo ? { combo: { key: l.combo.key, product_id: l.combo.product_id, item_id: l.combo.item_id } } : {}),
                 })),
                 payments: payments.map((p) => ({ method_id: p.method_id, amount: p.amount, reference: p.reference ?? null, ...(p.foreign_amount ? { foreign_amount: p.foreign_amount, rate: p.rate } : {}) })),
             };
@@ -439,8 +535,9 @@ export const usePos = defineStore('pos', {
             await outbox.add(payload);
 
             const tendered = payments.reduce((s, p) => s + p.amount, 0);
-            const change = order.refund_of ? 0 : Math.max(0, tendered - priced.total);
-            const pricedAll = priceOrder(lines, order.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest');
+            const tip = payload.tip;
+            const change = order.refund_of ? 0 : Math.max(0, tendered - priced.total - tip);
+            const pricedAll = priceOrder(lines, order.discount_percent, this.settings.cash_rounding ?? 0, this.settings.rounding_mode ?? 'nearest', order.service_percent ?? '0');
             const done = {
                 uid: order.uid,
                 number: payload.local_number,
@@ -452,6 +549,9 @@ export const usePos = defineStore('pos', {
                 subtotal: pricedAll.subtotal,
                 tax: pricedAll.tax,
                 discount: pricedAll.discount,
+                service: pricedAll.service,
+                order_type: order.order_type ?? null,
+                tip,
                 rounding: pricedAll.rounding,
                 total: pricedAll.total,
                 payments: payments.map((p) => ({ name: [this.paymentMethods.find((m) => m.id === p.method_id)?.name, p.label].filter(Boolean).join(' · '), amount: p.amount, tendered: p.amount })),
@@ -520,7 +620,7 @@ export const usePos = defineStore('pos', {
             const { data } = await axios.post(route('pos.sessions.close', this.session.id), { counted_cash: countedCash, reason, device_id: deviceId(), force });
             this.session = null;
             await this.saveSnapshot();
-            this.orders = [emptyOrder()];
+            this.orders = [this.freshOrder()];
             this.currentUid = this.orders[0].uid;
             return data.report;
         },

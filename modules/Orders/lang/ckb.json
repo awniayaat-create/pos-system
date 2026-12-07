@@ -103,5 +103,11 @@
     "Hide keypad": "شاردنەوەی تەختەی ژمارە",
     ":change% vs yesterday": ":change% بەراورد بە دوێنێ",
     "Average order": "مامناوەندی داواکاری",
-    "Refunds today": "گەڕاندنەوەکانی ئەمڕۆ"
+    "Refunds today": "گەڕاندنەوەکانی ئەمڕۆ",
+    "Tip": "بەخشیش",
+    "Keep the change": "ماوەکە بکە بە بەخشیش",
+    "Split between": "دابەشکردن بەسەر",
+    "Each pays": "هەریەکە دەدات",
+    "Cashiers can take tips": "کاشێر دەتوانێت بەخشیش وەربگرێت",
+    "Service charge": "خزمەتگوزاری"
 }

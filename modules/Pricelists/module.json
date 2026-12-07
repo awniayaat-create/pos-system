@@ -1,0 +1,14 @@
+{
+    "name": "Pricelists",
+    "title": { "ar": "قوائم الأسعار وأنواع الطلب", "en": "Price lists & order types" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Pricing", "Orders", "Customers"],
+    "provider": "Modules\\Pricelists\\PricelistsServiceProvider",
+    "permissions": [
+        { "key": "pricelists.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "pricelists", "route": "admin.pricelists.index", "label": "Price lists", "icon": "tags", "group": "catalog", "permission": "pricelists.manage", "order": 45 }
+    ]
+}
