@@ -1,4 +1,4 @@
-# 0018 — Cashier sounds and 3D views
+# 0019 — Cashier sounds and 3D views
 
 ## Context
 Cashiers work by ear: a register beeps on every scan, rings on a sale and buzzes on a mistake, so their eyes stay on the
@@ -34,3 +34,25 @@ what matters (a table whose food is ready, where a product sits, a shelf running
   edited on the floors page next to a live 3D preview and sent to the cashier and waiter apps.
 - `FloorView.vue` switches 2D / 3D per device; `UiTour` (design system) is a guided tour with a spotlight, a pulsing
   beacon and Back / Next / Skip, remembered per device; it explains the 3D view the first time it opens.
+
+### Store map: shelves and product locations in 3D (phase 3)
+- `modules/StoreMap` (requires Catalog, Inventory): `store_areas` (a grid of 50 cm cells), `store_fixtures` (shelf,
+  wall shelf, fridge, freezer, display table, pallet, checkout, entrance; position, footprint, rotation = the side the
+  products face, levels, places per level) and `store_slots` (product on a level and position, optional refill
+  minimum). Products come through `ProductCatalog`, quantities through `StockLevels`; a slot is "low" under its minimum,
+  or when empty without one.
+- `SaveAreaLayout` saves an area at once in a transaction (fixtures added, moved, removed, and their slots), refusing
+  fixtures past the edge, places that are not on the fixture and two products in one place.
+- `/store-map` (staff, phones and tablets): the shop in 3D, a search by name, SKU or barcode (on the device first, then
+  `storemap.find`) that flies the camera to the place and pins a marker with fixture, level and position; fixture code
+  markers carry the number of places to refill, and a side list says what to bring. `?product=ID` opens on a product.
+- `/admin/store-map`: the editor (drag fixtures, turn them, fill levels by searching or scanning, live 3D preview).
+- The cashier screen gets a "Where is it?" button (`pos-extension.js`, `pos.bootstrap` adds `storemap` once an area
+  exists); the warehouse app gets a tab and a "Show on the shelves" link through `stock_app.modes` entries with `link`
+  (a generic addition to the app: modes that are pages of their own).
+- Geometry and lookups live in `store-layout.js` (tested in Node); `three/store-scene.js` builds the meshes.
+
+## Consequences
+- three.js adds a ~195 kB (gzip) chunk, loaded only by the 3D views and cached by the service worker.
+- 3D needs WebGL; without it the floor falls back to the 2D plan and the store map keeps its lists and search.
+- Store map data is read online (cashier "Where is it?" says so when offline).

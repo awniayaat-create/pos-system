@@ -16,7 +16,11 @@ const tabs = computed(() => [
     { key: 'lookup', label: t('Look up'), icon: 'search' },
     ...(props.canAdjust ? [{ key: 'count', label: t('Count'), icon: 'clipboard-list' }, { key: 'receive', label: t('Receive'), icon: 'package-check' }] : []),
     ...(purchasesMode.value ? [{ key: 'purchases', label: t('Purchase orders'), icon: 'shopping-bag' }] : []),
+    // Modes that are pages of their own (the store map): a link in the tab bar.
+    ...props.modes.filter((m) => m.link).map((m) => ({ key: m.key, label: m.label, icon: m.icon ?? 'circle', href: m.link })),
 ]);
+// Links about the product just looked up (where it sits on the shelves…).
+const productLinks = computed(() => props.modes.filter((m) => m.link && m.product_param));
 const tab = ref('lookup');
 const scanner = ref(null);
 const message = ref(null); // { tone, text }
@@ -201,6 +205,9 @@ const toneClass = { success: 'bg-success/15 text-success', danger: 'bg-danger/15
                     <p class="num text-sm text-muted">{{ found.product.sku }} · {{ t('Price') }} {{ money(found.product.price) }} · {{ t('Cost') }} {{ money(found.product.cost) }}</p>
                     <div v-for="q in found.on_hand" :key="q.location_id" class="flex justify-between border-t border-line/60 pt-2"><span>{{ q.location }}</span><span class="num font-semibold">{{ q.quantity }}</span></div>
                     <p v-if="!found.on_hand.length" class="text-sm text-muted">{{ t('None in stock') }}</p>
+                    <a v-for="m in productLinks" :key="m.key" :href="`${m.link}?${m.product_param}=${found.product.id}`" class="flex items-center justify-center gap-2 rounded-control border border-line py-2 text-sm font-medium text-primary hover:bg-primary/5">
+                        <UiIcon :name="m.icon ?? 'map-pin'" :size="16" />{{ m.product_label ?? m.label }}
+                    </a>
                 </div>
                 <p v-else class="py-10 text-center text-muted">{{ t('Scan a product to see its stock on every shelf.') }}</p>
             </template>
@@ -279,9 +286,12 @@ const toneClass = { success: 'bg-success/15 text-success', danger: 'bg-danger/15
         </main>
 
         <nav class="fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface" :style="{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }">
-            <button v-for="x in tabs" :key="x.key" type="button" class="flex flex-col items-center gap-1 py-2 text-xs" :class="tab === x.key ? 'text-primary' : 'text-muted'" @click="switchTab(x.key)">
-                <UiIcon :name="x.icon" :size="20" />{{ x.label }}
-            </button>
+<template v-for="x in tabs" :key="x.key">
+                <a v-if="x.href" :href="x.href" class="flex flex-col items-center gap-1 py-2 text-xs text-muted"><UiIcon :name="x.icon" :size="20" />{{ x.label }}</a>
+                <button v-else type="button" class="flex flex-col items-center gap-1 py-2 text-xs" :class="tab === x.key ? 'text-primary' : 'text-muted'" @click="switchTab(x.key)">
+                    <UiIcon :name="x.icon" :size="20" />{{ x.label }}
+                </button>
+            </template>
         </nav>
     </div>
 </template>

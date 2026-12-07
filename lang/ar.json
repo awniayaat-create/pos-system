@@ -218,5 +218,12 @@
     "Error": "خطأ",
     "Skip": "تخطي",
     "Got it": "فهمت",
-    "Next": "التالي"
+    "Next": "التالي",
+    "Zoom in": "تكبير",
+    "Zoom out": "تصغير",
+    "Reset view": "العرض الكامل",
+    "View from above": "عرض من الأعلى",
+    "Turn slowly": "تدوير بطيء",
+    "Loading the 3D view…": "جاري تحميل العرض ثلاثي الأبعاد…",
+    "Entrance": "المدخل"
 }

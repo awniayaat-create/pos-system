@@ -100,7 +100,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Every feature ships with feature tests.
 
 - Sounds: `resources/js/sound` (Web Audio cues, no files; `sound.play('scan')`, `useSound()`), shop defaults `sound.*`
-  shared as `app.sound`, device choice in localStorage; cashier wiring in `Orders/resources/js/pos/sounds.js`. See `docs/adr/0018-cashier-sounds-and-3d-views.md`.
+  shared as `app.sound`, device choice in localStorage; cashier wiring in `Orders/resources/js/pos/sounds.js`. See `docs/adr/0019-cashier-sounds-and-3d-views.md`.
 - 3D: `resources/js/three/stage.js` (lazy three.js stage, hotspots = HTML pinned to 3D points, picking, camera moves) and
   `layout.js` (pure geometry, tested). Restaurant floor in 3D: `Components/Floor3D.vue` + `three/floor-scene.js`, floors'
   `markers` (points of interest). Guided tours: `UiTour` (`resources/js/ui/components/tour.js`).
+- `modules/StoreMap`: areas, fixtures (shelf/fridge/… with rotation, levels) and slots (product per level/position) in 3D;
+  `/store-map` finder, `/admin/store-map` editor, cashier "Where is it?" (`pos.bootstrap`), warehouse app link mode.
