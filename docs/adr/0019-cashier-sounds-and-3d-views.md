@@ -1,4 +1,4 @@
-# 0018 — Cashier sounds and 3D views
+# 0019 — Cashier sounds and 3D views
 
 ## Context
 Cashiers work by ear: a register beeps on every scan, rings on a sale and buzzes on a mistake, so their eyes stay on the
