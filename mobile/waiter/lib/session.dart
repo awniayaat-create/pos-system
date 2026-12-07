@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'sound.dart';
 import 'strings.dart';
 
 /// The signed-in server and token, kept on the phone.
@@ -12,6 +13,7 @@ class Session {
     appLanguage.value = s._prefs.getString('language') ?? 'ar';
     final server = s.server, token = s._prefs.getString('token');
     if (server != null && token != null) s.api = Api(server, token: token);
+    await sounds.load(s._prefs);
     return s;
   }
 
@@ -22,6 +24,14 @@ class Session {
   String? get email => _prefs.getString('email');
   int? get configId => _prefs.getInt('config');
   set configId(int? id) => id == null ? _prefs.remove('config') : _prefs.setInt('config', id);
+
+  /// The floor plan as a grid of tiles ("2d") or the 3D hall ("3d", the default).
+  String get floorView => _prefs.getString('floor_view') ?? '3d';
+  set floorView(String v) => _prefs.setString('floor_view', v);
+
+  /// Guided tours are shown once per phone.
+  bool tourSeen(String key) => _prefs.getBool('tour.$key') ?? false;
+  Future<void> markTourSeen(String key) => _prefs.setBool('tour.$key', true);
 
   Future<void> signIn(String server, String email, String password) async {
     final api = Api(server);

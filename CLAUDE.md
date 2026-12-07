@@ -47,6 +47,8 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `App\Core\Subscription`, `EnsureSubscription` middleware, `subscription:keys` / `subscription:issue`. See `docs/adr/0011-subscriptions-kurdish-sms.md`.
 - `mobile/waiter`: Flutter waiter app (Android) on `GET /api/v1/pos/restaurant/waiter` + the ticket API; `flutter analyze && flutter test`,
   APK built by `.github/workflows/waiter-app.yml`.
+  It has the 3D hall (`lib/floor3d`: pure geometry + a CustomPainter, pins as widgets), a guided tour (`lib/tour.dart`) and
+  the cashier's sounds drawn as WAV in Dart (`lib/sound_synth.dart`, played by `audioplayers`; shop defaults come as `sound`).
 - Vendor server (`SUBSCRIPTION_VENDOR`): public `/signup` and `/admin/shops` to issue codes (`SubscriptionCode::issue`).
 - User guide: `resources/docs/guide.ar.md` at `/help`. Tax report (`report_sales_taxes`) and the accountant's workbook
   (`App\Core\Export\Xlsx`, `/admin/reports/accounting.xlsx`). See `docs/adr/0012-signup-guide-tax-export.md`.

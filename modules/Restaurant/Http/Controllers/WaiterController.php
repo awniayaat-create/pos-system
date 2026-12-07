@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Http\Controllers;
 
+use App\Core\Sound\SoundDefaults;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class WaiterController extends Controller
         return response()->json($this->data($request, $sessions, $catalog, $restaurant) + [
             'currency' => config('pos.currency'),
             'decimals' => (int) config('pos.currency_decimals', 0),
+            'sound' => SoundDefaults::forClients(),
         ]);
     }
 

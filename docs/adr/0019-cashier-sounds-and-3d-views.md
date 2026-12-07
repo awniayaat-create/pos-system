@@ -56,3 +56,12 @@ what matters (a table whose food is ready, where a product sits, a shelf running
 - three.js adds a ~195 kB (gzip) chunk, loaded only by the 3D views and cached by the service worker.
 - 3D needs WebGL; without it the floor falls back to the 2D plan and the store map keeps its lists and search.
 - Store map data is read online (cashier "Where is it?" says so when offline).
+
+## Waiter app (Flutter)
+
+The Android waiter app (`mobile/waiter`) follows the same choices without a WebGL engine: the hall is drawn
+by a `CustomPainter` from pure geometry (`lib/floor3d/geometry.dart`, the same grid and chair rules as
+`resources/js/three/layout.js`), faces sorted far to near, and the pins are ordinary widgets placed at
+projected points, so they stay sharp and tappable. Sounds are the same cue lists rendered to WAV bytes in
+Dart and played with `audioplayers`; `GET /api/v1/pos/restaurant/waiter` returns the shop's `sound` defaults
+(`App\Core\Sound\SoundDefaults`, shared with the web), and the phone keeps its own choice in its preferences.

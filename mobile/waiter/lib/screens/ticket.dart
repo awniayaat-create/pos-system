@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../models.dart';
 import '../money.dart';
+import '../sound.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'options_sheet.dart';
@@ -58,7 +59,10 @@ class _TicketScreenState extends State<TicketScreen> with SingleTickerProviderSt
   }
 
   Future<void> _add(Product p) async {
-    if (!p.available) return _toast(tr('sold_out'));
+    if (!p.available) {
+      sounds.play('warning');
+      return _toast(tr('sold_out'));
+    }
     final groups = _data.groupsFor(p.id);
     var options = <Option>[];
     if (groups.isNotEmpty) {
@@ -66,16 +70,25 @@ class _TicketScreenState extends State<TicketScreen> with SingleTickerProviderSt
       if (picked == null) return;
       options = picked;
     }
+    sounds.play('add');
     setState(() => _ticket!.add(p, options));
   }
 
   void _setQty(TicketLine line, double q) {
-    if (!_ticket!.setQuantity(line, q)) return _toast(tr('ask_manager'));
+    final before = line.quantity;
+    if (!_ticket!.setQuantity(line, q)) {
+      sounds.play('warning');
+      return _toast(tr('ask_manager'));
+    }
+    sounds.play(q < before ? 'remove' : 'add');
     setState(() {});
   }
 
   Future<void> _note(TicketLine line) async {
-    if (line.sent > 0) return _toast(tr('ask_manager'));
+    if (line.sent > 0) {
+      sounds.play('warning');
+      return _toast(tr('ask_manager'));
+    }
     final ctl = TextEditingController(text: line.note);
     final note = await showDialog<String>(
       context: context,
@@ -97,9 +110,11 @@ class _TicketScreenState extends State<TicketScreen> with SingleTickerProviderSt
     try {
       final saved = await widget.api.save(t, send: send);
       setState(() => _ticket = saved);
+      sounds.play(send ? 'paid' : 'success');
       _toast(tr(send ? 'sent_ok' : 'saved'), good: true);
     } on ApiError catch (e) {
       if (e.body?['ticket'] is Map<String, dynamic>) setState(() => _ticket = Ticket.fromJson(e.body!['ticket']));
+      sounds.play(e.reason == 'conflict' ? 'warning' : 'error');
       final key = switch (e.reason) { 'conflict' => 'conflict', 'closed' => 'closed', 'void_not_allowed' => 'ask_manager', 'no_permission' => 'no_permission', _ => 'no_server' };
       _toast(e.message ?? tr(key));
     } finally {
