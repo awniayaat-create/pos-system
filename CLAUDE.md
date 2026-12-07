@@ -57,6 +57,10 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `modules/SelfOrder` (public `/s/{token}` menu for table QR codes and kiosks, orders become `self` channel orders)
   and `modules/CustomerDisplay` (BroadcastChannel to a second window, signed link for a tablet). See `docs/adr/0014-self-ordering-and-customer-display.md`.
 
+- `modules/Staff` (clock in/out by PIN at a register, monthly hours, commission per order on `OrderPaid`) and
+  `modules/Serials` (serial/IMEI per unit, warranty months, `pos_order_lines.serials`, cashier `pos.payChecks` and the
+  `LineInfo` slot). See `docs/adr/0015-staff-attendance-serials-warranty.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.

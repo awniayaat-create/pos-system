@@ -40,6 +40,8 @@ const qr = computed(() => (r.value.show_qr ? qrSvg(r.value.number) : null));
             </div>
             <p v-if="line.discount" class="small">{{ L('discount', 'Discount') }} −{{ m(line.discount) }}</p>
             <p v-if="line.note" class="small">{{ line.note }}</p>
+            <p v-for="serial in line.serials ?? []" :key="serial" class="small">{{ L('serial', 'S/N') }} <span dir="ltr">{{ serial }}</span></p>
+            <p v-if="line.warranty" class="small">{{ L('warranty', 'Warranty until') }} <span dir="ltr">{{ line.warranty }}</span></p>
         </div>
         <hr />
         <div v-if="r.show_taxes && r.tax" class="row"><span>{{ L('subtotal', 'Subtotal') }}</span><span class="num">{{ m(r.subtotal) }}</span></div>

@@ -46,6 +46,8 @@ class SyncOrdersRequest extends FormRequest
             'orders.*.lines.*.option_ids.*' => ['integer'],
             'orders.*.lines.*.note' => ['nullable', 'string', 'max:255'],
             'orders.*.lines.*.refunded_line_id' => ['nullable', 'integer'],
+            'orders.*.lines.*.serials' => ['nullable', 'array', 'max:100'],
+            'orders.*.lines.*.serials.*' => ['string', 'max:64'],
             'orders.*.lines.*.combo' => ['nullable', 'array'],
             'orders.*.lines.*.combo.key' => ['required_with:orders.*.lines.*.combo', 'string', 'max:64'],
             'orders.*.lines.*.combo.product_id' => ['required_with:orders.*.lines.*.combo', 'integer'],

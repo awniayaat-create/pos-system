@@ -67,6 +67,7 @@ export const usePos = defineStore('pos', {
         newOrderHooks: [],    // modules' (order) => void on every new order (default order type…)
         printKitchen: null,   // set by a module (Restaurant): kitchen tickets => prints them at the stations
         beforePay: [],        // modules' async (order) => void, run before an order is recorded (send to kitchen…)
+        payChecks: [],        // modules' (order) => true when they stop the payment (and show why), e.g. missing serial numbers
         afterPay: [],         // modules' (order, payments, priced) => void, once it is saved on the device (points…)
     }),
 
@@ -474,6 +475,7 @@ export const usePos = defineStore('pos', {
                     price_overridden: false,
                     refunded_line_id: l.id,
                     combo: l.combo ?? null,
+                    serials: l.serials ?? [],
                     note: '',
                 });
             }
@@ -527,6 +529,7 @@ export const usePos = defineStore('pos', {
                     option_ids: (l.options ?? []).map((o) => o.id),
                     note: l.note || null,
                     refunded_line_id: l.refunded_line_id ?? null,
+                    ...(l.serials?.length ? { serials: l.serials } : {}),
                     ...(l.combo ? { combo: { key: l.combo.key, product_id: l.combo.product_id, item_id: l.combo.item_id } } : {}),
                 })),
                 payments: payments.map((p) => ({ method_id: p.method_id, amount: p.amount, reference: p.reference ?? null, ...(p.foreign_amount ? { foreign_amount: p.foreign_amount, rate: p.rate } : {}) })),

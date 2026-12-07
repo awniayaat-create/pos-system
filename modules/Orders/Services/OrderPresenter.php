@@ -53,6 +53,7 @@ class OrderPresenter
                 'name' => $l->name,
                 'options' => $l->options ?? [],
                 'combo' => $l->combo,
+                'serials' => $l->serials ?? [],
                 'quantity' => (string) $l->quantity,
                 'uom' => $l->uom,
                 'unit_price' => $l->unit_price,

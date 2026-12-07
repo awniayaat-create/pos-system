@@ -40,6 +40,8 @@ export function layoutReceipt(r, labels = {}) {
         row(`${qty(line.quantity)} × ${m(line.unit_price)}`, m(line.total));
         if (line.discount) text(`${L('discount', 'Discount')} −${m(line.discount)}`, { align: 'start', size: 0.9 });
         if (line.note) text(line.note, { align: 'start', size: 0.9 });
+        for (const serial of line.serials ?? []) text(`${L('serial', 'S/N')} \u2066${serial}\u2069`, { align: 'start', size: 0.9 });
+        if (line.warranty) text(`${L('warranty', 'Warranty until')} \u2066${line.warranty}\u2069`, { align: 'start', size: 0.9 });
     }
     rule();
 

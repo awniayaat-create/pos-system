@@ -1,0 +1,16 @@
+{
+    "name": "Staff",
+    "title": { "ar": "الموظفين والدوام والعمولات", "en": "Staff, attendance and commissions" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Orders"],
+    "provider": "Modules\\Staff\\StaffServiceProvider",
+    "permissions": [
+        { "key": "attendance.clock", "defaults": ["manager", "cashier", "waiter", "driver", "stock_keeper", "accountant"] },
+        { "key": "staff.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "staff", "route": "admin.staff.index", "label": "Staff", "icon": "id-card", "group": "system", "permission": "staff.manage", "order": 15 },
+        { "key": "staff.attendance", "route": "admin.staff.attendance", "label": "Attendance", "icon": "fingerprint", "group": "system", "permission": "staff.manage", "order": 16 }
+    ]
+}
