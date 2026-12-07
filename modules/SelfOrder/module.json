@@ -1,0 +1,14 @@
+{
+    "name": "SelfOrder",
+    "title": { "ar": "الطلب الذاتي (QR وكشك)", "en": "Self-ordering (QR and kiosk)" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Channels"],
+    "provider": "Modules\\SelfOrder\\SelfOrderServiceProvider",
+    "permissions": [
+        { "key": "self_order.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "self-order", "route": "admin.self-order.index", "label": "QR menu and kiosk", "icon": "qr-code", "group": "restaurant", "permission": "self_order.manage", "order": 60 }
+    ]
+}

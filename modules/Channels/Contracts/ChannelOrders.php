@@ -30,4 +30,7 @@ interface ChannelOrders
     public function dispatch(string $uuid, string $courier): ChannelOrderData;
 
     public function delivered(string $uuid): ChannelOrderData;
+
+    /** Makes a channel another module needs (self-ordering at the tables) if it is not there yet. */
+    public function ensureChannel(string $code, string $name, string $kind = 'web', ?string $color = null): void;
 }
