@@ -40,6 +40,11 @@ class PurchasingServiceProvider extends ModuleServiceProvider
                 'hint' => $p['overdue'] ? __(':amount overdue', ['amount' => Money::format($p['overdue'])]) : __(':amount due this week', ['amount' => Money::format($p['due_week'])])]];
         }, priority: 45);
 
+        // The warehouse app can receive purchase orders by scanning.
+        $this->app->make(Hooks::class)->add('stock_app.modes', fn (array $modes, $user) => $user?->hasPermission('purchases.manage')
+            ? [...$modes, ['key' => 'purchases', 'orders' => route('stock-app.purchases'), 'receive' => route('stock-app.purchases.receive', ['order' => '__ID__'])]]
+            : $modes);
+
         $this->app->make(Hooks::class)->add('manager.sections', function ($user) {
             if (! $user?->hasPermission('purchases.view')) {
                 return [];

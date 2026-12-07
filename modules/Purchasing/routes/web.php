@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Purchasing\Http\Controllers\BillController;
 use Modules\Purchasing\Http\Controllers\PurchaseOrderController;
+use Modules\Purchasing\Http\Controllers\ScanReceiveController;
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('permission:purchases.view')->group(function () {
@@ -21,4 +22,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('bills', [BillController::class, 'store'])->name('bills.store');
     });
     Route::post('bills/{bill}/pay', [BillController::class, 'pay'])->middleware('permission:payables.pay')->name('bills.pay');
+});
+
+Route::middleware(['auth', 'permission:purchases.manage'])->prefix('stock-app/purchases')->name('stock-app.')->group(function () {
+    Route::get('/', [ScanReceiveController::class, 'index'])->name('purchases');
+    Route::post('{order}/receive', [ScanReceiveController::class, 'receive'])->whereNumber('order')->name('purchases.receive');
 });

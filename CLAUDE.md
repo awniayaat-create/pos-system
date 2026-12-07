@@ -66,6 +66,10 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `StockOperations::deliver` and `CustomerStatements::charge`). ZATCA QR: `App\Core\Zatca\ZatcaQr` + `resources/js/zatca.js`.
   See `docs/adr/0016-accounting-invoices-zatca.md`.
 
+- `modules/Reservations` (bookings per table on a timeline, WhatsApp confirm/remind via `MessageSender`, public `/book`,
+  tables via `Restaurant\Contracts\TableDirectory`) and the warehouse app `/stock-app` (Inventory: lookup, scan counts,
+  receiving; modules add modes with the `stock_app.modes` hook, Purchasing adds purchase orders). See `docs/adr/0017-reservations-warehouse-app.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.
