@@ -14,6 +14,9 @@ import { registerOffline } from '../../pos/offline';
 import { loadExtensions } from '../../pos/extensions';
 import { connectBridge } from '@modules/Receipts/resources/js/bridge';
 import { buildReceipt } from '../../pos/receipt';
+import { wireSounds } from '../../pos/sounds';
+import { useSound } from '@/Composables/useSound';
+import SoundButton from '@/Components/SoundButton.vue';
 import ProductGrid from '../../pos/components/ProductGrid.vue';
 import VariantModal from '../../pos/components/VariantModal.vue';
 import OrderPanel from '../../pos/components/OrderPanel.vue';
@@ -35,6 +38,8 @@ const { money } = useMoney();
 const { can } = useCan();
 
 const pos = usePos();
+const sound = useSound();
+const stopSounds = wireSounds(pos, sound);
 pos.boot({ ...props, settings: { ...props.settings, currency: page.props.app.currency } });
 const { session, orders, currentUid, online, pendingCount, rejectedCount, cashier } = storeToRefs(pos);
 
@@ -82,7 +87,6 @@ function onKeydown(e) {
 function scanned(code) {
     if (!session.value) return;
     const line = pos.scan(code);
-    beep(!!line && line !== 'sold_out');
     if (line === 'sold_out') return soldOut();
     if (!line) window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: `${t('Unknown barcode')}: ${code}` } }));
 }
@@ -90,27 +94,8 @@ function searchEnter() {
     const code = search.value.trim();
     const line = code ? pos.scan(code) : null;
     if (line === 'sold_out') return soldOut();
-    if (line) {
-        beep(true);
-        search.value = '';
-    }
+    if (line) search.value = '';
 }
-let audio;
-function beep(ok) {
-    try {
-        audio ??= new AudioContext();
-        const o = audio.createOscillator();
-        const g = audio.createGain();
-        o.frequency.value = ok ? 1200 : 300;
-        g.gain.value = 0.05;
-        o.connect(g).connect(audio.destination);
-        o.start();
-        o.stop(audio.currentTime + (ok ? 0.06 : 0.25));
-    } catch {
-        // no audio
-    }
-}
-
 // Weighable products read the scale through the bridge when one is connected.
 // Products with options (size, extras) ask for them first.
 function soldOut() {
@@ -204,6 +189,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
+    stopSounds();
 });
 </script>
 
@@ -248,6 +234,7 @@ onBeforeUnmount(() => {
             </div>
             <span v-if="rejectedCount" class="rounded-full bg-danger px-2 py-1 text-xs font-semibold text-white" :title="t('Orders the server refused')">{{ rejectedCount }}</span>
 
+            <SoundButton />
             <button type="button" class="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-ink/5" :title="t('Switch cashier')" @click="modals.cashierPin = true">
                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{{ cashier?.name?.charAt(0) }}</span>
                 <span class="hidden text-sm xl:block">{{ cashier?.name }}</span>

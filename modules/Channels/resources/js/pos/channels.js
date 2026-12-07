@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import axios from 'axios';
+import { sound } from '@/sound';
 
 const toast = (type, message) => window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }));
 
@@ -188,20 +189,6 @@ export const useChannels = defineStore('channels', {
     },
 });
 
-let audio;
 function chime() {
-    try {
-        audio ??= new AudioContext();
-        [880, 1320].forEach((f, i) => {
-            const o = audio.createOscillator();
-            const g = audio.createGain();
-            o.frequency.value = f;
-            g.gain.value = 0.06;
-            o.connect(g).connect(audio.destination);
-            o.start(audio.currentTime + i * 0.18);
-            o.stop(audio.currentTime + i * 0.18 + 0.15);
-        });
-    } catch {
-        // no audio
-    }
+    sound.play('notify');
 }

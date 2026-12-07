@@ -96,6 +96,11 @@ class CoreServiceProvider extends ServiceProvider
         $settings->register('company.address', 'Company', 'text', null, 'Address');
         $settings->register('company.tax_id', 'Company', 'text', null, 'Tax number');
         $settings->register('appearance.primary_color', 'Appearance', 'color', '#4f46e5', 'Brand colour');
+        // Cashier sounds: the shop's defaults; each device can still change its own.
+        $settings->register('sound.enabled', 'Sound', 'boolean', true, 'Play sounds on the cashier screen');
+        $settings->register('sound.volume', 'Sound', 'number', 60, 'Sound volume (0 to 100)');
+        $settings->register('sound.theme', 'Sound', 'select', 'classic', 'Sound style', ['classic' => 'Classic register', 'soft' => 'Soft', 'digital' => 'Digital']);
+        $settings->register('sound.keys', 'Sound', 'boolean', false, 'Click on every key press');
         $settings->register('locale.default', 'Language', 'select', 'ar', 'Default language', ['ar' => 'العربية', 'ckb' => 'کوردی', 'en' => 'English']);
     }
 }

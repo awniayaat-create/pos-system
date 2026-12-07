@@ -98,3 +98,6 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - Thin controllers; validation in FormRequests or `$request->validate`; work in `Actions` (one verb each, e.g. `PayOrder`).
 - Every financial write inside `DB::transaction`, events dispatched after commit.
 - Every feature ships with feature tests.
+
+- Sounds: `resources/js/sound` (Web Audio cues, no files; `sound.play('scan')`, `useSound()`), shop defaults `sound.*`
+  shared as `app.sound`, device choice in localStorage; cashier wiring in `Orders/resources/js/pos/sounds.js`. See `docs/adr/0018-cashier-sounds-and-3d-views.md`.

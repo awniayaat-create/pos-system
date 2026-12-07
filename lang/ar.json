@@ -198,5 +198,22 @@
     "Your name": "اسمك",
     "a month": "شهرياً",
     "Contacted": "تم التواصل",
-    "Rejected": "مرفوض"
+    "Rejected": "مرفوض",
+    "Sound": "الصوت",
+    "Play sounds on the cashier screen": "تشغيل الأصوات في شاشة الكاشير",
+    "Sound volume (0 to 100)": "مستوى الصوت (0 إلى 100)",
+    "Sound style": "نمط الصوت",
+    "Classic register": "كاشير كلاسيكي",
+    "Soft": "ناعم",
+    "Digital": "رقمي",
+    "Click on every key press": "نقرة مع كل ضغطة زر",
+    "Sounds": "الأصوات",
+    "Shop defaults": "إعدادات المحل",
+    "Play sounds on this device": "تشغيل الأصوات على هذا الجهاز",
+    "Volume": "مستوى الصوت",
+    "Try them": "جرّبها",
+    "Scan": "مسح",
+    "Add item": "إضافة منتج",
+    "Warning": "تنبيه",
+    "Error": "خطأ"
 }
