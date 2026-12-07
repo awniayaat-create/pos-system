@@ -76,7 +76,9 @@ class SalesRecorder
                 'net' => array_sum(array_column($lines, 'net')),
                 'tax' => array_sum(array_column($lines, 'tax')),
                 'discount' => array_sum(array_column($lines, 'discount')),
+                'service' => $order->serviceCharge,
                 'total' => $order->total,
+                'tip' => $order->tip,
                 'cost' => array_sum(array_column($lines, 'cost')),
                 'ordered_at' => $order->orderedAt->utc(),
             ]);

@@ -11,7 +11,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\TaxData;
+use Modules\Orders\Contracts\ComboMenus;
 use Modules\Orders\Contracts\CustomerAccounts;
+use Modules\Orders\Contracts\OrderPricing;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Contracts\StoredValue;
@@ -47,6 +49,8 @@ class RecordOrder
         private PromotionPolicy $promotions,
         private ProductOptions $options,
         private StoredValue $storedValue,
+        private OrderPricing $orderPricing,
+        private ComboMenus $combos,
     ) {}
 
     /**
@@ -79,6 +83,24 @@ class RecordOrder
         }
 
         $orderedAt = isset($input['ordered_at']) ? CarbonImmutable::parse($input['ordered_at']) : CarbonImmutable::now();
+
+        // Price list and order type (dine-in with service, delivery prices…). A refund keeps the original's.
+        $pricelistId = isset($input['pricelist_id']) ? (int) $input['pricelist_id'] : null;
+        if ($pricelistId && ! $isRefund && ! $this->orderPricing->pricelistExists($pricelistId)) {
+            $flags[] = ['type' => 'pricelist_unknown', 'pricelist_id' => $pricelistId];
+            $pricelistId = null;
+        }
+        $orderType = isset($input['order_type_id']) ? $this->orderPricing->orderType((int) $input['order_type_id']) : null;
+        if (isset($input['order_type_id']) && ! $orderType && ! $isRefund) {
+            $flags[] = ['type' => 'order_type_unknown', 'order_type_id' => (int) $input['order_type_id']];
+        }
+        $servicePercent = $isRefund ? (string) (float) $refundOf->service_percent : ($orderType['service_percent'] ?? '0');
+        if ($isRefund) {
+            $pricelistId = $refundOf->pricelist_id;
+            $orderType = $refundOf->order_type_id ? ['id' => $refundOf->order_type_id, 'name' => $refundOf->order_type] : null;
+        }
+        $combos = [];
+
         $lineDiscounts = [];
         $lineOptions = [];
         $catalogPrices = [];
@@ -106,10 +128,19 @@ class RecordOrder
                 }
             }
             $lineOptions[$i] = $picked['options'];
-            $catalogPrice = $product->price + $picked['extra'];
+            $listPrice = $pricelistId && ! $isRefund ? $this->orderPricing->unitPrice($pricelistId, $product, $qty, $orderedAt) : null;
+            $catalogPrice = ($listPrice ?? $product->price) + $picked['extra'];
 
             $unitPrice = (int) $line['unit_price'];
-            if ($unitPrice !== $catalogPrice && ! $isRefund) {
+            if (isset($line['combo']) && ! $isRefund) {
+                // A combo's items share its price: checked together below.
+                $key = (string) $line['combo']['key'];
+                $combos[$key]['product_id'] ??= (int) $line['combo']['product_id'];
+                $combos[$key]['lines'][] = $i;
+                $combos[$key]['quantity'] ??= $qty;
+                $combos[$key]['same'] = ($combos[$key]['same'] ?? true) && $combos[$key]['product_id'] === (int) $line['combo']['product_id'] && $combos[$key]['quantity'] === $qty;
+                $catalogPrice = $unitPrice;
+            } elseif ($unitPrice !== $catalogPrice && ! $isRefund) {
                 if (! $this->allowed($cashier, 'pos.price_override', $input['approvals']['price'] ?? null, $approvals)) {
                     $flags[] = ['type' => 'price_not_allowed', 'line' => $i, 'catalog' => $catalogPrice, 'sold' => $unitPrice];
                 }
@@ -145,6 +176,33 @@ class RecordOrder
             $priceLines[] = new PriceLine($unitPrice, $qty, $this->taxesFor($product->taxes, $line), $discount, $amount);
         }
 
+        // Combos: the items' prices must add up to the combo's price and the picks must make the combo.
+        $comboNames = [];
+        foreach ($combos as $key => $combo) {
+            $lines = array_map(fn ($i) => $input['lines'][$i], $combo['lines']);
+            $resolved = $combo['same'] ? $this->combos->resolve($combo['product_id'], array_map(fn ($l) => (int) $l['combo']['item_id'], $lines)) : null;
+            $matches = $resolved !== null;
+            foreach ($lines as $l) {
+                $matches = $matches && ($resolved['products'][(int) $l['combo']['item_id']] ?? null) === (int) $l['product_id'];
+            }
+            $comboProduct = $this->catalog->find($combo['product_id']);
+            $expected = null;
+            if ($matches && $comboProduct) {
+                $base = ($pricelistId ? $this->orderPricing->unitPrice($pricelistId, $comboProduct, $combo['quantity'], $orderedAt) : null) ?? $comboProduct->price;
+                $expected = $base + $resolved['extra'];
+            }
+            $sold = array_sum(array_map(fn ($l) => (int) $l['unit_price'], $lines));
+            if ($expected !== $sold && ! $this->allowed($cashier, 'pos.price_override', $input['approvals']['price'] ?? null, $approvals)) {
+                $flags[] = ['type' => 'combo_not_valid', 'combo' => $combo['product_id'], 'expected' => $expected, 'sold' => $sold];
+            }
+            if ($expected !== $sold) {
+                foreach ($combo['lines'] as $i) {
+                    $catalogPrices[$i] = -1; // marked as a changed price
+                }
+            }
+            $comboNames[$key] = $resolved['name'] ?? $comboProduct?->name ?? '';
+        }
+
         $orderDiscount = (string) ($input['order_discount_percent'] ?? '0');
         if (Money::fromMajor($orderDiscount, 3) > 0) {
             $needed = Money::fromMajor($orderDiscount, 3) > Money::fromMajor($maxDiscount, 3) ? 'pos.discount_over_limit' : 'pos.discount';
@@ -160,7 +218,7 @@ class RecordOrder
             }
         }
 
-        $priced = $this->pricing->price($priceLines, $orderDiscount, (int) Setting::get('pricing.cash_rounding', 0), (string) Setting::get('pricing.rounding_mode', 'nearest'));
+        $priced = $this->pricing->price($priceLines, $orderDiscount, (int) Setting::get('pricing.cash_rounding', 0), (string) Setting::get('pricing.rounding_mode', 'nearest'), $servicePercent);
         if (isset($input['total']) && (int) $input['total'] !== $priced->total) {
             $flags[] = ['type' => 'total_mismatch', 'device' => (int) $input['total'], 'server' => $priced->total];
         }
@@ -169,7 +227,9 @@ class RecordOrder
         if ($customerId && ! $this->customers->exists($customerId)) {
             throw new OrderRejected('customer_unknown', __('Unknown customer.'));
         }
-        $payments = $this->payments($input['payments'], $config->paymentMethodIds, $priced->total, $isRefund, $customerId);
+        // A tip is paid with the order, on top of its total (sales only).
+        $tip = $isRefund ? 0 : (int) ($input['tip'] ?? 0);
+        $payments = $this->payments($input['payments'], $config->paymentMethodIds, $priced->total + $tip, $isRefund, $customerId);
 
         // Credit beyond the customer's limit: the goods are gone, so record it and tell the manager.
         $credit = $payments['credit'];
@@ -186,7 +246,7 @@ class RecordOrder
             }
         }
 
-        return DB::transaction(function () use ($customerId, $input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts, $lineOptions, $catalogPrices) {
+        return DB::transaction(function () use ($customerId, $input, $session, $cashier, $flags, $approvals, $isRefund, $refundOf, $products, $priced, $payments, $orderDiscount, $lineDiscounts, $lineOptions, $catalogPrices, $pricelistId, $orderType, $servicePercent, $tip, $comboNames) {
             $order = Order::create([
                 'client_uuid' => $input['client_uuid'],
                 'pos_session_id' => $session->id,
@@ -195,6 +255,9 @@ class RecordOrder
                 'user_id' => $cashier->id,
                 'customer_id' => $input['customer_id'] ?? null,
                 'channel' => $input['channel'] ?? null,
+                'pricelist_id' => $pricelistId,
+                'order_type_id' => $orderType['id'] ?? null,
+                'order_type' => $orderType['name'] ?? null,
                 'state' => 'paid',
                 'is_refund' => $isRefund,
                 'refunded_order_id' => $refundOf?->id,
@@ -202,8 +265,11 @@ class RecordOrder
                 'subtotal' => $priced->subtotal,
                 'tax_total' => $priced->tax,
                 'discount_total' => $priced->discount,
+                'service_percent' => $servicePercent,
+                'service_charge' => $priced->service,
                 'rounding' => $priced->rounding,
                 'total' => $priced->total,
+                'tip' => $tip,
                 'paid_total' => array_sum(array_column($payments['rows'], 'amount')),
                 'change' => $payments['change'],
                 'note' => $input['note'] ?? null,
@@ -226,6 +292,10 @@ class RecordOrder
                     'product_id' => $product->id,
                     'name' => $product->name,
                     'options' => $lineOptions[$i] ?: null,
+                    'combo' => isset($line['combo']) ? [
+                        'key' => (string) $line['combo']['key'], 'product_id' => (int) $line['combo']['product_id'], 'item_id' => (int) $line['combo']['item_id'],
+                        'name' => $comboNames[(string) $line['combo']['key']] ?? ($isRefund ? ($refundOf->lines->firstWhere('id', $line['refunded_line_id'] ?? null)?->combo['name'] ?? null) : null),
+                    ] : null,
                     'quantity' => $line['quantity'],
                     'uom' => $product->uom,
                     'unit_price' => (int) $line['unit_price'],

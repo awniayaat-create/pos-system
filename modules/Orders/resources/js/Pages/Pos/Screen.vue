@@ -56,6 +56,7 @@ const pinRequest = ref({ permission: null, kind: null });
 const labels = computed(() => ({
     copy: t('COPY'), refund: t('REFUND'), cashier: t('Cashier'), discount: t('Discount'), discounts: t('Discounts'),
     subtotal: t('Subtotal'), rounding: t('Rounding'), total: t('TOTAL'), change: t('Change'), tax_id: t('Tax no.'),
+    service: t('Service charge'), tip: t('Tip'),
 }));
 const receiptContext = (copy = false) => ({ settings: props.settings, config: props.config, currency: page.props.app.currency, dir: page.props.app.dir, copy });
 
@@ -130,6 +131,11 @@ function variantChosen(v) {
 }
 async function addFromGrid(product) {
     if (product.available === false) return soldOut();
+    if (pos.comboPicker) {
+        const picks = await pos.comboPicker(product);
+        if (picks === null) return; // cancelled
+        if (picks) return pos.addCombo(product, picks);
+    }
     product = await pickVariant(product);
     if (!product) return; // closed without a choice
     let options = [];

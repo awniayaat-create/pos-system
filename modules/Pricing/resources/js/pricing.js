@@ -28,8 +28,9 @@ function taxLine(net, qtyMilli, taxes = []) {
  * @param {string} orderDiscountPercent
  * @param {number} cashRounding
  * @param {string} roundingMode nearest | down | up
+ * @param {string} servicePercent service charge on the lines' totals (dine-in), untaxed
  */
-export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0, roundingMode = 'nearest') {
+export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0, roundingMode = 'nearest', servicePercent = '0') {
     const rows = lines.map((line) => {
         const qtyMilli = fromMajor(String(line.quantity), 3);
         const gross = divRound(line.unit_price * qtyMilli, 1000);
@@ -51,8 +52,9 @@ export function priceOrder(lines, orderDiscountPercent = '0', cashRounding = 0, 
     });
 
     const sum = (key) => priced.reduce((s, l) => s + l[key], 0);
-    const total = sum('total');
+    const service = percent(sum('total'), String(servicePercent ?? '0'));
+    const total = sum('total') + service;
     const rounded = roundTo(total, cashRounding, roundingMode);
 
-    return { lines: priced, subtotal: sum('subtotal'), tax: sum('tax'), discount: sum('discount'), rounding: rounded - total, total: rounded };
+    return { lines: priced, subtotal: sum('subtotal'), tax: sum('tax'), discount: sum('discount'), service, rounding: rounded - total, total: rounded };
 }

@@ -60,6 +60,8 @@ const groupColumns = computed(() => [
             {{ t('Net before tax') }}: <span class="num text-ink">{{ f.money(summary.net) }}</span>
             · {{ t('Tax') }}: <span class="num text-ink">{{ f.money(summary.tax) }}</span>
             · {{ t('Discounts') }}: <span class="num text-ink">{{ f.money(summary.discount) }}</span>
+            <template v-if="summary.service"> · {{ t('Service charge') }}: <span class="num text-ink">{{ f.money(summary.service) }}</span></template>
+            <template v-if="summary.tips"> · {{ t('Tips') }}: <span class="num text-ink">{{ f.money(summary.tips) }}</span></template>
             <template v-if="canProfit"> · {{ t('Cost of goods') }}: <span class="num text-ink">{{ f.money(summary.cost) }}</span></template>
         </p>
 

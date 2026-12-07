@@ -32,6 +32,7 @@ export function layoutReceipt(r, labels = {}) {
     // Dates and phone numbers read left to right even on an Arabic receipt (LRI … PDI).
     row(r.number, `\u2066${r.date}\u2069`, { size: 0.9 });
     row(`${L('cashier', 'Cashier')}: ${r.cashier}`, r.customer ?? '', { size: 0.9 });
+    if (r.order_type) text(r.order_type, { bold: true });
     rule();
 
     for (const line of r.lines) {
@@ -45,9 +46,11 @@ export function layoutReceipt(r, labels = {}) {
     if (r.show_taxes && r.tax) row(L('subtotal', 'Subtotal'), m(r.subtotal));
     if (r.show_taxes) for (const t of r.taxes ?? []) row(t.name, m(t.amount), { size: 0.9 });
     if (r.discount) row(L('discounts', 'Discounts'), `−${m(r.discount)}`, { size: 0.9 });
+    if (r.service) row(L('service', 'Service'), m(r.service), { size: 0.9 });
     if (r.rounding) row(L('rounding', 'Rounding'), m(r.rounding), { size: 0.9 });
     row(L('total', 'TOTAL'), `${m(r.total)} ${r.currency.symbol ?? ''}`.trim(), { size: 1.3, bold: true });
     for (const p of r.payments ?? []) row(p.name, m(p.tendered ?? p.amount));
+    if (r.tip) row(L('tip', 'Tip'), m(r.tip));
     if (r.change) row(L('change', 'Change'), m(r.change), { bold: true });
     for (const block of r.blocks ?? []) text(block, { size: 0.9 });
     if (r.show_qr) ops.push({ type: 'qr', text: String(r.number) });

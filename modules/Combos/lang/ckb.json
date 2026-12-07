@@ -1,0 +1,21 @@
+{
+    "Combo saved.": "ژەمەکە پاشەکەوت کرا.",
+    "Combo deleted.": "ژەمەکە سڕایەوە.",
+    "Main": "سەرەکی",
+    "Side": "لاوەکی",
+    "Drink": "خواردنەوە",
+    "Delete this combo?": "ئەم ژەمە بسڕدرێتەوە؟",
+    "Combos": "ژەمە تێکەڵەکان",
+    "A meal at one price: the customer picks one item from each group, and each item leaves stock and goes to the kitchen.": "ژەمێک بە یەک نرخ: کڕیار لە هەر گرووپێک یەک دانە هەڵدەبژێرێت، هەر دانەیەک لە کۆگا کەم دەبێتەوە و دەچێتە چێشتخانە.",
+    "New combo": "ژەمی نوێ",
+    "Combo": "ژەم",
+    "Groups": "گرووپەکان",
+    "No combos yet": "هێشتا ژەم نییە",
+    "Make a product such as “Shawarma meal” in the catalog, then give it groups here.": "بەرهەمێک وەک «ژەمی شاوەرمە» لە کەتەلۆگ دروست بکە، پاشان لێرە گرووپی بۆ دابنێ.",
+    "Combo product": "بەرهەمی ژەم",
+    "The product the cashier taps; its price is the combo’s price.": "ئەو بەرهەمەی کاشێر لێی دەدات؛ نرخەکەی نرخی ژەمەکەیە.",
+    "Group name": "ناوی گرووپ",
+    "+ extra": "+ زیادە",
+    "Add a group": "گرووپێک زیاد بکە",
+    "Add to order": "زیادکردن بۆ داواکاری"
+}

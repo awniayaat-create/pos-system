@@ -1,0 +1,14 @@
+{
+    "name": "Combos",
+    "title": { "ar": "الوجبات المركّبة", "en": "Combos" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders"],
+    "provider": "Modules\\Combos\\CombosServiceProvider",
+    "permissions": [
+        { "key": "combos.manage", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "combos", "route": "admin.combos.index", "label": "Combos", "icon": "sandwich", "group": "catalog", "permission": "combos.manage", "order": 35 }
+    ]
+}

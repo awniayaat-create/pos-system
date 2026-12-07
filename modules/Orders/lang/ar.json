@@ -103,5 +103,11 @@
     "Hide keypad": "إخفاء لوحة الأرقام",
     ":change% vs yesterday": ":change% مقارنة بالأمس",
     "Average order": "متوسط الطلب",
-    "Refunds today": "مرتجعات اليوم"
+    "Refunds today": "مرتجعات اليوم",
+    "Tip": "بقشيش",
+    "Keep the change": "خلّي الباقي بقشيش",
+    "Split between": "تقسيم على",
+    "Each pays": "كل واحد يدفع",
+    "Cashiers can take tips": "الكاشير يكدر ياخذ بقشيش",
+    "Service charge": "الخدمة"
 }

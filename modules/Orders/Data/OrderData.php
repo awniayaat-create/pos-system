@@ -25,5 +25,9 @@ final class OrderData
         public readonly CarbonImmutable $orderedAt,
         public readonly ?string $clientUuid = null,
         public readonly ?string $channel = null,
+        // Service charge (part of the total) and tip (paid on top, the staff's).
+        public readonly int $serviceCharge = 0,
+        public readonly int $tip = 0,
+        public readonly ?string $orderType = null,
     ) {}
 }

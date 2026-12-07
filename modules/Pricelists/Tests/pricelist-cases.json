@@ -1,0 +1,22 @@
+{
+    "items": [
+        { "id": 1, "product_id": null, "category_id": null, "min_quantity": "0", "type": "percent", "fixed_price": 0, "percent": "5" },
+        { "id": 2, "product_id": null, "category_id": 7, "min_quantity": "0", "type": "percent", "fixed_price": 0, "percent": "10" },
+        { "id": 3, "product_id": 10, "category_id": null, "min_quantity": "0", "type": "fixed", "fixed_price": 9000, "percent": "0" },
+        { "id": 4, "product_id": 10, "category_id": null, "min_quantity": "12", "type": "fixed", "fixed_price": 8000, "percent": "0" },
+        { "id": 5, "product_id": 20, "category_id": null, "min_quantity": "0", "type": "percent", "fixed_price": 0, "percent": "-15" },
+        { "id": 6, "product_id": 30, "category_id": null, "min_quantity": "0", "type": "percent", "fixed_price": 0, "percent": "12.5" }
+    ],
+    "cases": [
+        { "name": "everything rule", "product": { "id": 99, "parent_id": null, "category_id": null, "price": 1000 }, "quantity": "1", "expected": 950 },
+        { "name": "category beats everything", "product": { "id": 98, "parent_id": null, "category_id": 7, "price": 1000 }, "quantity": "1", "expected": 900 },
+        { "name": "product beats category", "product": { "id": 10, "parent_id": null, "category_id": 7, "price": 10000 }, "quantity": "1", "expected": 9000 },
+        { "name": "wholesale from 12", "product": { "id": 10, "parent_id": null, "category_id": 7, "price": 10000 }, "quantity": "12", "expected": 8000 },
+        { "name": "below the minimum", "product": { "id": 10, "parent_id": null, "category_id": 7, "price": 10000 }, "quantity": "11.999", "expected": 9000 },
+        { "name": "refund quantity counts as positive", "product": { "id": 10, "parent_id": null, "category_id": 7, "price": 10000 }, "quantity": "-12", "expected": 8000 },
+        { "name": "variant takes its parent's rule", "product": { "id": 11, "parent_id": 10, "category_id": 7, "price": 10000 }, "quantity": "1", "expected": 9000 },
+        { "name": "negative percent adds (delivery prices)", "product": { "id": 20, "parent_id": null, "category_id": null, "price": 2000 }, "quantity": "1", "expected": 2300 },
+        { "name": "percent rounds half away from zero", "product": { "id": 30, "parent_id": null, "category_id": null, "price": 250 }, "quantity": "1", "expected": 219 }
+    ],
+    "empty": { "name": "no rule", "items": [], "product": { "id": 1, "parent_id": null, "category_id": null, "price": 500 }, "quantity": "1", "expected": null }
+}

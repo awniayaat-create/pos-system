@@ -23,11 +23,12 @@ use Modules\Pricing\Data\PricedOrder;
  *      each tax = round(base × rate), the last included tax takes the remainder so base + taxes = net
  *   7. excluded taxes on the base: percent → round(base × rate); fixed → round(amount × quantity)
  *   8. total    = base + all taxes
- * Order: totals are sums; cash rounding adjusts the grand total (rounding line).
+ * Order: totals are sums; a service charge (dine-in "خدمة") is a percent of the
+ * lines' totals, untaxed; cash rounding adjusts the grand total (rounding line).
  */
 class StandardPriceCalculator implements PriceCalculator
 {
-    public function price(array $lines, string $orderDiscountPercent = '0', int $cashRounding = 0, string $roundingMode = 'nearest'): PricedOrder
+    public function price(array $lines, string $orderDiscountPercent = '0', int $cashRounding = 0, string $roundingMode = 'nearest', string $servicePercent = '0'): PricedOrder
     {
         $rows = [];
         foreach ($lines as $line) {
@@ -59,7 +60,9 @@ class StandardPriceCalculator implements PriceCalculator
             'tax' => $l['tax'], 'total' => $l['total'], 'taxes' => $l['taxes'],
         ], $priced);
 
-        $total = array_sum(array_column($priced, 'total'));
+        $linesTotal = array_sum(array_column($priced, 'total'));
+        $service = Money::percent($linesTotal, $servicePercent);
+        $total = $linesTotal + $service;
         $rounded = Money::roundTo($total, $cashRounding, $roundingMode);
 
         return new PricedOrder(
@@ -67,6 +70,7 @@ class StandardPriceCalculator implements PriceCalculator
             subtotal: array_sum(array_column($priced, 'subtotal')),
             tax: array_sum(array_column($priced, 'tax')),
             discount: array_sum(array_column($priced, 'discount')),
+            service: $service,
             rounding: $rounded - $total,
             total: $rounded,
         );
