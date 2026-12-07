@@ -15,6 +15,7 @@
         { "key": "receipts", "route": "admin.pickings.index", "label": "Receipts & transfers", "icon": "truck", "group": "inventory", "permission": "stock.view", "order": 20 },
         { "key": "expiry", "route": "admin.stock.expiry", "label": "Expiring soon", "icon": "calendar-x", "group": "inventory", "permission": "stock.view", "order": 25 },
         { "key": "counts", "route": "admin.counts.index", "label": "Stock counts", "icon": "clipboard-list", "group": "inventory", "permission": "stock.view", "order": 30 },
+        { "key": "stock-app", "route": "stock-app.show", "label": "Warehouse app", "icon": "scan-barcode", "group": "inventory", "permission": "stock.view", "order": 35 },
         { "key": "stock-moves", "route": "admin.stock.moves", "label": "Stock moves", "icon": "arrow-down-up", "group": "inventory", "permission": "stock.view", "order": 40 },
         { "key": "inventory-setup", "route": "admin.inventory.setup", "label": "Warehouses & suppliers", "icon": "boxes", "group": "inventory", "permission": "stock.configure", "order": 50 }
     ]

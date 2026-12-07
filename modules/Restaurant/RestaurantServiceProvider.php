@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\Event;
 use Modules\Orders\Contracts\KitchenQueue;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Orders\Events\OrderPaid;
+use Modules\Restaurant\Contracts\TableDirectory;
 use Modules\Restaurant\Listeners\CloseTicketOnPayment;
 use Modules\Restaurant\Services\EloquentProductOptions;
+use Modules\Restaurant\Services\EloquentTableDirectory;
 use Modules\Restaurant\Services\RestaurantCatalog;
 use Modules\Restaurant\Services\StationKitchenQueue;
 
@@ -24,6 +26,7 @@ class RestaurantServiceProvider extends ModuleServiceProvider
     {
         $this->app->singleton(ProductOptions::class, EloquentProductOptions::class);
         $this->app->singleton(KitchenQueue::class, StationKitchenQueue::class);
+        $this->app->singleton(TableDirectory::class, EloquentTableDirectory::class);
     }
 
     protected function bootModule(): void

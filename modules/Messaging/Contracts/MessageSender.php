@@ -12,6 +12,9 @@ interface MessageSender
      */
     public function send(?string $phone, string $text, string $kind, ?int $customerId = null, ?int $userId = null, ?array $template = null, bool $forceLink = false): array;
 
+    /** Can a message go out with nobody pressing send (WhatsApp Cloud API or SMS always)? */
+    public function automatic(): bool;
+
     /** The shop's name as messages sign it. */
     public function shop(): string;
 }

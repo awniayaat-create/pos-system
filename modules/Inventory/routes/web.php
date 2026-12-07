@@ -5,6 +5,7 @@ use Modules\Inventory\Http\Controllers\CountController;
 use Modules\Inventory\Http\Controllers\ExpiryController;
 use Modules\Inventory\Http\Controllers\PickingController;
 use Modules\Inventory\Http\Controllers\SetupController;
+use Modules\Inventory\Http\Controllers\StockAppController;
 use Modules\Inventory\Http\Controllers\StockController;
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
@@ -41,5 +42,18 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('suppliers', [SetupController::class, 'saveSupplier'])->name('suppliers.store');
         Route::put('suppliers/{supplier}', [SetupController::class, 'saveSupplier'])->name('suppliers.update');
         Route::put('registers', [SetupController::class, 'registers'])->name('registers');
+    });
+});
+
+// The warehouse app on a phone: scan to look up, count and receive.
+Route::middleware(['auth', 'permission:stock.view'])->prefix('stock-app')->name('stock-app.')->group(function () {
+    Route::get('/', [StockAppController::class, 'show'])->name('show');
+    Route::get('lookup', [StockAppController::class, 'lookup'])->name('lookup');
+    Route::get('counts/{count}', [StockAppController::class, 'count'])->name('counts.show');
+    Route::middleware('permission:stock.adjust')->group(function () {
+        Route::post('counts', [StockAppController::class, 'startCount'])->name('counts.store');
+        Route::post('counts/{count}/scan', [StockAppController::class, 'scan'])->name('counts.scan');
+        Route::post('counts/{count}/validate', [StockAppController::class, 'validateCount'])->name('counts.validate');
+        Route::post('receive', [StockAppController::class, 'receive'])->name('receive');
     });
 });

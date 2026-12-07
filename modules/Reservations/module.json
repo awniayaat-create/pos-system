@@ -1,0 +1,14 @@
+{
+    "name": "Reservations",
+    "title": { "ar": "حجز الطاولات", "en": "Table reservations" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Restaurant", "Messaging"],
+    "provider": "Modules\\Reservations\\ReservationsServiceProvider",
+    "permissions": [
+        { "key": "reservations.manage", "defaults": ["manager", "cashier", "waiter"] }
+    ],
+    "menu": [
+        { "key": "reservations", "route": "admin.reservations.index", "label": "Reservations", "icon": "calendar-check", "group": "restaurant", "permission": "reservations.manage", "order": 5 }
+    ]
+}
