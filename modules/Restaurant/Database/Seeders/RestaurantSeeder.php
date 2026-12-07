@@ -46,7 +46,15 @@ class RestaurantSeeder extends Seeder
         Station::create(['name' => 'المشويات', 'category_ids' => [$categories['Grills'], $categories['Sandwiches']], 'printer' => 'kitchen', 'is_active' => true]);
         Station::create(['name' => 'البار', 'category_ids' => [$categories['Hot drinks']], 'printer' => null, 'is_active' => true]);
 
-        $hall = Floor::create(['pos_config_id' => $configId, 'name' => 'الصالة', 'sort' => 1]);
+        $hall = Floor::create(['pos_config_id' => $configId, 'name' => 'الصالة', 'sort' => 1, 'markers' => [
+            ['type' => 'kitchen', 'label' => 'المطبخ', 'x' => 21, 'y' => 1, 'w' => 3, 'h' => 3],
+            ['type' => 'cashier', 'label' => null, 'x' => 21, 'y' => 6, 'w' => 3, 'h' => 2],
+            ['type' => 'restroom', 'label' => null, 'x' => 21, 'y' => 12, 'w' => 3, 'h' => 3],
+            ['type' => 'bar', 'label' => 'بار العصائر', 'x' => 11, 'y' => 11, 'w' => 6, 'h' => 1],
+            ['type' => 'entrance', 'label' => null, 'x' => 14, 'y' => 15, 'w' => 3, 'h' => 1],
+            ['type' => 'plant', 'label' => null, 'x' => 11, 'y' => 14, 'w' => 1, 'h' => 1],
+            ['type' => 'plant', 'label' => null, 'x' => 19, 'y' => 14, 'w' => 1, 'h' => 1],
+        ]]);
         $n = 0;
         foreach ([1, 5, 9, 13, 17] as $x) {
             foreach ([1, 6] as $y) {

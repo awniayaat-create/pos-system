@@ -10,7 +10,15 @@ class Floor extends Model
 {
     protected $table = 'restaurant_floors';
 
-    protected $fillable = ['pos_config_id', 'name', 'sort'];
+    protected $fillable = ['pos_config_id', 'name', 'sort', 'markers'];
+
+    /** Points of interest shown in 3D: [{type, label, x, y, w, h}]. */
+    public const MARKER_TYPES = ['entrance', 'kitchen', 'cashier', 'bar', 'restroom', 'plant'];
+
+    protected function casts(): array
+    {
+        return ['markers' => 'array'];
+    }
 
     public function tables(): HasMany
     {

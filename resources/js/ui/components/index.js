@@ -13,3 +13,4 @@ export { default as UiStatCard } from './UiStatCard.vue';
 export { default as UiTable } from './UiTable.vue';
 export { default as UiToaster } from './UiToaster.vue';
 export { default as UiToggle } from './UiToggle.vue';
+export { default as UiTour } from './UiTour.vue';

@@ -26,7 +26,7 @@ class RestaurantCatalog
     public function floors(int $configId): array
     {
         return Floor::forRegister($configId)->with(['tables' => fn ($q) => $q->where('is_active', true)])->get()
-            ->map(fn (Floor $f) => ['id' => $f->id, 'name' => $f->name, 'tables' => $f->tables->map->toPos()->all()])->all();
+            ->map(fn (Floor $f) => ['id' => $f->id, 'name' => $f->name, 'markers' => $f->markers ?? [], 'tables' => $f->tables->map->toPos()->all()])->all();
     }
 
     public function stations(): array
