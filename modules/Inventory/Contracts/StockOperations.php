@@ -33,4 +33,13 @@ interface StockOperations
      * @return string the receipt's number
      */
     public function receive(array $lines, ?int $shelfId, ?int $supplierId, string $reference, int $userId): string;
+
+    /**
+     * Goods leaving to a customer outside the till (an invoice), or back (a credit note: negative quantity).
+     * Products that do not track stock are skipped. Returns the cost of what left, in minor units.
+     *
+     * @param  list<array{product_id: int, quantity: string}>  $lines
+     * @param  array{type: string, id: int, reference: string}  $reference
+     */
+    public function deliver(array $lines, ?int $shelfId, array $reference, int $userId): int;
 }

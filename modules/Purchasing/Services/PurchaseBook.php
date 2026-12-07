@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Inventory\Contracts\StockOperations;
 use Modules\Messaging\Contracts\MessageSender;
+use Modules\Purchasing\Events\SupplierBillRecorded;
+use Modules\Purchasing\Events\SupplierPaid;
 use Modules\Purchasing\Models\PurchaseOrder;
 use Modules\Purchasing\Models\SupplierBill;
 
@@ -137,12 +139,15 @@ class PurchaseBook
         $date ??= now(config('pos.timezone'))->toDateString();
         $days = max(0, (int) Setting::get('purchasing.payment_days', 30));
 
-        return SupplierBill::create([
+        $bill = SupplierBill::create([
             'number' => $this->nextNumber('BILL', SupplierBill::class), 'supplier_id' => $supplierId, 'purchase_order_id' => $orderId,
             'supplier_reference' => $reference ? mb_substr($reference, 0, 64) : null, 'total' => $total, 'bill_date' => $date,
             'due_on' => $dueOn ?? Carbon::parse($date)->addDays($days)->toDateString(),
             'state' => $total > 0 ? 'open' : 'paid', 'user_id' => $userId,
         ]);
+        SupplierBillRecorded::dispatch($bill->id, $bill->number, $supplierId, $total, $date, $orderId !== null, $userId);
+
+        return $bill;
     }
 
     public function pay(SupplierBill $bill, int $amount, string $method, ?string $reference, int $userId): SupplierBill
@@ -152,7 +157,8 @@ class PurchaseBook
             if ($amount <= 0 || $amount > $bill->balance()) {
                 throw ValidationException::withMessages(['amount' => __('Pay between 1 and what is left on the bill.')]);
             }
-            $bill->payments()->create(['amount' => $amount, 'method' => $method, 'reference' => $reference, 'paid_on' => now(config('pos.timezone'))->toDateString(), 'user_id' => $userId]);
+            $payment = $bill->payments()->create(['amount' => $amount, 'method' => $method, 'reference' => $reference, 'paid_on' => now(config('pos.timezone'))->toDateString(), 'user_id' => $userId]);
+            SupplierPaid::dispatch($payment->id, $bill->number, $bill->supplier_id, $amount, $method, $payment->paid_on->toDateString(), $userId);
             $bill->paid += $amount;
             $bill->state = $bill->balance() === 0 ? 'paid' : 'open';
             $bill->save();

@@ -102,4 +102,27 @@ class LedgerStockOperations implements StockOperations
     {
         return ($id ? StockLocation::internal()->find($id) : null) ?? StockLocation::main();
     }
+
+    public function deliver(array $lines, ?int $shelfId, array $reference, int $userId): int
+    {
+        return DB::transaction(function () use ($lines, $shelfId, $reference, $userId) {
+            $shelf = $this->shelf($shelfId);
+            $customers = StockLocation::ofType('customer');
+            $products = $this->catalog->findMany(array_map(fn ($l) => (int) $l['product_id'], $lines));
+            $cost = 0;
+            foreach ($lines as $line) {
+                $product = $products[(int) $line['product_id']] ?? null;
+                $milli = Money::fromMajor((string) $line['quantity'], 3);
+                if (! $product?->tracksStock() || $milli === 0) {
+                    continue;
+                }
+                $back = $milli < 0;
+                $this->ledger->move($product->id, $back ? $customers : $shelf, $back ? $shelf : $customers, Money::toMajor(abs($milli), 3),
+                    ['unit_cost' => $product->cost, 'user_id' => $userId] + $reference);
+                $cost += Money::divRound($milli * $product->cost, 1000);
+            }
+
+            return $cost;
+        });
+    }
 }

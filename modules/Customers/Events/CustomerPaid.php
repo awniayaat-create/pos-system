@@ -10,5 +10,5 @@ class CustomerPaid implements ShouldDispatchAfterCommit
 {
     use Dispatchable;
 
-    public function __construct(public readonly int $customerId, public readonly int $amount, public readonly int $entryId) {}
+    public function __construct(public readonly int $customerId, public readonly int $amount, public readonly int $entryId, public readonly ?int $methodId = null) {}
 }

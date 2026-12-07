@@ -55,7 +55,7 @@ export function layoutReceipt(r, labels = {}) {
     if (r.tip) row(L('tip', 'Tip'), m(r.tip));
     if (r.change) row(L('change', 'Change'), m(r.change), { bold: true });
     for (const block of r.blocks ?? []) text(block, { size: 0.9 });
-    if (r.show_qr) ops.push({ type: 'qr', text: String(r.number) });
+    if (r.zatca || r.show_qr) ops.push({ type: 'qr', text: r.zatca ?? String(r.number) });
     for (const lineOfText of String(r.footer ?? '').split('\n')) text(lineOfText);
     ops.push({ type: 'feed' });
     return ops;
