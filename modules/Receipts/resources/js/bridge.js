@@ -39,6 +39,12 @@ export function createBridge(baseUrl, { fetchImpl = (...a) => fetch(...a), token
             return true;
         },
 
+        /** A label picture (canvas) to a label printer (TSPL) or a receipt printer's roll. */
+        async printLabel(canvas, { printer = null, widthMm, heightMm, gapMm = 2, copies = 1 } = {}) {
+            await call('/label', { image: canvas.toDataURL('image/png').split(',')[1], width_mm: widthMm, height_mm: heightMm, gap_mm: gapMm, copies, printer }, 20000);
+            return true;
+        },
+
         openDrawer: () => call('/drawer', {}),
 
         /** { grams, stable } */

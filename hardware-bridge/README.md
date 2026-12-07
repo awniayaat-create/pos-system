@@ -9,6 +9,7 @@
 | المسار | الوظيفة |
 |---|---|
 | `GET /status` | الاسم والإصدار والأجهزة المضبوطة |
+| `POST /label` | `{ "image": "<PNG base64>", "width_mm": 40, "height_mm": 30, "gap_mm": 2, "copies": 5, "printer": "labels" }` (TSPL label printers; a receipt printer prints them on its roll) |
 | `POST /print` | `{ "image": "<PNG base64>", "cut": true, "open_drawer": false }` |
 | `POST /drawer` | فتح درج النقود (عبر الطابعة) |
 | `GET /scale` | `{ "grams": 1250, "stable": true }` |

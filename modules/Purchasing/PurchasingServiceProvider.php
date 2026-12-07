@@ -7,6 +7,7 @@ use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Money\Money;
 use App\Core\Settings\SettingsRegistry;
 use Modules\Inventory\Contracts\StockOperations;
+use Modules\Purchasing\Models\PurchaseOrder;
 use Modules\Purchasing\Models\SupplierBill;
 use Modules\Purchasing\Services\PurchaseBook;
 
@@ -44,6 +45,19 @@ class PurchasingServiceProvider extends ModuleServiceProvider
         $this->app->make(Hooks::class)->add('stock_app.modes', fn (array $modes, $user) => $user?->hasPermission('purchases.manage')
             ? [...$modes, ['key' => 'purchases', 'orders' => route('stock-app.purchases'), 'receive' => route('stock-app.purchases.receive', ['order' => '__ID__'])]]
             : $modes);
+
+        // Labels for what arrived: /admin/labels?source=purchase&id=7 (received quantity, or ordered when not received yet).
+        $this->app->make(Hooks::class)->add('labels.source', function (array $items, string $source, int $id) {
+            if ($source !== 'purchase' || ! ($order = PurchaseOrder::with('lines')->find($id))) {
+                return $items;
+            }
+            foreach ($order->lines as $line) {
+                $qty = (float) $line->received_quantity > 0 ? (float) $line->received_quantity : (float) $line->quantity;
+                $items[$line->product_id] = ($items[$line->product_id] ?? 0) + $qty;
+            }
+
+            return $items;
+        });
 
         $this->app->make(Hooks::class)->add('manager.sections', function ($user) {
             if (! $user?->hasPermission('purchases.view')) {

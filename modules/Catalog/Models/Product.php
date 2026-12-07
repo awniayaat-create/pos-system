@@ -32,7 +32,18 @@ class Product extends Model
             'pos_visible' => 'boolean',
             'available' => 'boolean',
             'weighable' => 'boolean',
+            'price_changed_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // New and repriced products need new shelf labels.
+        static::saving(function (Product $product) {
+            if (! $product->exists || $product->isDirty('price')) {
+                $product->price_changed_at = now();
+            }
+        });
     }
 
     protected static function newFactory(): ProductFactory

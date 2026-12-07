@@ -19,6 +19,9 @@ watch(filters, () => {
     timer = setTimeout(() => router.get(route('admin.products.index'), filters, { preserveState: true, replace: true }), 300);
 });
 const open = (row) => can('products.edit') && router.visit(route('admin.products.edit', row.id));
+// Price labels (the Labels module, when it is on): this page's products, or one product.
+const labels = () => can('labels.print') && route().has('admin.labels.index');
+const labelsFor = (rows) => route('admin.labels.index', { products: rows.map((r) => `${r.id}:1`).join(',') });
 const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: 'Service' };
 </script>
 
@@ -26,6 +29,7 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
     <Head :title="t('Products')" />
     <AdminLayout :title="t('Products')">
         <UiPageHeader :title="t('Products')" :description="t('Everything you sell, with prices, barcodes and taxes.')">
+            <UiButton v-if="labels() && products.data.length" variant="secondary" icon="tags" :href="labelsFor(products.data.filter((r) => r.type !== 'service'))">{{ t('Print labels') }}</UiButton>
             <UiButton v-if="can('products.edit')" icon="plus" :href="route('admin.products.create')">{{ t('New product') }}</UiButton>
         </UiPageHeader>
 
@@ -63,6 +67,7 @@ const typeLabel = { stockable: 'Stockable', consumable: 'Consumable', service: '
                 <template #cell-price="{ row }">
                     <div class="flex items-center justify-end gap-2">
                         <span class="font-medium">{{ money(row.price) }}</span>
+                        <UiButton v-if="labels() && row.type !== 'service'" size="sm" variant="ghost" icon="tags" :title="t('Print labels')" :href="labelsFor([row])" @click.stop />
                         <UiButton
                             v-if="can('products.availability')"
                             size="sm"

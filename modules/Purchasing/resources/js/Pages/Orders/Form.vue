@@ -9,7 +9,7 @@ import { useMoney } from '@/Composables/useMoney';
 import { useCan } from '@/Composables/useCan';
 import { fromMajor } from '@/pos-app/engine/money';
 
-const props = defineProps({ order: Object, lines: Array, suppliers: Array, shelves: Array, whatsapp: String });
+const props = defineProps({ order: Object, lines: Array, suppliers: Array, shelves: Array, whatsapp: String, labelsUrl: String });
 const { t } = useTrans();
 const { money, major, currency } = useMoney();
 const { can } = useCan();
@@ -83,6 +83,7 @@ const dirty = computed(() => form.isDirty || !props.order.id);
         <UiPageHeader :title="title" :description="t('What we ask the supplier for, and at what price.')">
             <Link :href="route('admin.purchases.index')" class="text-sm text-muted hover:text-ink">{{ t('Purchase orders') }}</Link>
             <UiBadge v-if="order.id" :tone="states[order.state][1]">{{ states[order.state][0] }}</UiBadge>
+            <Link v-if="labelsUrl" :href="labelsUrl"><UiButton variant="secondary" size="sm"><UiIcon name="tags" class="size-4" />{{ t('Print labels') }}</UiButton></Link>
         </UiPageHeader>
 
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
