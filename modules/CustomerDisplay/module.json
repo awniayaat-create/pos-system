@@ -1,0 +1,10 @@
+{
+    "name": "CustomerDisplay",
+    "title": { "ar": "شاشة الزبون", "en": "Customer display" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Orders", "Sessions"],
+    "provider": "Modules\\CustomerDisplay\\CustomerDisplayServiceProvider",
+    "permissions": [],
+    "menu": []
+}

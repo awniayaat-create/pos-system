@@ -54,6 +54,8 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - `modules/Pricelists` (price lists by product/category/quantity, customers' lists, order types with a service charge)
   and `modules/Combos` (one item per group, sold as item lines sharing the combo price), via `Orders\Contracts\OrderPricing`
   and `ComboMenus`; tips on `pos_orders.tip`. See `docs/adr/0013-pricelists-combos-order-types-tips.md`.
+- `modules/SelfOrder` (public `/s/{token}` menu for table QR codes and kiosks, orders become `self` channel orders)
+  and `modules/CustomerDisplay` (BroadcastChannel to a second window, signed link for a tablet). See `docs/adr/0014-self-ordering-and-customer-display.md`.
 
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).

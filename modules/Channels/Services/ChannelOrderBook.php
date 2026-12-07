@@ -39,6 +39,11 @@ class ChannelOrderBook implements ChannelOrders
 
     public function __construct(private ProductCatalog $catalog, private PriceCalculator $prices, private KitchenQueue $kitchen) {}
 
+    public function ensureChannel(string $code, string $name, string $kind = 'web', ?string $color = null): void
+    {
+        Channel::firstOrCreate(['code' => $code], ['name' => $name, 'kind' => $kind, 'color' => $color]);
+    }
+
     public function place(string $channel, array $order, ?int $userId = null): ChannelOrderData
     {
         $ch = Channel::where('code', $channel)->first();
