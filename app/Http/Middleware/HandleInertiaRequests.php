@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Core\Menu\MenuRegistry;
 use App\Core\Money\Money;
 use App\Core\Permissions\PermissionRegistry;
+use App\Core\Sound\SoundDefaults;
 use App\Core\Subscription\Subscription;
 use App\Models\Setting;
 use Illuminate\Http\Request;
@@ -44,12 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'primaryColor' => Setting::get('appearance.primary_color'),
                 'currency' => ['code' => Money::currency(), 'decimals' => Money::decimals(), 'symbol' => __(Money::currency())],
                 'foreignCurrencies' => config('pos.foreign_currencies'),
-                'sound' => [
-                    'enabled' => (bool) Setting::get('sound.enabled', true),
-                    'volume' => max(0, min(100, (int) Setting::get('sound.volume', 60))),
-                    'theme' => (string) Setting::get('sound.theme', 'classic'),
-                    'keys' => (bool) Setting::get('sound.keys', false),
-                ],
+                'sound' => SoundDefaults::forClients(),
             ],
             'menu' => fn () => app(MenuRegistry::class)->for($user),
             // Warnings before the subscription runs out (null while subscriptions are off).

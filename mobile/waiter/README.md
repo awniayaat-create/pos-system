@@ -4,12 +4,19 @@ The phone app for waiters: sign in to the shop's server, see the tables (free, t
 ready), take an order with the dish options and a note for the kitchen, then save it or send it
 to the kitchen. Arabic, Kurdish (Sorani) and English, right to left.
 
+The tables open in a 3D hall by default (tables and chairs coloured by their bill, the floor's points of
+interest from the dashboard, a pin above each table, drag to turn and pinch to zoom), with a tiles view
+one tap away. A guided tour explains the screen the first time. The app rings and vibrates when food is
+ready in the kitchen, on send/save and on errors, with the cashier's sounds (`lib/sound_synth.dart` draws
+them as WAV, so there are no audio files); the shop's `sound.*` settings are the defaults, and each phone
+can change them from the menu.
+
 It uses the same API as the web waiter screen (`/waiter`):
 
 | Call | What for |
 |---|---|
 | `POST /api/v1/auth/token` | sign in (email, password, device name) → token |
-| `GET /api/v1/pos/restaurant/waiter?config=` | registers, menu, floors and tables, dish options |
+| `GET /api/v1/pos/restaurant/waiter?config=` | registers, menu, floors (tables with shape and place, markers), dish options, sound defaults |
 | `GET /api/v1/pos/restaurant/floor/{config}` | open bills (every 15 seconds) |
 | `GET/PUT /api/v1/pos/restaurant/tickets/{uuid}` | read and save a bill; `send: true` sends what is new to the kitchen |
 

@@ -80,21 +80,37 @@ class OptionGroup {
 }
 
 class DiningTable {
-  DiningTable(this.id, this.floorId, this.name, this.seats);
-  factory DiningTable.fromJson(Map<String, dynamic> j) => DiningTable(_int(j['id']), _int(j['floor_id']), '${j['name']}', _int(j['seats']));
+  DiningTable(this.id, this.floorId, this.name, this.seats, {this.shape = 'square', this.x = 0, this.y = 0, this.w = 2, this.h = 2});
+  factory DiningTable.fromJson(Map<String, dynamic> j) => DiningTable(_int(j['id']), _int(j['floor_id']), '${j['name']}', _int(j['seats']),
+      shape: '${j['shape'] ?? 'square'}', x: _int(j['x']), y: _int(j['y']), w: j['w'] == null ? 2 : _int(j['w']), h: j['h'] == null ? 2 : _int(j['h']));
   final int id;
   final int floorId;
   final String name;
   final int seats;
+
+  /// square or round, and the place on the floor's grid (cells, from the top start corner).
+  final String shape;
+  final int x, y, w, h;
+}
+
+/// A point of interest on the floor (kitchen, cashier, entrance...), set in the dashboard.
+class FloorMarker {
+  FloorMarker(this.type, this.label, this.x, this.y, this.w, this.h);
+  factory FloorMarker.fromJson(Map<String, dynamic> j) => FloorMarker('${j['type']}', j['label'] as String?, _int(j['x']), _int(j['y']),
+      j['w'] == null ? 1 : _int(j['w']), j['h'] == null ? 1 : _int(j['h']));
+  final String type;
+  final String? label;
+  final int x, y, w, h;
 }
 
 class Floor {
-  Floor(this.id, this.name, this.tables);
-  factory Floor.fromJson(Map<String, dynamic> j) =>
-      Floor(_int(j['id']), '${j['name']}', [for (final t in (j['tables'] as List? ?? [])) DiningTable.fromJson(t)]);
+  Floor(this.id, this.name, this.tables, [this.markers = const []]);
+  factory Floor.fromJson(Map<String, dynamic> j) => Floor(_int(j['id']), '${j['name']}', [for (final t in (j['tables'] as List? ?? [])) DiningTable.fromJson(t)],
+      [for (final m in (j['markers'] as List? ?? [])) FloorMarker.fromJson(m)]);
   final int id;
   final String name;
   final List<DiningTable> tables;
+  final List<FloorMarker> markers;
 }
 
 /// An open bill as the floor plan sees it (no lines).
@@ -269,7 +285,8 @@ class WaiterData {
         },
         waiterName = '${j['waiter']?['name'] ?? ''}',
         currency = '${j['currency'] ?? 'IQD'}',
-        decimals = _int(j['decimals']);
+        decimals = _int(j['decimals']),
+        sound = j['sound'] is Map ? Map<String, dynamic>.from(j['sound'] as Map) : null;
 
   final List<({int id, String name})> registers;
   final int configId;
@@ -281,6 +298,9 @@ class WaiterData {
   final String waiterName;
   final String currency;
   final int decimals;
+
+  /// The shop's sound defaults (settings sound.*), or null from an older server.
+  final Map<String, dynamic>? sound;
 
   List<OptionGroup> groupsFor(int productId) => [for (final id in productGroups[productId] ?? const <int>[]) if (groups[id] != null) groups[id]!];
 }

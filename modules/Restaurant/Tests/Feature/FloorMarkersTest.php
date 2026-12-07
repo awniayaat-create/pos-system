@@ -71,6 +71,8 @@ class FloorMarkersTest extends TestCase
         Sanctum::actingAs(User::factory()->role('waiter')->create());
         $this->getJson('/api/v1/pos/restaurant/waiter?config='.$config->id)->assertOk()
             ->assertJsonPath('floors.0.markers.0.label', 'Juice')
-            ->assertJsonPath('floors.0.tables.0.shape', 'round');
+            ->assertJsonPath('floors.0.tables.0.shape', 'round')
+            ->assertJsonPath('sound.enabled', true)
+            ->assertJsonPath('sound.theme', 'classic');
     }
 }
