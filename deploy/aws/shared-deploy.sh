@@ -10,6 +10,9 @@ CADDYFILE="${CADDYFILE:-/home/ubuntu/headscale/Caddyfile}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE"
 dc() { sudo docker compose -f docker-compose.shared.yml "$@"; }
+# /download serves this folder; the app builds are uploaded into it by GitHub Actions.
+mkdir -p "$HERE/../../downloads"
+[ -f "$HERE/../../downloads/releases.json" ] || echo '{}' > "$HERE/../../downloads/releases.json"
 set_env() { sed -i "s#^$1=.*#$1=$2#" .env; }
 
 if [ ! -f .env ]; then

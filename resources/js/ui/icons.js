@@ -1,7 +1,7 @@
 // The icons the app uses, imported one by one so the bundle only carries these.
 // To use a new Lucide icon (https://lucide.dev/icons), add it here, or call
 // registerIcons() from a module's own code.
-import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload, TabletSmartphone, KeyRound, Usb, Plug, ListPlus, Armchair, Send, Split, MoveRight, Clock, Minus, Award, ConciergeBell, Pencil, Maximize, RotateCcw, Hourglass, Copy, DollarSign, MessageCircle, CalendarDays, Coins, Ban, Bike, Phone, MapPin, Headset, PackageCheck, Webhook, FlaskConical, Pause, ShoppingBag, ReceiptText, Calendar, Layers, CalendarX, QrCode, Gauge, Keyboard, Languages, Landmark, FileSpreadsheet, BookOpen, CircleHelp, Tags, Car, HandHeart, Monitor, Hash, FileText, Calculator, Fingerprint, BadgePercent, Sandwich, ScanLine, BookText, IdCard, CalendarCheck, Tablet, ListChecks, Building2, FileCheck, Divide, ShieldOff, Volume2, VolumeX, Rotate3d, Box, Compass, Square, LocateFixed, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Map as MapIcon, Footprints, Rows3, DoorOpen, Hand, Eye } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, Banknote, Bell, Blocks, CalendarClock, ChartColumn, Check, Circle, CircleAlert, CircleCheck, CreditCard, Delete, FolderTree, History, Image, Inbox, LayoutDashboard, LayoutGrid, Lock, LockOpen, LogOut, Menu, MonitorSmartphone, Package, Palette, PanelLeftClose, PanelLeftOpen, Percent, Play, Plus, Printer, Receipt, RefreshCw, Save, Scale, ScanBarcode, Search, SearchX, Settings, ShieldCheck, ShoppingCart, Smartphone, Sparkles, Store, SunMoon, Ticket, Trash2, TriangleAlert, Undo2, UserPlus, UserRound, Users, Wallet, X, Warehouse, Boxes, ArrowDownUp, ClipboardList, Truck, ChartLine, TrendingUp, FileDown, UsersRound, HandCoins, Utensils, ChefHat, Star, Gift, WifiOff, CloudUpload, TabletSmartphone, KeyRound, Usb, Plug, ListPlus, Armchair, Send, Split, MoveRight, Clock, Minus, Award, ConciergeBell, Pencil, Maximize, RotateCcw, Hourglass, Copy, DollarSign, MessageCircle, CalendarDays, Coins, Ban, Bike, Phone, MapPin, Headset, PackageCheck, Webhook, FlaskConical, Pause, ShoppingBag, ReceiptText, Calendar, Layers, CalendarX, QrCode, Gauge, Keyboard, Languages, Landmark, FileSpreadsheet, BookOpen, CircleHelp, Tags, Car, HandHeart, Monitor, Hash, FileText, Calculator, Fingerprint, BadgePercent, Sandwich, ScanLine, BookText, IdCard, CalendarCheck, Tablet, ListChecks, Building2, FileCheck, Divide, ShieldOff, Volume2, VolumeX, Rotate3d, Box, Compass, Square, LocateFixed, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Map as MapIcon, Footprints, Rows3, DoorOpen, Hand, Eye, Download, Server } from 'lucide-vue-next';
 
 export const icons = {
     'volume-2': Volume2,
@@ -118,6 +118,8 @@ export const icons = {
     'star': Star,
     'gift': Gift,
     'wifi-off': WifiOff,
+    'download': Download,
+    'server': Server,
     'cloud-upload': CloudUpload,
     'ban': Ban,
     'bike': Bike,

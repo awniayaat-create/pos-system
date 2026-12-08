@@ -45,8 +45,11 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - SMS (`modules/Messaging/Services/Sms.php`, http or twilio driver): off, fallback after the cloud, or always.
 - Subscriptions (`config/subscription.php`, off unless `SUBSCRIPTION_ENABLED`): Ed25519 codes `NQ1.…` checked by
   `App\Core\Subscription`, `EnsureSubscription` middleware, `subscription:keys` / `subscription:issue`. See `docs/adr/0011-subscriptions-kurdish-sms.md`.
-- `mobile/waiter`: Flutter waiter app (Android) on `GET /api/v1/pos/restaurant/waiter` + the ticket API; `flutter analyze && flutter test`,
-  APK built by `.github/workflows/waiter-app.yml`.
+- `mobile/waiter`: the Nuqta app (Flutter; Android, iPhone, Windows): home of screens from `GET /api/v1/app/screens`, native tables,
+  other screens in a web view signed in by `POST /api/v1/app/link` → `/app/open` (`AppScreenController`). Built by
+  `.github/workflows/apps.yml` and published on `/download` (`App\Support\AppReleases`, `public/downloads`). See `docs/adr/0020-nuqta-app-windows-iphone.md`.
+  Waiter part on `GET /api/v1/pos/restaurant/waiter` + the ticket API; `flutter analyze && flutter test`,
+  builds in `apps.yml`.
   It has the 3D hall (`lib/floor3d`: pure geometry + a CustomPainter, pins as widgets), a guided tour (`lib/tour.dart`) and
   the cashier's sounds drawn as WAV in Dart (`lib/sound_synth.dart`, played by `audioplayers`; shop defaults come as `sound`).
 - Vendor server (`SUBSCRIPTION_VENDOR`): public `/signup` and `/admin/shops` to issue codes (`SubscriptionCode::issue`).

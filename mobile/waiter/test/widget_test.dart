@@ -9,7 +9,7 @@ void main() {
     final session = await Session.load();
     await tester.pumpWidget(WaiterApp(session: session));
     await tester.pumpAndSettle();
-    expect(find.text('نقطة - النادل'), findsWidgets);
+    expect(find.text('نقطة'), findsWidgets);
     expect(find.text('دخول'), findsOneWidget);
   });
 }

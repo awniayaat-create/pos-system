@@ -22,6 +22,11 @@ services:
     container_name: nuqta-app
     command: web
     networks: [default, shared]
+    volumes:
+      - storage:/var/www/html/storage
+      # The apps and the offline edition offered on /download (uploaded by .github/workflows/apps.yml
+      # and offline-windows.yml to /home/ubuntu/nuqta/downloads).
+      - ../../downloads:/var/www/html/public/downloads:ro
   worker:
     <<: *app
     container_name: nuqta-worker

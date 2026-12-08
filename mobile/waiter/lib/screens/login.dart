@@ -15,7 +15,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late final _server = TextEditingController(text: widget.session.server ?? '');
+  late final _server = TextEditingController(text: widget.session.server ?? const String.fromEnvironment('DEFAULT_SERVER'));
   late final _email = TextEditingController(text: widget.session.email ?? '');
   final _password = TextEditingController();
   bool _busy = false;
