@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AppScreenController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DownloadsController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManagerController;
@@ -17,6 +19,12 @@ use Inertia\Inertia;
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
 
 Route::post('/locale', LocaleController::class)->name('locale.update');
+
+// The apps (Windows, Android, iPhone) and the offline edition, for anyone.
+Route::get('/download', DownloadsController::class)->name('downloads');
+
+// The Nuqta app opens a screen here with a signed link from /api/v1/app/link.
+Route::get('/app/open', [AppScreenController::class, 'open'])->middleware('throttle:30,1')->name('app.open');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

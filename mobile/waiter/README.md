@@ -1,6 +1,11 @@
-# Nuqta waiter app (Flutter, Android)
+# Nuqta app (Flutter: Android, iPhone, Windows)
 
-The phone app for waiters: sign in to the shop's server, see the tables (free, taken, not sent,
+One app for the shop on Android, iPhone and Windows. After signing in it shows the screens the user's
+role may open (`GET /api/v1/app/screens`): the waiter's tables are drawn by the app itself, the cashier,
+kitchen, manager app, warehouse, store map and dashboard open in a web view signed in with a short-lived
+link (`POST /api/v1/app/link`). A screen can be pinned to open when the app starts.
+
+The waiter part: sign in to the shop's server, see the tables (free, taken, not sent,
 ready), take an order with the dish options and a note for the kitchen, then save it or send it
 to the kitchen. Arabic, Kurdish (Sorani) and English, right to left.
 
@@ -31,15 +36,18 @@ flutter analyze && flutter test
 flutter build apk --release     # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-GitHub Actions (`.github/workflows/waiter-app.yml`) builds the APK on every change and keeps it as
-the `nuqta-waiter-apk` artifact.
+GitHub Actions (`.github/workflows/apps.yml`) builds the APK, an unsigned iPhone IPA and the Windows
+installer (`windows/installer/setup.iss`, Inno Setup, installs WebView2 when missing). Builds from main go to
+the server's `/download` page; the APK is signed with one key kept on the server so updates install in place.
+
+The iPhone IPA is unsigned (no Apple Developer account yet): install it with Sideloadly or AltStore, or
+sign it with the shop's own Apple account. For the App Store, add the account's certificates to the workflow.
 
 The server address can be `https://pos.example.com`, or `pos.lan` / an IP for the offline edition
 on the shop's network (plain http is allowed for those).
 
 ## Before publishing on Google Play
 
-The APK is signed with Flutter's debug key. For the store, make an upload key
-(`keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`),
-add it to `android/key.properties` and `signingConfigs` in `android/app/build.gradle.kts`, and
-build `flutter build appbundle`.
+CI signs with the key in `~/nuqta-android-signing` on the server (`android/key.properties` + `app/release.jks`,
+read by `android/app/build.gradle.kts`). For the store, enrol that key in Play App Signing and build
+`flutter build appbundle`.

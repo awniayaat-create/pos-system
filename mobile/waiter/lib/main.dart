@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/floor.dart';
+import 'screens/home.dart';
 import 'screens/login.dart';
 import 'session.dart';
 import 'strings.dart';
@@ -36,7 +36,7 @@ class _WaiterAppState extends State<WaiterApp> {
         builder: (context, child) => Directionality(textDirection: lang == 'en' ? TextDirection.ltr : TextDirection.rtl, child: child!),
         home: widget.session.api == null
             ? LoginScreen(session: widget.session, onSignedIn: () => setState(() {}))
-            : FloorScreen(session: widget.session, onSignedOut: () => setState(() {})),
+            : HomeScreen(session: widget.session, onSignedOut: () => setState(() {})),
       ),
     );
   }

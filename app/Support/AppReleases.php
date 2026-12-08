@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * The app builds offered on /download, read from public/downloads/releases.json.
+ * .github/workflows/apps.yml and offline-windows.yml upload the files next to it and merge
+ * their entries in, e.g. {"android": {"version": "1.0.12", "url": "/downloads/Nuqta-1.0.12.apk"}}.
+ * On the live server public/downloads is a folder of the host (deploy/aws/docker-compose.shared.yml).
+ */
+class AppReleases
+{
+    public const PLATFORMS = ['windows', 'android', 'ios', 'offline_server'];
+
+    /** @return array<string, array{version: string, url: string, size: int|null}> */
+    public static function all(): array
+    {
+        $path = public_path('downloads/releases.json');
+        $data = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+        if (! is_array($data)) {
+            return [];
+        }
+
+        $out = [];
+        foreach (self::PLATFORMS as $platform) {
+            $entry = $data[$platform] ?? null;
+            $url = is_array($entry) ? (string) ($entry['url'] ?? '') : '';
+            // Only files of this site: never an address someone slipped into the manifest.
+            if ($url === '' || ! str_starts_with($url, '/downloads/') || str_contains($url, '..') || empty($entry['version'])) {
+                continue;
+            }
+            $file = public_path(ltrim($url, '/'));
+            $out[$platform] = [
+                'version' => (string) $entry['version'],
+                'url' => $url,
+                'size' => is_file($file) ? filesize($file) : (isset($entry['size']) ? (int) $entry['size'] : null),
+            ];
+        }
+
+        return $out;
+    }
+}

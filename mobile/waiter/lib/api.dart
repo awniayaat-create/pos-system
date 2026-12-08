@@ -101,4 +101,30 @@ class Api {
   /// Saves the bill (and sends what is new to the kitchen). Returns the server's copy.
   Future<Ticket> save(Ticket t, {required bool send}) async =>
       Ticket.fromJson((await _send('PUT', 'pos/restaurant/tickets/${t.uuid}', t.payload(send: send)))['ticket']);
+
+  /// The screens this user can open in the app; null from a server older than the app hub.
+  Future<List<AppScreen>?> screens() async {
+    try {
+      final data = await _send('GET', 'app/screens');
+      return [for (final s in (data['screens'] as List? ?? [])) AppScreen('${s['key']}', native: s['native'] == true)];
+    } on ApiError catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// A short-lived link that opens [screen] in the web view, signed in as this user.
+  Future<String> screenLink(String screen) async {
+    final data = await _send('POST', 'app/link', {'screen': screen});
+    return '$baseUrl${data['path']}';
+  }
+}
+
+/// A screen of the system the app can open (see AppScreenController on the server).
+class AppScreen {
+  const AppScreen(this.key, {this.native = false});
+  final String key;
+
+  /// Drawn by the app itself (the waiter's tables); the others open in a web view.
+  final bool native;
 }
