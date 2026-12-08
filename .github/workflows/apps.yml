@@ -29,6 +29,7 @@ defaults:
 jobs:
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -85,6 +86,9 @@ jobs:
           retention-days: 30
 
   ios:
+    # macOS minutes cost ten times Linux ones: built for main and on demand, not for every PR push.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'build-apps')
+    timeout-minutes: 45
     # Unsigned .ipa (no Apple Developer account yet): install with Sideloadly or AltStore,
     # or sign it with the shop's own Apple account. See mobile/waiter/README.md.
     runs-on: macos-latest
@@ -110,6 +114,9 @@ jobs:
           retention-days: 30
 
   windows:
+    # Windows minutes cost twice Linux ones: built for main and on demand, not for every PR push.
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'build-apps')
+    timeout-minutes: 45
     runs-on: windows-latest
     env:
       CMAKE_POLICY_VERSION_MINIMUM: '3.5'
