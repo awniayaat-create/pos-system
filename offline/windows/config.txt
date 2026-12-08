@@ -22,7 +22,8 @@ BACKUP_DIR=
 TUNNEL=0
 # 1 = run the printer/drawer bridge (bridge\pos-bridge.exe) on this computer too.
 BRIDGE=1
-# Where the panel looks for a newer package (offline-latest.json). Empty = no automatic updates.
-UPDATE_URL=
+# Where the panel looks for a newer package (offline-latest.json, published with every build).
+# Only an activated computer updates. Empty = no automatic updates.
+UPDATE_URL=https://pos.azoclinic.duckdns.org/downloads/offline-latest.json
 # Branch sync (optional): the central server this shop sends its sales to and
 # takes products and prices from. Set from the back office (Settings > Branch sync).

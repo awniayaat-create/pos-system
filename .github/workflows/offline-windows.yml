@@ -1,10 +1,12 @@
 name: Offline edition (Windows)
 
 # Builds a self-contained Windows folder of the whole system (PHP, MariaDB, Caddy, CoreDNS,
-# cloudflared, the app with vendor/ and built assets, and the printer bridge) that runs on one
-# shop computer with no internet, run by the Nuqta.exe control panel (the same panel as Masmari's
-# and the clinic system's offline servers). See offline/README.md. A Windows runner starts it and
-# checks it; the package is kept as the run's "offline" artifact.
+# cloudflared, the app with vendor/ and built assets, the printer bridge, and the Nuqta app for
+# Windows/Android/iPhone at /apps) that runs on one shop computer with no internet, run by the
+# Nuqta.exe control panel (the same panel as Masmari's and the clinic system's offline servers).
+# See offline/README.md. A Windows runner starts it and checks it; the package is kept as the run's
+# "offline" artifact, and builds from main are published on the live server's /download with
+# downloads/offline-latest.json, which the panels of activated shops update from.
 on:
   push:
     branches: [main]
@@ -34,6 +36,8 @@ permissions:
   contents: read
 
 env:
+  SITE: https://pos.azoclinic.duckdns.org
+  APP_DIR: /home/ubuntu/nuqta
   PHP_MINOR: '8.4'
   MARIADB_VERSION: '10.11.10'
   CADDY_VERSION: '2.8.4'
@@ -129,7 +133,7 @@ jobs:
           rsync -a ./ $OUT/app/ \
             --exclude .git --exclude .github --exclude node_modules --exclude /offline --exclude /hardware-bridge \
             --exclude /deploy --exclude tests --exclude 'modules/*/Tests' --exclude /dist --exclude /docs \
-            --exclude 'public/hot' --exclude 'public/storage' --exclude '.env' --exclude 'storage/logs/*' \
+            --exclude 'public/hot' --exclude 'public/storage' --exclude 'public/downloads' --exclude '.env' --exclude 'storage/logs/*' \
             --exclude 'storage/app/*' --exclude 'storage/framework/*/*' --exclude 'bootstrap/cache/*.php'
           mkdir -p $OUT/app/storage/app/public $OUT/app/storage/app/private $OUT/app/storage/logs \
             $OUT/app/storage/framework/cache $OUT/app/storage/framework/sessions $OUT/app/storage/framework/views
@@ -164,6 +168,22 @@ jobs:
           (cd $OUT/apps && zip -qr pos-bridge-windows.zip pos-bridge && rm -rf pos-bridge)
           sed -i 's/\r*$/\r/' $OUT/bridge/*.toml
           ls -la $OUT/bridge $OUT/apps
+
+      - name: The Nuqta app for Windows, Android and iPhone (served at /apps on the shop's network)
+        run: |
+          OUT=dist/NuqtaOffline/apps
+          cp offline/windows/apps/index.html $OUT/index.html
+          # The latest builds published by .github/workflows/apps.yml, under fixed names for the page.
+          if curl -fsSL --retry 3 "$SITE/downloads/releases.json" -o rel.json; then
+            for p in windows:NuqtaSetup.exe android:Nuqta.apk ios:Nuqta.ipa; do
+              url=$(jq -r --arg p "${p%%:*}" '.[$p].url // empty' rel.json)
+              [ -n "$url" ] || { echo "::warning::No ${p%%:*} app published yet."; continue; }
+              curl -fsSL --retry 3 -o "$OUT/${p#*:}" "$SITE$url" || echo "::warning::Could not fetch the ${p%%:*} app."
+            done
+          else
+            echo "::warning::$SITE/downloads/releases.json is not reachable: the package has no apps."
+          fi
+          ls -la $OUT
 
       - name: Windows PHP
         run: |
@@ -272,6 +292,15 @@ jobs:
           $bridgeZip = curl.exe -s -o NUL -w '%{http_code}' --max-time 30 "http://${ip}:8080/apps/pos-bridge-windows.zip"
           Write-Host "/apps/pos-bridge-windows.zip -> $bridgeZip"
           if ($bridgeZip -ne '200') { throw 'The printer bridge for the cashier computers is not served.' }
+          $appsPage = Invoke-WebRequest -Uri "http://${ip}:8080/apps/" -UseBasicParsing -TimeoutSec 30
+          if ($appsPage.Content -notmatch 'Nuqta.apk') { throw 'The apps page is not served at /apps/.' }
+          foreach ($f in 'Nuqta.apk', 'NuqtaSetup.exe', 'Nuqta.ipa') {
+            if (Test-Path "$root\apps\$f") {
+              $c = curl.exe -s -o NUL -w '%{http_code} %{content_type}' --max-time 60 "http://${ip}:8080/apps/$f"
+              Write-Host "/apps/$f -> $c"
+              if ($c -notmatch '^200') { throw "/apps/$f is not served." }
+            }
+          }
 
           Write-Host 'API token (the apps and the waiter phones use it)'
           $body = '{"email":"owner@nuqta.test","password":"password","device_name":"ci"}'
@@ -321,3 +350,36 @@ jobs:
           & "$root\php\php.exe" -c "$root\php\php.ini" -r "`$c = curl_init('https://dental.azoclinic.duckdns.org/up'); curl_setopt(`$c, CURLOPT_RETURNTRANSFER, true); curl_setopt(`$c, CURLOPT_NOBODY, true); curl_exec(`$c); `$e = curl_error(`$c); echo `$e; exit(`$e === '' ? 0 : 1);"
           if ($LASTEXITCODE -ne 0) { throw 'The bundled PHP cannot make HTTPS calls (activation would fail).' }
           Start-Process -FilePath "$root\Nuqta.exe" -ArgumentList '--stop' -Wait
+
+  # Builds from main go on the live server: /download offers the package, and the panels of
+  # activated shops take it from downloads/offline-latest.json (UPDATE_URL in config.txt).
+  publish:
+    needs: smoke-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline
+      - name: Upload to the server (/download and offline-latest.json)
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY is not set."; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          vps() { ssh -i ~/.ssh/vps_key "$VPS_USER@$VPS_HOST" "$@"; }
+          N=${{ github.run_number }}
+          f=NuqtaOffline-$N.zip
+          dir="$APP_DIR/downloads"
+          vps "mkdir -p '$dir' && chmod 755 '$dir' && cat > '$dir/$f.tmp' && mv '$dir/$f.tmp' '$dir/$f' && chmod 644 '$dir/$f'" < NuqtaOffline-windows.zip
+          printf '{"build": %s, "url": "/downloads/%s", "size": %s, "sha256": "%s"}\n' $N $f $(stat -c %s NuqtaOffline-windows.zip) $(sha256sum NuqtaOffline-windows.zip | cut -d' ' -f1) > offline-latest.json
+          cat offline-latest.json
+          vps "cat > '$dir/offline-latest.json.tmp' && mv '$dir/offline-latest.json.tmp' '$dir/offline-latest.json' && chmod 644 '$dir/offline-latest.json'" < offline-latest.json
+          # The server has python3 (maybe no jq): merge the package's entry into releases.json, keep only the newest zip.
+          vps "cd '$dir' && python3 -c \"import json,os; p='releases.json'; d=json.load(open(p)) if os.path.exists(p) else {}; d['offline_server']={'version':'$N','url':'/downloads/$f','size':os.path.getsize('$f')}; json.dump(d,open(p+'.tmp','w'),indent=2); os.replace(p+'.tmp',p)\" \
+            && chmod 644 releases.json && for o in NuqtaOffline-*.zip; do [ \"\$o\" = '$f' ] || rm -f -- \"\$o\"; done; cat releases.json; ls -la"
