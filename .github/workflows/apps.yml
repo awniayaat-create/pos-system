@@ -141,8 +141,12 @@ jobs:
       - name: The app starts (installs silently, runs for a few seconds)
         shell: pwsh
         working-directory: .
+        timeout-minutes: 15
         run: |
-          Start-Process -FilePath .\Nuqta-windows-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          # Not Start-Process -Wait: PowerShell 7 also waits for every process the installer starts.
+          $setup = Start-Process -FilePath .\Nuqta-windows-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+          if (-not $setup.WaitForExit(600000)) { $setup.Kill(); throw 'The installer did not finish in 10 minutes.' }
+          if ($setup.ExitCode -ne 0) { throw "The installer failed (exit code $($setup.ExitCode))." }
           $exe = "${env:ProgramFiles}\Nuqta POS\nuqta.exe"
           if (-not (Test-Path $exe)) { throw 'The installer did not put nuqta.exe in Program Files.' }
           $p = Start-Process -FilePath $exe -PassThru
