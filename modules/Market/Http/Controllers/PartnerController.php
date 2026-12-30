@@ -12,6 +12,7 @@ use Modules\Channels\Support\ChannelOrderRejected;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Store;
 use Modules\Market\Services\OrderView;
+use Modules\Market\Services\SellerMenu;
 use Modules\Market\Services\StoreMenu;
 
 /** The restaurant's phone (partners' app): new orders, accept with a time, ready, busy, sold out. */
@@ -21,7 +22,8 @@ class PartnerController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $stores = Store::runBy($request->user())->where('is_active', true)->orderBy('sort')->orderBy('id')->get();
+        $stores = Store::runBy($request->user())->where(fn ($q) => $q->where('is_active', true)->orWhere('is_partner', true))->orderBy('sort')->orderBy('id')->get();
+        $waiting = SellerMenu::waiting($stores->where('is_partner', true)->values());
         $since = now((string) config('pos.timezone'))->startOfDay()->utc()->toImmutable();
         // Orders for later stay on the board until they are done, whatever day they were placed.
         $rows = $this->view->many(MarketOrder::with(['store', 'account'])->whereIn('store_id', $stores->pluck('id'))->where('created_at', '>=', $since->subDays(8))->latest('id')->limit(300)->get());
@@ -30,9 +32,9 @@ class PartnerController extends Controller
         $done = array_filter($today, fn ($o) => $o['state'] === 'delivered');
 
         return response()->json([
-            'stores' => $stores->map(fn (Store $s) => $s->toApp()),
+            'stores' => $stores->map(fn (Store $s) => $s->toApp() + ['active' => $s->is_active, 'partner' => $s->is_partner, 'review' => $waiting[$s->id] ?? null, 'open_requested' => $s->open_requested_at !== null]),
             'orders' => array_values(array_map(fn ($o) => $o + ['customer' => $names[$o['uuid']] ?? null], $today)),
-            'stats' => ['orders' => count(array_filter($today, fn ($o) => $o['state'] !== 'cancelled')), 'delivered' => count($done), 'sales' => array_sum(array_column($done, 'subtotal'))],
+            'stats' => ['orders' => count(array_filter($today, fn ($o) => $o['state'] !== 'cancelled')), 'delivered' => count($done), 'sales' => array_sum(array_map(fn ($o) => $o['subtotal'] - $o['discount'], $done))],
         ]);
     }
 

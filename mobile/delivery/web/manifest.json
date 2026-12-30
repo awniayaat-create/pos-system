@@ -1,11 +1,11 @@
 {
-    "name": "qalaa",
-    "short_name": "qalaa",
+    "name": "وميض للتوصيل",
+    "short_name": "وميض",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2340D9",
+    "theme_color": "#2340D9",
+    "description": "اللي تشتهيه يوصل لباب بيتك",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -36,12 +36,12 @@ android {
     productFlavors {
         create("customer") {
             dimension = "app"
-            manifestPlaceholders["appName"] = "القلعة للتوصيل"
+            manifestPlaceholders["appName"] = "وميض للتوصيل"
         }
         create("partner") {
             dimension = "app"
             applicationId = "iq.qalaa.partner"
-            manifestPlaceholders["appName"] = "القلعة شركاء"
+            manifestPlaceholders["appName"] = "وميض شركاء"
         }
     }
 

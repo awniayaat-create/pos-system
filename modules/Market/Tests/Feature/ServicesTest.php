@@ -76,7 +76,7 @@ class ServicesTest extends TestCase
 
     public function test_the_wheel_turns_once_a_day_and_gives_what_the_server_drew(): void
     {
-        $this->getJson(route('api.v1.market.home'))->assertJsonPath('config.services', ['jobs' => true, 'join' => true, 'wheel' => true, 'points' => true]);
+        $this->getJson(route('api.v1.market.home'))->assertJsonPath('config.services', ['jobs' => true, 'join' => true, 'wheel' => true, 'points' => true, 'invite' => true, 'repeat' => true]);
         $this->getJson(route('api.v1.market.wheel'))->assertOk()->assertJsonCount(8, 'prizes')->assertJsonPath('today', null)->assertJsonMissingPath('prizes.0.weight');
         $this->postJson(route('api.v1.market.wheel.spin'))->assertUnauthorized();
 
@@ -150,7 +150,8 @@ class ServicesTest extends TestCase
 
         $manager = User::factory()->role('manager')->create();
         $this->actingAs($manager)->get(route('admin.market.index'))->assertInertia(fn ($p) => $p->where('waiting', 2));
-        $this->post(route('admin.market.applications.move', Application::first()), ['state' => 'accepted'])->assertSessionHasNoErrors();
+        $this->post(route('admin.market.applications.move', Application::first()), ['state' => 'contacted'])->assertSessionHasNoErrors();
+        $this->postJson(route('admin.market.applications.accept', Application::first()))->assertOk();
         $this->getJson(route('api.v1.market.applications.index'), $auth)->assertJsonCount(2, 'applications')->assertJsonPath('applications.1.state', 'accepted');
 
         $this->post(route('admin.market.prizes.save'), ['label' => 'Half price', 'kind' => 'code', 'fee' => 500, 'min_order' => 0, 'points' => 0, 'weight' => 3, 'sort' => 9, 'is_active' => true])->assertSessionHasNoErrors();

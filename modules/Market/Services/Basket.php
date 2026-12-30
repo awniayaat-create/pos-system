@@ -3,6 +3,7 @@
 namespace Modules\Market\Services;
 
 use App\Core\Money\Money;
+use Carbon\CarbonImmutable;
 use Modules\Market\Models\Account;
 use Modules\Market\Models\Coupon;
 use Modules\Market\Models\Store;
@@ -15,11 +16,11 @@ class Basket
 
     /**
      * @param  list<array{product_id: int, quantity: int, option_ids?: list<int>, note?: ?string}>  $lines
-     * @return array{subtotal: int, delivery_fee: int, full_fee: int, total: int, free_over: ?int, coupon: ?array, coupon_error: ?string, problem: ?array{reason: string, message: string}, coupon_id: ?int}
+     * @return array{subtotal: int, discount: int, discount_label: ?string, delivery_fee: int, full_fee: int, total: int, free_over: ?int, coupon: ?array, coupon_error: ?string, problem: ?array{reason: string, message: string}, coupon_id: ?int}
      *
      * @throws MarketRejected when a line cannot be priced (off the menu, sold out, wrong options)
      */
-    public function quote(Store $store, array $lines, bool $pickup, ?float $lat, ?float $lng, ?string $code = null, ?Account $account = null): array
+    public function quote(Store $store, array $lines, bool $pickup, ?float $lat, ?float $lng, ?string $code = null, ?Account $account = null, ?string $dueAt = null): array
     {
         $subtotal = $this->subtotal($store, $lines);
         $km = $store->distanceTo($lat, $lng);
@@ -28,24 +29,36 @@ class Basket
 
         $coupon = null;
         $couponError = null;
-        if (! $pickup && filled($code)) {
+        $discount = $store->offerOff($subtotal);
+        $label = $discount ? __(':percent% off the food', ['percent' => $store->offer_percent]) : null;
+        if (filled($code)) {
             [$coupon, $couponError] = $this->coupon($code, $store, $subtotal, $account);
-            if ($coupon) {
+            if ($coupon?->isFood()) {
+                // The better of the two, never both.
+                if ($coupon->off($subtotal) <= $discount) {
+                    [$coupon, $couponError] = [null, __('This store\'s offer already saves you more.')];
+                } else {
+                    [$discount, $label] = [$coupon->off($subtotal), $coupon->title];
+                }
+            } elseif ($coupon && $pickup) {
+                $coupon = null; // nothing to lower
+            } elseif ($coupon) {
                 $fee = min($fee, $coupon->fee);
             }
         }
+        $at = $dueAt ? CarbonImmutable::parse($dueAt) : null;
 
         $problem = match (true) {
             ! $store->is_active => ['closed', __('This store does not take orders now.')],
-            $store->isPaused() => ['paused', __('The store is busy: it takes orders again at :time.', ['time' => $store->opensAt()])],
-            ! $store->inHours() => ['closed', __('The store is closed now.')],
+            $store->isPaused() && (! $at || $at < $store->paused_until) => ['paused', __('The store is busy: it takes orders again at :time.', ['time' => $store->opensAt()])],
+            ! $store->inHours($at) => ['closed', $at ? __('The store is closed at that time.') : __('The store is closed now.')],
             $subtotal < $store->min_order => ['min_order', __('The smallest order here is :amount.', ['amount' => Money::format($store->min_order)])],
             ! $pickup && ! $store->reaches($km) => ['too_far', __('Your address is outside this store\'s delivery area.')],
             default => null,
         };
 
         return [
-            'subtotal' => $subtotal, 'delivery_fee' => $fee, 'full_fee' => $full, 'total' => $subtotal + $fee, 'free_over' => $pickup ? null : $store->free_over,
+            'subtotal' => $subtotal, 'delivery_fee' => $fee, 'full_fee' => $full, 'discount' => $discount, 'discount_label' => $label, 'total' => $subtotal - $discount + $fee, 'free_over' => $pickup ? null : $store->free_over,
             'coupon' => $coupon ? ['code' => $coupon->code, 'title' => $coupon->title] : null, 'coupon_error' => $couponError,
             'problem' => $problem ? ['reason' => $problem[0], 'message' => $problem[1]] : null,
             'coupon_id' => $coupon?->id,

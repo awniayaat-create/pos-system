@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
+import '../core/config.dart';
 import '../core/brand.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'addresses.dart';
 import 'auth.dart';
 import 'cart.dart';
+import 'help.dart';
 import 'home.dart';
+import 'invite.dart';
 import 'points.dart';
+import 'repeats.dart';
 import 'state.dart';
 
 class AccountPage extends StatelessWidget {
@@ -21,7 +25,7 @@ class AccountPage extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     return ListView(padding: const EdgeInsets.only(bottom: 120), children: [
       ClipPath(
-        clipper: const Battlement(),
+        clipper: const Sweep(),
         child: Container(
           color: c.wall,
           padding: EdgeInsets.fromLTRB(20, top + 22, 20, 36),
@@ -32,14 +36,14 @@ class AccountPage extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(shop.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700)),
-                      Text(shop.phone, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFFFBE3D9))),
+                      Text(shop.phone, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFFD5DDFF))),
                     ]),
                   ),
                   RoundButton(Icons.edit_rounded, label: 'تغيير الاسم', background: Colors.white24, color: Colors.white, size: 42, onTap: () => _rename(context)),
                 ])
               : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('هلا بيك بالقلعة', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w700)),
-                  const Text('سجل دخولك حتى تحفظ عناوينك وتتابع طلباتك', style: TextStyle(color: Color(0xFFFBE3D9))),
+                  const Text('هلا بيك بوميض', style: TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w700)),
+                  const Text('سجل دخولك حتى تحفظ عناوينك وتتابع طلباتك', style: TextStyle(color: Color(0xFFD5DDFF))),
                   const SizedBox(height: 16),
                   Pressable(onTap: () => needAccount(context), child: Container(height: 48, padding: const EdgeInsets.symmetric(horizontal: 26), alignment: Alignment.center, width: 190, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), child: Text('دخول أو حساب جديد', style: TextStyle(color: Palette.day.brand, fontWeight: FontWeight.w700)))),
                 ]),
@@ -52,6 +56,8 @@ class AccountPage extends StatelessWidget {
             _Group([
               _Row('pin', 'عناويني', value: shop.addresses.isEmpty ? null : '${shop.addresses.length}', onTap: () => go<void>(context, const AddressesPage())),
               if (shop.services.contains('points')) _Row('medal', 'نقاطي وأكوادي', value: shop.codes.isEmpty ? null : '${shop.codes.length}', onTap: () => go<void>(context, const PointsPage())),
+              if (shop.services.contains('invite')) _Row('invite', 'ادعو أصدقاءك', onTap: () => go<void>(context, const InvitePage())),
+              if (shop.services.contains('repeat')) _Row('repeat', 'طلباتي الأسبوعية', onTap: () => go<void>(context, const RepeatsPage())),
               _Row('heart', 'المفضلة', value: shop.favorites.isEmpty ? null : '${shop.favorites.length}', onTap: () => go<void>(context, const FavoritesPage())),
             ]),
           _Group([
@@ -63,8 +69,8 @@ class AccountPage extends StatelessWidget {
                 Segments(labels: const ['نهاري', 'ليلي', 'مثل الموبايل'], value: const [ThemeMode.light, ThemeMode.dark, ThemeMode.system].indexOf(shop.theme), onChanged: (v) => shop.setTheme(const [ThemeMode.light, ThemeMode.dark, ThemeMode.system][v])),
               ]),
             ),
-            if (shop.supportPhone != null) _Row('headphone', 'اتصل بينا', value: shop.supportPhone, onTap: () => dial(context, shop.supportPhone!)),
-            _Row('castle', 'عن التطبيق', onTap: () => _about(context)),
+            _Row('help', 'مركز المساعدة', onTap: () => go<void>(context, const HelpPage())),
+            _Row('bolt', 'عن التطبيق', onTap: () => _about(context)),
           ]),
           if (shop.signedIn)
             _Group([
@@ -81,13 +87,13 @@ class AccountPage extends StatelessWidget {
         (context) => Padding(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 92, height: 92, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.day.brand, borderRadius: BorderRadius.circular(28)), child: const QalaaMark(size: 68)),
+            Container(width: 92, height: 92, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.day.brand, borderRadius: BorderRadius.circular(28)), child: const WameedMark(size: 68)),
             const SizedBox(height: 12),
-            const Text('القلعة للتوصيل', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            const Text(appName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             Text('نسخة 1.0', style: TextStyle(color: context.c.muted)),
             const SizedBox(height: 14),
             if (context.shop.photoCredits != null) QuietButton('مصادر الصور', onTap: () => launchUrl(Uri.parse(context.shop.photoCredits!), mode: LaunchMode.externalApplication)),
-            QuietButton('رخص البرامج المستخدمة', onTap: () => showLicensePage(context: context, applicationName: 'القلعة للتوصيل')),
+            QuietButton('رخص البرامج المستخدمة', onTap: () => showLicensePage(context: context, applicationName: appName)),
           ]),
         ),
       );

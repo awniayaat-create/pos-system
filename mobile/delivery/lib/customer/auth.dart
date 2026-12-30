@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/api.dart';
 import '../core/brand.dart';
 import '../core/theme.dart';
@@ -16,12 +17,6 @@ Future<bool> needAccount(BuildContext context) async {
   return await go<bool>(context, const AuthPage()) ?? false;
 }
 
-/// ٠٧٧ or 077: both are typed. Letters and spaces go.
-String latinDigits(String s) => String.fromCharCodes([
-      for (final u in s.runes)
-        if (u >= 0x660 && u <= 0x669) u - 0x660 + 48 else if (u >= 0x6F0 && u <= 0x6F9) u - 0x6F0 + 48 else u,
-    ]).replaceAll(RegExp(r'[^0-9+]'), '');
-
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
   @override
@@ -30,7 +25,7 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> {
   String _how = 'login';
-  final _name = TextEditingController(), _phone = TextEditingController(), _password = TextEditingController(), _code = TextEditingController();
+  final _name = TextEditingController(), _phone = TextEditingController(), _password = TextEditingController(), _code = TextEditingController(), _invite = TextEditingController();
   bool _busy = false, _hidden = true, _codeStep = false;
   int _wait = 0;
   Timer? _timer;
@@ -39,7 +34,7 @@ class _AuthPageState extends State<AuthPage> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final t in [_name, _phone, _password, _code]) {
+    for (final t in [_name, _phone, _password, _code, _invite]) {
       t.dispose();
     }
     super.dispose();
@@ -76,6 +71,7 @@ class _AuthPageState extends State<AuthPage> {
         'phone': latinDigits(_phone.text),
         'password': _password.text,
         if (_how == 'register') 'name': _name.text.trim(),
+        if (_how == 'register' && _invite.text.trim().isNotEmpty) 'invite': _invite.text.trim(),
         if (_how != 'login') 'code': _code.text.isEmpty ? null : _code.text,
       });
       TextInput.finishAutofillContext();
@@ -103,19 +99,19 @@ class _AuthPageState extends State<AuthPage> {
       'reset' => ('كلمة سر جديدة', 'نرسلك رمز على رقمك حتى نتأكد إنه أنت.', 'غير كلمة السر'),
       _ => ('هلا بيك', 'سجل دخولك حتى نعرف وين نوصل الطلب.', 'دخول'),
     };
-    final phoneBad = _error?.reason == 'phone', passBad = _error?.reason == 'password', codeBad = _error?.reason == 'code', nameBad = _error?.reason == 'name';
+    final phoneBad = _error?.reason == 'phone', passBad = _error?.reason == 'password', codeBad = _error?.reason == 'code', nameBad = _error?.reason == 'name', inviteBad = _error?.reason == 'invite';
     return Scaffold(
       body: AnnotatedRegion(
         value: SystemUiOverlayStyle.light,
         child: ListView(padding: EdgeInsets.zero, children: [
           ClipPath(
-            clipper: const Battlement(tooth: 18, depth: 13),
+            clipper: const Sweep(depth: 30),
             child: Container(
               height: 212 + MediaQuery.paddingOf(context).top,
               color: c.wall,
               padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
               child: Stack(children: [
-                const Center(child: QalaaMark(size: 116)),
+                const Center(child: WameedMark(size: 116)),
                 PositionedDirectional(top: 8, start: 14, child: RoundButton(Icons.close_rounded, label: 'إغلاق', background: Colors.white24, color: Colors.white, onTap: () => Navigator.pop(context, false))),
               ]),
             ),
@@ -169,8 +165,12 @@ class _AuthPageState extends State<AuthPage> {
                             suffixIcon: IconButton(tooltip: _hidden ? 'أظهر كلمة السر' : 'أخفي كلمة السر', icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _hidden = !_hidden)),
                           ),
                         ),
+                        if (_how == 'register' && context.shop.services.contains('invite')) ...[
+                          const SizedBox(height: 14),
+                          TextField(controller: _invite, textCapitalization: TextCapitalization.characters, maxLength: 12, onSubmitted: (_) => _go(), decoration: InputDecoration(labelText: 'رمز دعوة من صديق (إذا عندك)', counterText: '', prefixIcon: const Icon(Icons.card_giftcard_rounded), errorText: inviteBad ? _error!.message : null)),
+                        ],
                         if (_how == 'login') Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => _switch('reset'), child: const Text('نسيت كلمة السر؟'))) else const SizedBox(height: 18),
-                        if (_error != null && !phoneBad && !passBad && !nameBad) _Problem(_error!.message),
+                        if (_error != null && !phoneBad && !passBad && !nameBad && !inviteBad) _Problem(_error!.message),
                         const SizedBox(height: 6),
                         MainButton(button, busy: _busy, onTap: _go),
                         const SizedBox(height: 14),

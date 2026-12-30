@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/api.dart';
 import '../core/brand.dart';
 import '../core/theme.dart';
@@ -131,7 +132,7 @@ class _ErrandPageState extends State<ErrandPage> {
           color: c.bg,
           child: ListView(padding: EdgeInsets.zero, children: [
             ClipPath(
-              clipper: const Battlement(),
+              clipper: const Sweep(),
               child: Container(
                 color: c.wall,
                 height: 176 + MediaQuery.paddingOf(context).top,
@@ -141,7 +142,7 @@ class _ErrandPageState extends State<ErrandPage> {
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (!widget.tab) RoundButton(Icons.arrow_back_rounded, label: 'رجوع', size: 38, background: Colors.white24, color: Colors.white, onTap: () => Navigator.pop(context)),
                       const Text('الفزعة', style: TextStyle(color: Colors.white, fontSize: 30, height: 1.35, fontWeight: FontWeight.w700)),
-                      const Text('السايق ياخذ غرضك ويوصله، أو يشتريلك من أي مكان', style: TextStyle(color: Color(0xFFFBE3D9), height: 1.5)),
+                      const Text('السايق ياخذ غرضك ويوصله، أو يشتريلك من أي مكان', style: TextStyle(color: Color(0xFFD5DDFF), height: 1.5)),
                     ]),
                   ),
                   _Rider(go: _busy),

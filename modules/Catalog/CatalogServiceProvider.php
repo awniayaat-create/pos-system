@@ -6,7 +6,9 @@ use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Settings\SettingsRegistry;
 use Modules\Catalog\Contracts\CatalogExchange;
 use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Catalog\Contracts\ProductEditor;
 use Modules\Catalog\Services\EloquentProductCatalog;
+use Modules\Catalog\Services\EloquentProductEditor;
 use Modules\Catalog\Services\SnapshotCatalogExchange;
 
 class CatalogServiceProvider extends ModuleServiceProvider
@@ -19,6 +21,7 @@ class CatalogServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(ProductCatalog::class, EloquentProductCatalog::class);
+        $this->app->singleton(ProductEditor::class, EloquentProductEditor::class);
         $this->app->singleton(CatalogExchange::class, SnapshotCatalogExchange::class);
     }
 

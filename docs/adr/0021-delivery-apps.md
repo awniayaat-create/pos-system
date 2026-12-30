@@ -35,3 +35,19 @@ menus come from the catalog, and an order from the app reaches the kitchen, the 
 - **Job seekers** are 18 or older and show only once a manager approves; every change is looked at again. The phone number is not in the
   list: a signed-in customer asks for one at a time, with a limit per hour. Customers can report a profile.
 - **Join us** collects requests from drivers and shops. Accepting one does not make an account: a manager adds the driver or the store.
+
+## Addition: after the order, and the name (2026-12-30)
+- The apps are called **وميض للتوصيل** (Wameed delivery) and **وميض شركاء**. The mark is the letter و as a comet with a flash
+  in its eye (`mobile/delivery/lib/core/brand.dart`; launcher icons are drawn from it by `tool/render_icons.dart`). The channel code
+  `qalaa`, the package ids `iq.qalaa.*` and the signing key keep their names, so installed apps update in place.
+- **A problem with an order** (`market_problems`): one per order, within 14 days, with a photo on the private disk that only the
+  management opens. The answer can carry a discount code. Deleting the account deletes the photos.
+- **Discounts on food**: a store's own offer, or a code that gives `food`; the better of the two counts, never both. The discount is
+  spread over the lines of the channel order, and the register keeps it as agreed (`AgreedPrices::discountsForOrder`).
+- **Invitations** (`market_invites`): the friend's code at sign-up, the inviter's after the friend's first delivered order. Once per
+  phone number, at most 20 rewards in 30 days.
+- **Weekly orders** (`market_repeats`, `market:repeats` every 5 minutes): placed one hour ahead. A higher total than agreed is
+  never ordered: the customer is told and agrees to the new one first.
+- **Notices** (`market_notices`) are kept on the server and shown in the app while it is open. They are what a push would carry later.
+- **The courier and the letter** (`mobile/delivery/lib/core/ride.dart`): one drawing in code, used by the opening (3 seconds, a tap skips it), the
+  waiting page (`RideLoader`) and the cover while an order is sent (`RideCover`). With reduced motion it stands still.

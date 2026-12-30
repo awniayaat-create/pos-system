@@ -64,6 +64,7 @@ class CoreServiceProvider extends ServiceProvider
         $menu->add(['key' => 'roles', 'route' => 'admin.roles.index', 'label' => 'Roles & permissions', 'icon' => 'shield-check', 'group' => 'system', 'permission' => 'roles.manage', 'order' => 20]);
         $menu->add(['key' => 'modules', 'route' => 'admin.modules.index', 'label' => 'Modules', 'icon' => 'blocks', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 30]);
         $menu->add(['key' => 'settings', 'route' => 'admin.settings.index', 'label' => 'Settings', 'icon' => 'settings', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 40]);
+        $menu->add(['key' => 'photos', 'route' => 'admin.photos.index', 'label' => 'Product photos', 'icon' => 'image', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 45]);
         $menu->add(['key' => 'activity', 'route' => 'admin.activity.index', 'label' => 'Activity log', 'icon' => 'history', 'group' => 'system', 'permission' => 'activity.view', 'order' => 50]);
         if (config('subscription.enabled')) {
             $menu->add(['key' => 'subscription', 'route' => 'subscription', 'label' => 'Subscription', 'icon' => 'key-round', 'group' => 'system', 'permission' => 'subscription.manage', 'order' => 5]);

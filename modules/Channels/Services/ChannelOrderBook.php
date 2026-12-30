@@ -3,6 +3,7 @@
 namespace Modules\Channels\Services;
 
 use App\Core\Audit\Audit;
+use App\Core\Money\Money;
 use App\Models\Setting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -62,6 +63,7 @@ class ChannelOrderBook implements ChannelOrders
         if ($feeAmount && ! $fee) {
             throw new ChannelOrderRejected('fee_product', __('The delivery fee product is missing: check its SKU in the settings.'), [], 503);
         }
+        $lines = $this->discounted($lines, (int) ($order['discount'] ?? 0));
         if ($fee) {
             $lines[] = $fee;
         }
@@ -341,6 +343,26 @@ class ChannelOrderBook implements ChannelOrders
             'note' => mb_substr($note, 0, 255),
             'taxes' => array_map(fn ($t) => $t->toArray(), $product->taxes),
         ] + ($options['options'] ? ['options' => $options['options']] : []) + ($fee ? ['fee' => true] : []);
+    }
+
+    /** Shares money off between the items by their price, so refunding one gives back its part. */
+    private function discounted(array $lines, int $discount): array
+    {
+        $gross = array_map(fn ($l) => $this->prices->price([PriceLine::fromArray(['taxes' => []] + $l)])->total, $lines);
+        $all = array_sum($gross);
+        $left = $discount = min($discount, $all);
+        if ($discount <= 0) {
+            return $lines;
+        }
+        foreach ($lines as $i => $line) {
+            $share = $i === array_key_last($lines) ? $left : Money::divRound($discount * $gross[$i], $all);
+            $left -= $share = min($share, $left);
+            if ($share > 0) {
+                $lines[$i]['discount_amount'] = $share;
+            }
+        }
+
+        return $lines;
     }
 
     /** The delivery fee is a product (a service), so it is priced and reported like any other line. */

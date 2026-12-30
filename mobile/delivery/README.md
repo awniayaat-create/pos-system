@@ -1,10 +1,10 @@
-# Qalaa delivery apps (Flutter: Android, iPhone)
+# Wameed delivery apps (Flutter: Android, iPhone)
 
 Two apps from one code base, in Arabic, right to left, by day and by night:
 
-- **القلعة للتوصيل** (`lib/main.dart`, `iq.qalaa.delivery`): customers browse the restaurants and shops, order, follow the
+- **وميض للتوصيل** (`lib/main.dart`, `iq.qalaa.delivery`): customers browse the restaurants and shops, order, follow the
   driver on the map, send an errand (الفزعة), rate, and order again.
-- **القلعة شركاء** (`lib/main_partner.dart`, `iq.qalaa.partner`): signed in as a user of the system. A driver goes on shift,
+- **وميض شركاء** (`lib/main_partner.dart`, `iq.qalaa.partner`): signed in as a user of the system. A driver goes on shift,
   takes ready orders, calls, opens directions, collects the cash. A restaurant accepts with a time, marks ready, goes busy,
   marks dishes sold out.
 

@@ -283,6 +283,24 @@ class _Info extends StatelessWidget {
             ]),
           ),
         ),
+        if (s.offer case final offer?) ...[
+          const SizedBox(height: 12),
+          Panel(
+            color: c.success.withValues(alpha: .12),
+            border: false,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            child: Row(children: [
+              Art('ticket', size: 34, color: c.success),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('خصم ${offer.percent}% على الأكل', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text([if (offer.min > 0) 'للطلب بـ ${money(offer.min)} أو أكثر', if (offer.max > 0) 'لحد ${money(offer.max)}', 'ينخصم بالسلة بدون كود'].join('، '), style: TextStyle(color: c.muted, fontSize: 13)),
+                ]),
+              ),
+            ]),
+          ),
+        ],
         const SizedBox(height: 12),
         Row(children: [
           Tag(s.open ? 'مفتوح' : closedText(s), icon: Icons.schedule_rounded, color: s.open ? c.success : c.danger),
@@ -360,7 +378,7 @@ class _ItemRow extends StatelessWidget {
               child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
                 Photo(url: item.image, art: item.art, artSize: 84),
                 if (!item.available)
-                  const Center(child: Tag('خلص', color: Color(0xFF2B1B17), solid: true))
+                  const Center(child: Tag('خلص', color: Color(0xFF11183A), solid: true))
                 else if (open)
                   PositionedDirectional(
                     bottom: 5,

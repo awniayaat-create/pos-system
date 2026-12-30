@@ -18,9 +18,12 @@ final class Roles
 
     public const ACCOUNTANT = 'accountant';
 
+    /** Someone outside the shop who sells through the delivery app: their own store in the partners' app, nothing else. */
+    public const SELLER = 'seller';
+
     /** Every role. The owner is allowed everything and is not in the matrix. */
-    public const ALL = [self::OWNER, self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT];
+    public const ALL = [self::OWNER, self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT, self::SELLER];
 
     /** Roles whose permissions are set in the matrix. */
-    public const CONFIGURABLE = [self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT];
+    public const CONFIGURABLE = [self::MANAGER, self::CASHIER, self::WAITER, self::DRIVER, self::STOCK_KEEPER, self::ACCOUNTANT, self::SELLER];
 }

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ar</string>
 	<key>CFBundleDisplayName</key>
-	<string>القلعة للتوصيل</string>
+	<string>وميض للتوصيل</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,6 +33,10 @@
 		<string>tel</string>
 		<string>https</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>حتى تصور مشكلة بطلبك أو أصناف محلك.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>حتى تختار صورة لمشكلة بطلبك أو لأصناف محلك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>حتى نحدد مكان التوصيل على الخريطة بدون ما تدور عليه.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

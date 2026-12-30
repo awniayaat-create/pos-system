@@ -26,10 +26,10 @@ class OrderController extends Controller
 
     public function quote(Request $request, Store $store, Basket $basket): JsonResponse
     {
-        $data = $request->validate($this->cartRules() + ['lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180']]);
+        $data = $request->validate($this->cartRules() + ['lat' => ['nullable', 'numeric', 'between:-90,90'], 'lng' => ['nullable', 'numeric', 'between:-180,180'], 'due_at' => ['nullable', 'date']]);
 
         return $this->answer(fn () => ['quote' => $basket->quote($store, $data['lines'], (bool) ($data['pickup'] ?? false),
-            isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null, $data['code'] ?? null, AuthenticateAccount::account($request))]);
+            isset($data['lat']) ? (float) $data['lat'] : null, isset($data['lng']) ? (float) $data['lng'] : null, $data['code'] ?? null, AuthenticateAccount::account($request), $data['due_at'] ?? null)]);
     }
 
     public function store(Request $request, Store $store, PlaceOrder $place): JsonResponse
@@ -66,6 +66,7 @@ class OrderController extends Controller
                 throw new MarketRejected('state', __('The restaurant has started on your order: call them to change it.'), [], 409);
             }
             $this->orders->cancelOrder($order->uuid, $reason ?: __('Cancelled by the customer'));
+            AuthenticateAccount::account(request())->notices()->where('once', $order->uuid.':cancelled')->delete(); // they know
 
             return ['order' => $this->view->one($order)];
         });

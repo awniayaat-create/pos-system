@@ -9,8 +9,8 @@ use Modules\Channels\Support\ChannelOrderRejected;
 interface ChannelOrders
 {
     /**
-     * @param  array{external_id?: ?string, customer_id?: ?int, customer_name?: ?string, customer_phone?: ?string, address?: ?string, lat?: ?float, lng?: ?float, note?: ?string, prepaid?: bool, due_at?: ?string, delivery_fee?: bool, delivery_fee_amount?: int, service_only?: bool, lines: list<array{product_id?: int, sku?: string, quantity: string|int|float, note?: ?string, option_ids?: list<int>}>}  $order
-     *                                                                                                                                                                                                                                                                                                                                                                                                                    delivery_fee_amount replaces the fee product's own price (fees by distance); service_only orders carry just the fee (an errand)
+     * @param  array{external_id?: ?string, customer_id?: ?int, customer_name?: ?string, customer_phone?: ?string, address?: ?string, lat?: ?float, lng?: ?float, note?: ?string, prepaid?: bool, due_at?: ?string, delivery_fee?: bool, delivery_fee_amount?: int, service_only?: bool, discount?: int, lines: list<array{product_id?: int, sku?: string, quantity: string|int|float, note?: ?string, option_ids?: list<int>}>}  $order
+     *                                                                                                                                                                                                                                                                                                                                                                                                                                    delivery_fee_amount replaces the fee product's own price (fees by distance); service_only orders carry just the fee (an errand); discount is money off the items, shared between them
      *
      * @throws ChannelOrderRejected
      */

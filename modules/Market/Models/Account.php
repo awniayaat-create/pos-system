@@ -41,6 +41,21 @@ class Account extends Model
         return $this->hasMany(Point::class);
     }
 
+    public function notices(): HasMany
+    {
+        return $this->hasMany(Notice::class);
+    }
+
+    public function repeats(): HasMany
+    {
+        return $this->hasMany(Repeat::class);
+    }
+
+    public function problems(): HasMany
+    {
+        return $this->hasMany(Problem::class);
+    }
+
     public function balance(): int
     {
         return (int) $this->points()->sum('points');

@@ -11,6 +11,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'app.dart';
+import 'seller.dart';
 import 'state.dart';
 
 void _bad(BuildContext context, String m) => toast(context, m, bad: true);
@@ -55,7 +56,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
         value: SystemUiOverlayStyle.light,
         child: Column(children: [
           ClipPath(
-            clipper: const Battlement(),
+            clipper: const Sweep(),
             child: Container(
               color: c.wall,
               padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 14, 20, 28),
@@ -72,15 +73,18 @@ class _RestaurantHomeState extends State<RestaurantHome> {
                     ),
                   ),
                   if (one != null) ...[
-                    RoundButton(Icons.restaurant_menu_rounded, label: 'الأصناف', background: Colors.white24, color: Colors.white, onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => MenuPage(one)))),
-                    const SizedBox(width: 8),
-                    Pressable(
+                    if (!one.partner) ...[
+                      RoundButton(Icons.restaurant_menu_rounded, label: 'الأصناف', background: Colors.white24, color: Colors.white, onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => MenuPage(one)))),
+                      const SizedBox(width: 8),
+                    ],
+                    if (one.active)
+                      Pressable(
                       onTap: () => _busyFor(one),
                       child: Container(
                         height: 44,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(color: one.open ? const Color(0xFF2F9A5F) : c.gold, borderRadius: BorderRadius.circular(44)),
-                        child: Row(children: [Icon(one.open ? Icons.check_circle_rounded : Icons.pause_circle_filled_rounded, color: one.open ? Colors.white : const Color(0xFF2B1B17), size: 19), const SizedBox(width: 6), Text(one.open ? 'يستقبل' : one.paused ? 'مشغول' : 'مغلق', style: TextStyle(color: one.open ? Colors.white : const Color(0xFF2B1B17), fontWeight: FontWeight.w700))]),
+                        child: Row(children: [Icon(one.open ? Icons.check_circle_rounded : Icons.pause_circle_filled_rounded, color: one.open ? Colors.white : const Color(0xFF11183A), size: 19), const SizedBox(width: 6), Text(one.open ? 'يستقبل' : one.paused ? 'مشغول' : 'مغلق', style: TextStyle(color: one.open ? Colors.white : const Color(0xFF11183A), fontWeight: FontWeight.w700))]),
                       ),
                     ),
                   ],
@@ -95,6 +99,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
             ),
           ),
           if (work.problem != null) Trouble(work.problem!.message, onTap: work.refresh),
+          if (one != null && one.partner) Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: _MyStore(one)),
           if (work.stores.length > 1)
             SizedBox(
               height: 54,
@@ -123,7 +128,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
                               height: box.maxHeight,
                               child: work.stores.isEmpty && work.loaded
                                   ? const Blank(art: 'store', title: 'ما مربوط بحسابك محل', text: 'خلي مدير النظام يربطك من شاشة التوصيل.')
-                                  : Blank(art: const ['bell', 'chef', 'package', 'receipt'][_tab], title: const ['ماكو طلب جديد', 'المطبخ فارغ', 'ماكو طلب ينتظر', 'بعده ما خلص طلب اليوم'][_tab], text: _tab == 0 ? 'يرن الجهاز أول ما يوصل طلب.' : null),
+                                  : Blank(art: const ['bell', 'chef', 'package', 'receipt'][_tab], title: one?.active == false ? 'محلك بعده ما مفتوح' : const ['ماكو طلب جديد', 'المطبخ فارغ', 'ماكو طلب ينتظر', 'بعده ما خلص طلب اليوم'][_tab], text: one?.active == false ? 'جهز قائمتك واطلب الافتتاح، والطلبات توصلك هنا.' : _tab == 0 ? 'يرن الجهاز أول ما يوصل طلب.' : null),
                             ),
                           ]),
                         )
@@ -154,6 +159,40 @@ class _RestaurantHomeState extends State<RestaurantHome> {
       ),
     );
     if (minutes != null && mounted) await attempt(context, () => context.readWork.pause(s, minutes), _bad);
+  }
+}
+
+/// The way to a seller's own menu, and what is happening with it.
+class _MyStore extends StatelessWidget {
+  const _MyStore(this.store);
+  final Store store;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final (text, ink) = !store.active
+        ? store.openRequested
+            ? ('الإدارة دا تراجع محلك', c.goldInk)
+            : ('كمل قائمتك واطلب الافتتاح', c.brand)
+        : store.rejected > 0
+            ? ('${itemsCount(store.rejected)} يحتاج تعديل', c.danger)
+            : store.pending > 0
+                ? ('تعديلات تنتظر الموافقة: ${store.pending}', c.goldInk)
+                : ('الأصناف والأسعار والدوام والمستحقات', c.muted);
+    return Pressable(
+      haptic: true,
+      onTap: () async {
+        await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SellerPage(store.id)));
+        if (context.mounted) await context.readWork.refresh();
+      },
+      child: Panel(
+        child: Row(children: [
+          const Art('plate', size: 40),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('قائمتي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)), Text(text, style: TextStyle(color: ink, fontSize: 13.5, fontWeight: FontWeight.w600))])),
+          Icon(Icons.chevron_right_rounded, color: c.muted),
+        ]),
+      ),
+    );
   }
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app's colours: fired citadel brick, plaster and lamp light, by day and by night.
+/// The app's colours: a flash in the evening sky: cobalt, white and electric yellow, by day and by night.
 class Palette extends ThemeExtension<Palette> {
   const Palette({
     required this.bg,
@@ -22,41 +22,41 @@ class Palette extends ThemeExtension<Palette> {
   final Color bg, surface, sunken, ink, muted, line, brand, brandDeep, brandSoft, gold, success, danger, shadow;
 
   static const day = Palette(
-    bg: Color(0xFFFAF6F1),
+    bg: Color(0xFFF6F7FC),
     surface: Color(0xFFFFFFFF),
-    sunken: Color(0xFFF3EAE0),
-    ink: Color(0xFF2B1B17),
-    muted: Color(0xFF7D6A60),
-    line: Color(0xFFEBDFD3),
-    brand: Color(0xFFB5402A),
-    brandDeep: Color(0xFF86291A),
-    brandSoft: Color(0xFFF8E3DC),
-    gold: Color(0xFFEDA52F),
-    success: Color(0xFF24784A),
-    danger: Color(0xFFC0272D),
-    shadow: Color(0x1F5A2A1A),
+    sunken: Color(0xFFE9ECF7),
+    ink: Color(0xFF11183A),
+    muted: Color(0xFF5D6586),
+    line: Color(0xFFDEE3F3),
+    brand: Color(0xFF2340D9),
+    brandDeep: Color(0xFF182FA6),
+    brandSoft: Color(0xFFE5EAFF),
+    gold: Color(0xFFFFC629),
+    success: Color(0xFF1B7A50),
+    danger: Color(0xFFC4223A),
+    shadow: Color(0x1F16225A),
   );
 
   static const night = Palette(
-    bg: Color(0xFF16100E),
-    surface: Color(0xFF221916),
-    sunken: Color(0xFF2F2420),
-    ink: Color(0xFFF7EDE5),
-    muted: Color(0xFFB3A096),
-    line: Color(0xFF3B2E29),
-    brand: Color(0xFFD9583E),
-    brandDeep: Color(0xFF8E3020),
-    brandSoft: Color(0xFF40231B),
-    gold: Color(0xFFF3B75A),
-    success: Color(0xFF5CC58A),
-    danger: Color(0xFFF0716F),
+    bg: Color(0xFF0A0E1F),
+    surface: Color(0xFF141A33),
+    sunken: Color(0xFF1F2747),
+    ink: Color(0xFFEEF1FF),
+    muted: Color(0xFFA3ABCE),
+    line: Color(0xFF2A3358),
+    brand: Color(0xFF5472FF),
+    brandDeep: Color(0xFF1E32A0),
+    brandSoft: Color(0xFF1E2A5E),
+    gold: Color(0xFFFFCF4D),
+    success: Color(0xFF55C893),
+    danger: Color(0xFFF4727F),
     shadow: Color(0x66000000),
   );
 
   /// Gold that can be read as text.
   Color get goldInk => bg.computeLuminance() > .5 ? const Color(0xFF8A5A00) : gold;
 
-  /// The citadel wall at the top of pages: calmer at night than the buttons.
+  /// The colour at the top of pages: calmer at night than the buttons.
   Color get wall => bg.computeLuminance() > .5 ? brand : brandDeep;
 
   /// Green under white text.
@@ -94,7 +94,7 @@ extension PaletteOf on BuildContext {
   bool get still => MediaQuery.maybeDisableAnimationsOf(this) ?? false;
 }
 
-ThemeData qalaaTheme(Brightness brightness) {
+ThemeData appTheme(Brightness brightness) {
   final p = brightness == Brightness.dark ? Palette.night : Palette.day;
   final scheme = ColorScheme.fromSeed(seedColor: p.brand, brightness: brightness).copyWith(
     primary: p.brand,

@@ -140,11 +140,13 @@ export const useChannels = defineStore('channels', {
                 tab.uid = order.uuid;
             }
             pos.currentUid = tab.uid;
+            // The customer agreed to a total with money off: promotions here must not change it again.
+            const discounted = order.lines.some((l) => l.discount_amount);
             tab.lines = order.lines.map((l) => {
                 const product = pos.productsById.get(l.product_id);
                 return {
                     key: l.key, product_id: l.product_id, name: l.name, quantity: String(l.quantity), unit_price: l.unit_price,
-                    options: l.options ?? [], discount_percent: '0', note: l.note ?? '', uom: product?.uom ?? 'unit', taxes: product?.taxes ?? [],
+                    options: l.options ?? [], discount_percent: '0', discount_amount: l.discount_amount ?? 0, manual_discount: discounted, note: l.note ?? '', uom: product?.uom ?? 'unit', taxes: product?.taxes ?? [],
                     // The delivery fee was agreed with the order (by distance), whatever the fee product costs today.
                     price_overridden: !!l.fee,
                 };

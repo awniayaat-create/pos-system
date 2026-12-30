@@ -178,7 +178,7 @@ class _TradeBadge extends StatelessWidget {
   final double size;
   @override
   Widget build(BuildContext context) {
-    final blue = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF8DBDEB) : const Color(0xFF2F6FA8);
+    final blue = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF2A677) : const Color(0xFFC2571A);
     return Container(width: size, height: size, decoration: BoxDecoration(color: blue.withValues(alpha: .13), borderRadius: BorderRadius.circular(size * .32)), child: Icon(tradeIcon(trade), size: size * .5, color: blue));
   }
 }

@@ -27,7 +27,7 @@ class PhoneCodes
         if (Cache::add("market.code.wait.$phone", true, 45)) { // one message a minute, however often it is tapped
             $code = (string) random_int(100000, 999999);
             Cache::put("market.code.$phone", ['hash' => Hash::make($code), 'tries' => 0], now()->addMinutes(10));
-            $text = __('Your code for :shop is :code', ['shop' => __('Qalaa delivery'), 'code' => $code]);
+            $text = __('Your code for :shop is :code', ['shop' => __('Wameed delivery'), 'code' => $code]);
             $sent = $this->messages->send($phone, $text, 'code');
             if (! $sent['ok']) {
                 Cache::forget("market.code.wait.$phone");

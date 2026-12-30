@@ -2,12 +2,14 @@
 
 namespace Modules\Market\Models;
 
+use App\Core\Photos\PhotoStore;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Market\Support\Discount;
 use Modules\Market\Support\Geo;
 
 /** A restaurant or shop in the app. It sells some categories of the catalog. */
@@ -24,7 +26,9 @@ class Store extends Model
         return [
             'tags' => 'array', 'category_ids' => 'array', 'hours' => 'array', 'lat' => 'float', 'lng' => 'float',
             'is_active' => 'boolean', 'is_featured' => 'boolean', 'paused_until' => 'datetime',
+            'offer_percent' => 'integer', 'offer_min' => 'integer', 'offer_max' => 'integer', 'offer_ends_on' => 'date:Y-m-d',
             'min_order' => 'integer', 'delivery_fee' => 'integer', 'fee_per_km' => 'integer', 'free_over' => 'integer',
+            'is_partner' => 'boolean', 'auto_approve' => 'boolean', 'commission' => 'float', 'root_category_id' => 'integer', 'open_requested_at' => 'datetime',
             'base_km' => 'float', 'max_km' => 'float', 'prep_min' => 'integer', 'prep_max' => 'integer',
         ];
     }
@@ -32,6 +36,12 @@ class Store extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'market_store_user', 'store_id', 'user_id');
+    }
+
+    /** What its seller entered, waiting or decided. */
+    public function changes(): HasMany
+    {
+        return $this->hasMany(Change::class);
     }
 
     /** The stores a user runs: managers of the app run them all. */
@@ -99,6 +109,17 @@ class Store extends Model
         return $km === null || $this->max_km === null || $km <= $this->max_km;
     }
 
+    public function hasOffer(): bool
+    {
+        return $this->offer_percent > 0 && (! $this->offer_ends_on || $this->offer_ends_on->toDateString() >= now((string) config('pos.timezone'))->toDateString());
+    }
+
+    /** What its own offer takes off, without a code. */
+    public function offerOff(int $subtotal): int
+    {
+        return $this->hasOffer() && $subtotal >= $this->offer_min ? Discount::of($subtotal, $this->offer_percent, $this->offer_max) : 0;
+    }
+
     public function rating(): ?float
     {
         return $this->rating_count ? round($this->rating_sum / $this->rating_count, 1) : null;
@@ -106,12 +127,12 @@ class Store extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? url(Storage::disk('public')->url($this->logo_path)) : null;
+        return $this->logo_path ? url(PhotoStore::url($this->logo_path)) : null;
     }
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? url(Storage::disk('public')->url($this->cover_path)) : null;
+        return $this->cover_path ? url(PhotoStore::url($this->cover_path)) : null;
     }
 
     /** As the app lists it, seen from a delivery address. */
@@ -125,6 +146,7 @@ class Store extends Model
             'phone' => $this->phone, 'address' => $this->address, 'lat' => $this->lat, 'lng' => $this->lng,
             'open' => $this->isOpen(), 'paused' => $this->isPaused(), 'opens_at' => $this->isOpen() ? null : $this->opensAt(), 'hours' => $this->hours,
             'featured' => $this->is_featured, 'min_order' => $this->min_order, 'fee' => $this->feeAt($km), 'free_over' => $this->free_over,
+            'offer' => $this->hasOffer() ? ['percent' => $this->offer_percent, 'min' => $this->offer_min, 'max' => $this->offer_max] : null,
             'eta' => [$this->prep_min, $this->prep_max], 'rating' => $this->rating(), 'rating_count' => $this->rating_count,
             'distance_km' => $km === null ? null : round($km, 1), 'reaches' => $this->reaches($km),
         ];

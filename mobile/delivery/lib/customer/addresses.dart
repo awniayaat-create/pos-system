@@ -85,10 +85,13 @@ class AddressPage extends StatefulWidget {
 
 class _AddressPageState extends State<AddressPage> {
   late LatLng? _at = widget.address?.at;
-  late String _label = widget.address?.label ?? 'البيت';
+  late String _label = widget.address == null || widget.address!.id == 0 && widget.address!.label.isEmpty ? _free : const ['البيت', 'الشغل'].contains(Address.plain(widget.address!.label)) ? Address.plain(widget.address!.label) : widget.address!.label;
+
+  /// The first kind of place with no address yet.
+  String get _free => const ['البيت', 'الشغل'].where((k) => !context.readShop.addresses.any((a) => Address.plain(a.label) == k)).firstOrNull ?? 'غيره';
   late final _area = TextEditingController(text: widget.address?.area);
   late final _details = TextEditingController(text: widget.address?.details);
-  late final _other = TextEditingController(text: const ['البيت', 'الشغل'].contains(_label) ? '' : _label);
+  late final _other = TextEditingController(text: const ['البيت', 'الشغل', 'غيره'].contains(_label) ? '' : _label);
   bool _busy = false;
   String? _missing;
 
@@ -111,7 +114,8 @@ class _AddressPageState extends State<AddressPage> {
       return;
     }
     setState(() => _busy = true);
-    final label = _label == 'غيره' || !const ['البيت', 'الشغل'].contains(_label) ? (_other.text.trim().isEmpty ? 'عنوان ثاني' : _other.text.trim()) : _label;
+    final own = widget.address?.label;
+    final label = _label == 'غيره' || !const ['البيت', 'الشغل'].contains(_label) ? (_other.text.trim().isEmpty ? 'عنوان ثاني' : _other.text.trim()) : own != null && own.startsWith('$_label ') ? own : _label;
     try {
       final id = widget.address?.id;
       await context.readShop.saveAddress(id == 0 ? null : id, {'label': label, 'area': _area.text.trim().isEmpty ? null : _area.text.trim(), 'details': _details.text.trim(), 'lat': _at?.latitude, 'lng': _at?.longitude});
@@ -150,7 +154,7 @@ class _AddressPageState extends State<AddressPage> {
                   : AbsorbPointer(
                       child: Stack(children: [
                         StreetMap(key: ValueKey(_at), tiles: context.shop.mapTiles, center: _at!, zoom: 16, interactive: false, children: [MarkerLayer(markers: [Marker(point: _at!, width: 48, height: 48, alignment: Alignment.topCenter, child: const Art('pin', size: 48))])]),
-                        const PositionedDirectional(start: 10, bottom: 10, child: Tag('تغيير المكان', color: Color(0xFF2B1B17), solid: true)),
+                        const PositionedDirectional(start: 10, bottom: 10, child: Tag('تغيير المكان', color: Color(0xFF11183A), solid: true)),
                       ]),
                     ),
             ),
@@ -188,9 +192,15 @@ class _AddressPageState extends State<AddressPage> {
 
 /// The map moves under a fixed pin, which lifts while the hand is down.
 class MapPickerPage extends StatefulWidget {
-  const MapPickerPage({super.key, this.start, this.title = 'حدد المكان'});
+  const MapPickerPage({super.key, this.start, this.title = 'حدد المكان', this.tiles, this.find});
   final LatLng? start;
   final String title;
+
+  /// Given where there is no shop to ask (the partners' app).
+  final String? tiles;
+
+  /// Go to where the phone is when it opens; by itself only without a [start].
+  final bool? find;
   @override
   State<MapPickerPage> createState() => _MapPickerPageState();
 }
@@ -203,7 +213,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.start == null) WidgetsBinding.instance.addPostFrameCallback((_) => _find(quiet: true));
+    if (widget.find ?? widget.start == null) WidgetsBinding.instance.addPostFrameCallback((_) => _find(quiet: true));
   }
 
   @override
@@ -236,7 +246,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
             onPointerDown: (_) => setState(() => _held = true),
             onPointerUp: (_) => setState(() => _held = false),
             onPointerCancel: (_) => setState(() => _held = false),
-            child: StreetMap(tiles: context.shop.mapTiles, controller: _map, center: _at, zoom: 16, onMove: (at, _) => _at = at),
+            child: StreetMap(tiles: widget.tiles ?? context.shop.mapTiles, controller: _map, center: _at, zoom: 16, onMove: (at, _) => _at = at),
           ),
         ),
         IgnorePointer(

@@ -17,4 +17,16 @@ class ChannelAgreedPrices implements AgreedPrices
 
         return $prices;
     }
+
+    public function discountsForOrder(string $uuid): array
+    {
+        $discounts = [];
+        foreach (ChannelOrder::where('uuid', $uuid)->first()?->lines ?? [] as $line) {
+            if (! empty($line['discount_amount'])) {
+                $discounts[(int) $line['product_id']][] = (int) $line['discount_amount'];
+            }
+        }
+
+        return $discounts;
+    }
 }

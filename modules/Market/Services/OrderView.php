@@ -19,7 +19,7 @@ class OrderView
      */
     public function many(Collection $orders): array
     {
-        $orders->loadMissing('store');
+        $orders->loadMissing(['store', 'problem.coupon']);
         $data = $this->orders->findMany($orders->pluck('uuid')->all());
 
         return $orders->filter(fn (MarketOrder $o) => isset($data[$o->uuid]))->map(fn (MarketOrder $o) => $this->row($o, $data[$o->uuid]))->values()->all();
@@ -44,11 +44,11 @@ class OrderView
                 'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => (int) $l['quantity'], 'unit_price' => $l['unit_price'],
                 'note' => $l['note'] ?: null, 'options' => $l['options'] ?? [],
             ], array_filter($data->lines, fn ($l) => empty($l['fee'])))),
-            'subtotal' => $order->subtotal, 'delivery_fee' => $order->delivery_fee, 'total' => $data->total,
+            'subtotal' => $order->subtotal, 'discount' => $order->discount, 'delivery_fee' => $order->delivery_fee, 'total' => $data->total,
             'address' => $data->address, 'lat' => $data->lat, 'lng' => $data->lng, 'note' => self::ownNote($data->note, $store?->name), 'errand' => $order->errand,
             'placed_at' => $data->placedAt->toIso8601String(), 'due_at' => $data->dueAt?->toIso8601String(), 'times' => $data->times,
             'arrives_at' => $this->arrival($order, $data), 'can_cancel' => $data->state === 'new', 'cancel_reason' => $data->cancelReason,
-            'stars' => $order->stars, 'driver_stars' => $order->driver_stars,
+            'stars' => $order->stars, 'driver_stars' => $order->driver_stars, 'problem' => $order->problem?->toApp(),
         ];
     }
 

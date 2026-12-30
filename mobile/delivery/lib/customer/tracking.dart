@@ -14,6 +14,8 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'cart.dart';
 import 'home.dart';
+import 'problem.dart';
+import 'repeats.dart';
 import 'state.dart';
 
 /// The order from "sent" to the door: live map, stages, the driver, and the rating at the end.
@@ -83,6 +85,11 @@ class _TrackingPageState extends State<TrackingPage> with WidgetsBindingObserver
     } on ApiError {
       if (mounted) setState(() => _offline = true);
     }
+  }
+
+  Future<void> _problem() async {
+    final o = await go<Order>(context, ProblemPage(_order));
+    if (o != null && mounted) setState(() => _order = o);
   }
 
   Future<void> _cancel() async {
@@ -156,11 +163,14 @@ class _TrackingPageState extends State<TrackingPage> with WidgetsBindingObserver
                       ),
                     ],
                     if (o.stage == Stage.delivered) ...[const SizedBox(height: 18), RatingCard(order: o, onDone: (v) => setState(() => _order = v))],
+                    if (o.problem != null) ...[const SizedBox(height: 18), ProblemCard(o.problem!)],
                     const SizedBox(height: 18),
                     _Details(o),
                     const SizedBox(height: 14),
                     if (phone != null) QuietButton(o.errand ? 'اتصل بينا' : 'اتصل بالمحل', icon: Icons.call_outlined, onTap: () => dial(context, phone)),
                     if (!o.active && o.storeId != null) ...[const SizedBox(height: 10), ReorderButton(o)],
+                    if (o.storeId != null && o.stage != Stage.cancelled && shop.services.contains('repeat')) ...[const SizedBox(height: 10), QuietButton('كرره كل أسبوع', icon: Icons.event_repeat_rounded, onTap: () => go<void>(context, RepeatPage(o)))],
+                    if (o.problem?['state'] != 'solved' && DateTime.now().difference(o.placedAt).inDays < 14) ...[const SizedBox(height: 10), QuietButton(o.problem == null ? 'عندي مشكلة' : 'ضيف على المشكلة', icon: Icons.report_gmailerrorred_rounded, onTap: _problem)],
                     if (o.canCancel) Padding(padding: const EdgeInsets.only(top: 6), child: TextButton(onPressed: _busy ? null : _cancel, child: Text('ألغي الطلب', style: TextStyle(color: c.danger)))),
                     SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
                   ]),
@@ -354,7 +364,7 @@ class _RideMapState extends State<_RideMap> {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(color: c.gold, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: [BoxShadow(color: c.shadow, blurRadius: 12)]),
                       // The drawing faces left: turn it when the ride goes right.
-                      child: Transform.flip(flipX: to.longitude > at.longitude, child: const Art('scooter', size: 36, color: Color(0xFF3A1D12))),
+                      child: Transform.flip(flipX: to.longitude > at.longitude, child: const Art('scooter', size: 36, color: Color(0xFF141B3D))),
                     ),
                   ),
                 ),
@@ -447,6 +457,7 @@ class _Details extends StatelessWidget {
             ]),
           ),
         const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider()),
+        if (o.discount > 0) _row('الخصم', '- ${money(o.discount)}'),
         if (!o.pickup) _row('التوصيل', o.fee == 0 ? 'مجاني' : money(o.fee)),
         _row('المجموع', money(o.total), strong: true),
         if (o.active) Text(o.pickup ? 'كاش بالمحل' : 'كاش للسايق', style: TextStyle(color: c.muted, fontSize: 13)),

@@ -64,6 +64,8 @@ class Photo extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url == null
           ? drawing
+          : url!.startsWith('data:') // a photo taken in the demo
+          ? Image.memory(UriData.parse(url!).contentAsBytes(), fit: BoxFit.cover, errorBuilder: (_, _, _) => drawing)
           : Image.network(
               url!,
               fit: BoxFit.cover,
@@ -87,11 +89,10 @@ class _ArtTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final base = color ?? c.gold;
     // A store's own colour, lifted at night so it can be seen.
     final line = color == null ? null : (Theme.of(context).brightness == Brightness.dark ? Color.lerp(color, Colors.white, .5) : color);
     return DecoratedBox(
-      decoration: BoxDecoration(color: Color.alphaBlend(base.withValues(alpha: .16), c.sunken)),
+      decoration: BoxDecoration(color: color == null ? c.brandSoft : Color.alphaBlend(color!.withValues(alpha: .16), c.sunken)),
       child: LayoutBuilder(
         builder: (_, box) => Center(child: Art(art, size: math.min(size * .82, box.biggest.shortestSide * .66), color: line)),
       ),
@@ -417,7 +418,7 @@ class Tag extends StatelessWidget {
     final ink = color ?? context.c.muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: solid ? ink : ink.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: solid ? ink : ink == context.c.goldInk ? context.c.gold.withValues(alpha: .22) : ink.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 14, color: solid ? Colors.white : ink), const SizedBox(width: 4)],
         Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.4, fontWeight: FontWeight.w600, color: solid ? Colors.white : ink))),

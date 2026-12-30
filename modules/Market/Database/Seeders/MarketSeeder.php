@@ -51,7 +51,7 @@ class MarketSeeder extends Seeder
         foreach ($demo['banners'] as $i => $banner) {
             $made['banners'][] = Banner::create(['store_id' => isset($banner['store']) ? Store::where('name', $banner['store'])->value('id') : null, 'sort' => $i] + array_diff_key($banner, ['store' => 1]))->id;
         }
-        $coupon = Coupon::firstOrCreate(['code' => 'QALAA'], ['title' => 'توصيل مجاني لأول طلب', 'fee' => 0, 'min_order' => 5000, 'per_account' => 1]);
+        $coupon = Coupon::firstOrCreate(['code' => 'WAMEED'], ['title' => 'توصيل مجاني لأول طلب', 'fee' => 0, 'min_order' => 5000, 'per_account' => 1]);
 
         // Demo accounts for the partners' app (pos:demo gives them random passwords on a live server).
         $driver = User::updateOrCreate(['email' => 'driver@nuqta.test'], ['name' => 'علي السايق', 'password' => 'password', 'role' => 'driver', 'pin' => '4444']);

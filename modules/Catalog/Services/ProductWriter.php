@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Services;
 
 use App\Core\Audit\Audit;
+use App\Core\Photos\PhotoStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +12,8 @@ use Modules\Catalog\Models\Product;
 /** Creates and updates products with their taxes, barcodes and image. */
 class ProductWriter
 {
+    public function __construct(private PhotoStore $photos) {}
+
     /**
      * @param  array<string, mixed>  $attributes
      * @param  list<int>  $taxIds
@@ -28,7 +31,7 @@ class ProductWriter
                 $product->image_path = null;
             }
             if ($image) {
-                $product->image_path = $image->store('products', 'public');
+                $product->image_path = $this->photos->put($image, 'products', $product->name);
             }
             $product->save();
 

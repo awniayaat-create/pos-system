@@ -11,5 +11,6 @@
     "roles.manage": "Manage roles & permissions",
     "settings.manage": "Manage settings & modules",
     "activity.view": "View the activity log",
-    "admin.access": "Open the back office"
+    "admin.access": "Open the back office",
+    "role.seller": "Seller (app)"
 }
