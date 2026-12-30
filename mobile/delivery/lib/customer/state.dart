@@ -178,6 +178,8 @@ class Shop extends ChangeNotifier {
   ApiError? homeError;
   bool errands = true;
   String mapTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  /// Where the sample photos are credited, while the shop shows them.
+  String? photoCredits;
   String? supportPhone;
   LatLng center = const LatLng(35.4681, 44.3922);
 
@@ -195,6 +197,7 @@ class Shop extends ChangeNotifier {
       errands = config['errands'] == true;
       mapTiles = '${config['map_tiles']}';
       supportPhone = config['support_phone'] as String?;
+      photoCredits = config['photo_credits'] as String?;
       center = place((config['center'] as List)[0], (config['center'] as List)[1]) ?? center;
       loaded = true;
       homeError = null;

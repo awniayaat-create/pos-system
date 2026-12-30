@@ -354,7 +354,7 @@ class _RideMapState extends State<_RideMap> {
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(color: c.gold, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: [BoxShadow(color: c.shadow, blurRadius: 12)]),
                       // The drawing faces left: turn it when the ride goes right.
-                      child: Transform.flip(flipX: to.longitude > at.longitude, child: const Art('scooter', size: 40)),
+                      child: Transform.flip(flipX: to.longitude > at.longitude, child: const Art('scooter', size: 36, color: Color(0xFF3A1D12))),
                     ),
                   ),
                 ),

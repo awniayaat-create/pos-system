@@ -187,7 +187,7 @@ class _TopBar extends SliverPersistentHeaderDelegate {
                     label: 'عنوان التوصيل',
                     onTap: () => pickAddress(context),
                     child: Row(children: [
-                      const Art('pin', size: 34),
+                      const Art.light('pin', size: 30),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -282,7 +282,7 @@ class _Kind extends StatelessWidget {
             width: 70,
             height: 66,
             decoration: BoxDecoration(color: on ? c.brandSoft : c.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: on ? c.brand : c.line, width: on ? 2 : 1)),
-            child: Center(child: AnimatedScale(scale: on ? 1.12 : 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutBack, child: Art(art, size: 44))),
+            child: Center(child: AnimatedScale(scale: on ? 1.12 : 1, duration: const Duration(milliseconds: 260), curve: Curves.easeOutBack, child: Art(art, size: 38))),
           ),
           const SizedBox(height: 7),
           Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? c.brand : c.ink)),
@@ -391,7 +391,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                                   end: 10 + shift * 70,
                                   top: 8,
                                   bottom: 8,
-                                  child: Transform.rotate(angle: shift * .25, child: Art(b.art!, size: 128)),
+                                  child: Transform.rotate(angle: shift * .25, child: Art.light(b.art!, size: 118)),
                                 ),
                               if (b.image == null)
                                 PositionedDirectional(
@@ -450,7 +450,7 @@ class _Courses extends CustomPainter {
 
 /// A store's front: its photo, or its colour laid in brick courses with its drawing.
 class StoreFront extends StatelessWidget {
-  const StoreFront(this.store, {super.key, this.artSize = 104});
+  const StoreFront(this.store, {super.key, this.artSize = 72});
   final Store store;
   final double artSize;
   @override
@@ -458,9 +458,9 @@ class StoreFront extends StatelessWidget {
         ColoredBox(color: store.color),
         CustomPaint(painter: _Courses(Colors.white.withValues(alpha: .07))),
         if (store.cover == null)
-          Center(child: Art(store.art, size: artSize))
+          Center(child: Art.light(store.art, size: artSize))
         else
-          Image.network(store.cover!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Center(child: Art(store.art, size: artSize))),
+          Image.network(store.cover!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Center(child: Art.light(store.art, size: artSize))),
       ]);
 }
 

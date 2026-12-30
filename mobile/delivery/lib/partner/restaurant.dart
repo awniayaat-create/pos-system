@@ -65,7 +65,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
                     child: Pressable(
                       onTap: () => settings(context),
                       child: Row(children: [
-                        Art(one?.art ?? 'store', size: 44),
+                        Art.light(one?.art ?? 'store', size: 40),
                         const SizedBox(width: 10),
                         Expanded(child: Text(one?.name ?? (work.stores.isEmpty ? work.name : 'كل المحلات'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700))),
                       ]),

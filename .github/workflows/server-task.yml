@@ -3,6 +3,9 @@ name: Server task
 # One-off jobs on the live server (pos.azoclinic.duckdns.org), started by hand from the Actions tab.
 #   demo:   load the demo shop (products, registers, cashier / manager / waiter accounts with random passwords,
 #           printed in this run's log and saved on the server in ~/nuqta-demo-accounts.txt)
+#   sample: sample stores, menus with photos and orders for the delivery app (market:sample);
+#           password_hash is the bcrypt hash of the sample accounts' password
+#   sample-remove: take that sample away again
 #   status: containers, memory, disk and the app's last log lines
 on:
   workflow_dispatch:
@@ -10,8 +13,11 @@ on:
       task:
         description: What to run
         type: choice
-        options: [status, demo]
+        options: [status, demo, sample, sample-remove]
         default: status
+      password_hash:
+        description: For sample, bcrypt hash of the accounts' password
+        type: string
 
 env:
   APP_DIR: /home/ubuntu/nuqta
@@ -46,12 +52,20 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
           VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           TASK: ${{ inputs.task }}
+          HASH: ${{ inputs.password_hash }}
         run: |
           S="ssh -i $HOME/.ssh/vps_key $VPS_USER@$VPS_HOST"
           DC="cd '$APP_DIR/deploy/aws' && sudo docker compose -f docker-compose.shared.yml"
           case "$TASK" in
             demo)
               $S "$DC exec -T app php artisan pos:demo | tee ~/nuqta-demo-accounts.txt; chmod 600 ~/nuqta-demo-accounts.txt"
+              ;;
+            sample)
+              [[ -z "$HASH" || "$HASH" =~ ^\$2y\$[0-9]{2}\$[./A-Za-z0-9]{53}$ ]] || { echo "::error::password_hash is not a bcrypt hash."; exit 1; }
+              $S "$DC exec -T app php artisan market:sample --password-hash='$HASH'"
+              ;;
+            sample-remove)
+              $S "$DC exec -T app php artisan market:sample --remove"
               ;;
             status)
               $S "free -m; df -h / | tail -1; $DC ps; $DC logs --tail 40 app"

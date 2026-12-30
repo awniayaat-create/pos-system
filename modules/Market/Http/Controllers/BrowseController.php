@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Market\Database\Seeders\MarketSeeder;
 use Modules\Market\Models\Banner;
 use Modules\Market\Models\Store;
 use Modules\Market\Services\Errands;
@@ -37,7 +38,7 @@ class BrowseController extends Controller
             'popular' => array_slice(array_merge(...$popular), 0, 16),
             'config' => [
                 'currency' => Money::currency(), 'decimals' => Money::decimals(), 'support_phone' => Setting::get('market.support_phone') ?: Setting::get('company.phone'),
-                'errands' => $errands->enabled(), 'map_tiles' => Setting::get('market.map_tiles', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+                'errands' => $errands->enabled(), 'photo_credits' => Setting::get(MarketSeeder::MADE) ? route('market.photos') : null, 'map_tiles' => Setting::get('market.map_tiles', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
                 'center' => [(float) Setting::get('market.center_lat', 35.4681), (float) Setting::get('market.center_lng', 44.3922)],
             ],
         ]);

@@ -1,0 +1,151 @@
+<?php
+
+namespace Modules\Market\Console;
+
+use App\Core\Audit\Audit;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Modules\Catalog\Contracts\CatalogExchange;
+use Modules\Catalog\Contracts\ProductCatalog;
+use Modules\Channels\Contracts\ChannelOrders;
+use Modules\Market\Database\Seeders\MarketSeeder;
+use Modules\Market\Models\Account;
+use Modules\Market\Models\Banner;
+use Modules\Market\Models\Coupon;
+use Modules\Market\Models\MarketOrder;
+use Modules\Market\Models\Store;
+use Modules\Market\Services\MarketChannel;
+
+/**
+ * Fills the delivery app with sample stores, menus with photos and a few orders, to see it as a customer
+ * would, and takes it all away again. The shop's own products, stores and orders are not touched.
+ */
+class SampleMarket extends Command
+{
+    protected $signature = 'market:sample
+        {--remove : Take the sample stores, menus, photos and orders away}
+        {--password-hash= : bcrypt hash of the sample accounts\' password (without it they get one nobody knows)}';
+
+    protected $description = 'Load (or remove) sample stores, menus with photos and orders for the delivery app.';
+
+    public const PHONE = '9647700000001';
+
+    /** store, state to bring it to, minutes ago, items as [name, quantity] */
+    private const ORDERS = [
+        ['برغر القلعة', 'new', 2, [['برغر القلعة الدبل', 2], ['بطاطا بالجبن', 1]], 'بدون بصل'],
+        ['برغر القلعة', 'accepted', 9, [['برغر كلاسك', 1], ['بيبسي', 2]], null],
+        ['بيتزا الساحة', 'new', 4, [['بيتزا مارگريتا', 1], ['سلطة سيزر', 1]], null],
+        ['شاورما بغداد', 'ready', 18, [['شاورما دجاج صاج', 3]], 'زيادة ثومية'],
+        ['كباب أبو حيدر', 'ready', 25, [['قوزي على تمن', 1]], null],
+        ['حلويات القلعة', 'delivered', 70, [['كيكة شوكولاتة', 1]], null],
+    ];
+
+    public function handle(ChannelOrders $orders, ProductCatalog $catalog, CatalogExchange $exchange, MarketChannel $channel): int
+    {
+        if ($this->option('remove')) {
+            return $this->remove($orders, $exchange);
+        }
+        if (Setting::get(MarketSeeder::MADE)) {
+            $this->info('The sample is already loaded.');
+
+            return self::SUCCESS;
+        }
+        $hash = (string) $this->option('password-hash');
+        if ($hash !== '' && (password_get_info($hash)['algoName'] ?? '') !== 'bcrypt') {
+            $this->error('--password-hash is not a bcrypt hash.');
+
+            return self::FAILURE;
+        }
+        DB::transaction(function () use ($hash, $orders, $catalog, $channel) {
+            $this->callSilently('db:seed', ['--class' => MarketSeeder::class, '--force' => true]);
+            $password = $hash ?: Str::password(32);
+            // Known demo PINs have no place on a live register.
+            User::whereIn('email', MarketSeeder::ACCOUNTS)->get()->each->update(['password' => $password, 'pin' => null]);
+            $account = Account::firstOrCreate(['phone' => self::PHONE], ['name' => 'زبون تجريبي', 'password' => $password, 'verified_at' => now()]);
+            $account->addresses()->firstOrCreate(['label' => 'البيت'], ['area' => 'حي الواسطي', 'details' => 'زقاق 12، دار 8', 'lat' => 35.4662, 'lng' => 44.3868, 'is_default' => true]);
+            $uuids = $this->orders($account, $orders, $catalog, $channel);
+            Setting::put(MarketSeeder::MADE, Setting::get(MarketSeeder::MADE) + ['account' => $account->id, 'orders' => $uuids]);
+        });
+        Audit::log('market.sample_loaded', null, ['by' => 'console']);
+        $this->info(Store::count().' stores, '.count(self::ORDERS).' orders.');
+
+        return self::SUCCESS;
+    }
+
+    /** @return list<string> */
+    private function orders(Account $account, ChannelOrders $orders, ProductCatalog $catalog, MarketChannel $channel): array
+    {
+        $code = $channel->ready();
+        $address = $account->addresses()->firstOrFail();
+        $uuids = [];
+        foreach (self::ORDERS as $i => [$name, $state, $ago, $items, $note]) {
+            $store = Store::where('name', $name)->firstOrFail();
+            $skus = MarketSeeder::skus($name);
+            $products = $catalog->findBySkus(array_values($skus));
+            // No phone number and no customer record: nobody real is called or messaged about these.
+            $order = $orders->place($code, [
+                'customer_name' => $account->name, 'address' => $address->full(), 'lat' => $address->lat, 'lng' => $address->lng,
+                'note' => implode(' · ', array_filter([$store->name, __('Sample order'), $note])), 'delivery_fee_amount' => $store->delivery_fee,
+                'lines' => array_map(fn ($l) => ['product_id' => $products[$skus[$l[0]]]->id, 'quantity' => $l[1]], $items),
+            ]);
+            $uuids[] = $order->uuid;
+            MarketOrder::create([
+                'uuid' => $order->uuid, 'account_id' => $account->id, 'store_id' => $store->id, 'client_key' => "sample-$i-".Str::random(6),
+                'subtotal' => $order->total - $order->fee(), 'delivery_fee' => $order->fee(), 'prep_minutes' => $state === 'new' ? null : 20,
+                'created_at' => now()->subMinutes($ago), 'updated_at' => now()->subMinutes($ago),
+            ]);
+            if ($state !== 'new' && $order->state === 'new') {
+                $orders->acceptOrder($order->uuid);
+            }
+            if (in_array($state, ['ready', 'delivered'], true)) {
+                $orders->markReady($order->uuid);
+            }
+            if ($state === 'delivered') {
+                $orders->dispatch($order->uuid, 'علي السايق');
+                $orders->delivered($order->uuid);
+            }
+        }
+
+        return $uuids;
+    }
+
+    private function remove(ChannelOrders $orders, CatalogExchange $exchange): int
+    {
+        $made = Setting::get(MarketSeeder::MADE);
+        if (! $made) {
+            $this->info('There is no sample to remove.');
+
+            return self::SUCCESS;
+        }
+        DB::transaction(function () use ($made, $orders, $exchange) {
+            // What people ordered from the sample stores while trying the app goes too, unless it was paid.
+            $uuids = MarketOrder::whereIn('store_id', $made['stores'])->pluck('uuid')->merge($made['orders'] ?? [])->unique()->values()->all();
+            $orders->discard($uuids);
+            MarketOrder::whereIn('uuid', $uuids)->whereNotIn('uuid', array_keys($orders->findMany($uuids)))->delete();
+            Banner::whereIn('id', $made['banners'])->delete();
+            Coupon::whereKey($made['coupon'] ?? 0)->delete();
+            Store::whereIn('id', $made['stores'])->delete();
+            Account::whereKey($made['account'] ?? 0)->delete();
+            // Products stay switched off (a paid receipt may name them); the categories leave the register.
+            [$categories, $products] = MarketSeeder::catalog();
+            $exchange->import([
+                'categories' => array_map(fn ($c) => ['pos_visible' => false] + $c, $categories),
+                'products' => array_map(fn ($p) => ['is_active' => false, 'pos_visible' => false, 'image_path' => null] + $p, $products),
+            ]);
+            foreach (User::whereIn('email', MarketSeeder::ACCOUNTS)->get() as $user) {
+                $user->update(['password' => Str::password(32)]);
+                $user->tokens()->delete();
+            }
+            Setting::forget(MarketSeeder::MADE);
+        });
+        Storage::disk('public')->deleteDirectory(MarketSeeder::PHOTOS);
+        Audit::log('market.sample_removed', null, ['by' => 'console']);
+        $this->info('The sample is gone.');
+
+        return self::SUCCESS;
+    }
+}

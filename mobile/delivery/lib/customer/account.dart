@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/brand.dart';
@@ -83,6 +84,7 @@ class AccountPage extends StatelessWidget {
             const Text('القلعة للتوصيل', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             Text('نسخة 1.0', style: TextStyle(color: context.c.muted)),
             const SizedBox(height: 14),
+            if (context.shop.photoCredits != null) QuietButton('مصادر الصور', onTap: () => launchUrl(Uri.parse(context.shop.photoCredits!), mode: LaunchMode.externalApplication)),
             QuietButton('رخص البرامج المستخدمة', onTap: () => showLicensePage(context: context, applicationName: 'القلعة للتوصيل')),
           ]),
         ),

@@ -51,7 +51,7 @@ class _DriverHomeState extends State<DriverHome> {
                     child: Pressable(
                       onTap: () => settings(context),
                       child: Row(children: [
-                        const Art('scooter', size: 44),
+                        const Art.light('scooter', size: 42),
                         const SizedBox(width: 10),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(work.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)), Text(work.online ? 'بالدوام، تستقبل طلبات' : 'خارج الدوام', style: const TextStyle(color: Color(0xFFFBE3D9), fontSize: 13))])),
                       ]),

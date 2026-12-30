@@ -172,6 +172,19 @@ class ChannelOrderBook implements ChannelOrders
         return $order->toData();
     }
 
+    public function discard(array $uuids): int
+    {
+        $orders = ChannelOrder::whereIn('uuid', $uuids)->whereNull('paid_at')->get();
+        foreach ($orders as $order) {
+            if (in_array('cancelled', self::NEXT[$order->state] ?? [], true)) {
+                $this->cancel($order, __('Sample order'));
+            }
+            $order->delete();
+        }
+
+        return $orders->count();
+    }
+
     public function open(?string $channel = null): array
     {
         return ChannelOrder::open()->with('channel')

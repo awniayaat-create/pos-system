@@ -219,6 +219,6 @@ class _Rider extends StatelessWidget {
         duration: const Duration(milliseconds: 900),
         curve: go ? Curves.easeInBack : Curves.easeOutCubic,
         builder: (_, v, child) => Transform.translate(offset: Offset(v * 200, 0), child: Transform.rotate(angle: v * .12, child: child)),
-        child: const Floating(by: 3, child: Art('scooter', size: 132)),
+        child: const Floating(by: 3, child: Art.light('scooter', size: 120)),
       );
 }

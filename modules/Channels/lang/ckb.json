@@ -72,5 +72,6 @@
     "The kitchen is busy: try again later.": "چێشتخانە سەرقاڵە: دواتر هەوڵ بدەرەوە.",
     "Time slot for order limits (minutes)": "ماوەی سنووری داواکاری (خولەک)",
     "Too many orders right now: try again in a few minutes.": "ئێستا داواکاری زۆرە: چەند خولەکێکی تر هەوڵ بدەرەوە.",
-    "The delivery fee product is missing: check its SKU in the settings.": "بەرهەمی کرێی گەیاندن نییە: کۆدەکەی لە ڕێکخستنەکان بپشکنە."
+    "The delivery fee product is missing: check its SKU in the settings.": "بەرهەمی کرێی گەیاندن نییە: کۆدەکەی لە ڕێکخستنەکان بپشکنە.",
+    "Sample order": "داواکاری نموونە"
 }

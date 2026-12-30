@@ -13,6 +13,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_map: ^8.4.0
+  flutter_svg: ^2.6.0
   geolocator: ^14.2.0
   http: ^1.7.0
   latlong2: ^0.10.1
@@ -29,8 +30,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # 3D drawings: Microsoft Fluent Emoji (MIT, assets/art/LICENSE).
-    - assets/art/
+    # Two-tone icons: Phosphor (MIT, assets/icons/LICENSE) and our own in the same grid.
+    - assets/icons/
     - assets/demo/demo.json
   fonts:
     # IBM Plex Sans Arabic (OFL, assets/fonts/OFL.txt).
