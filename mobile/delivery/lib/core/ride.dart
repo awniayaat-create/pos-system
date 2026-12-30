@@ -284,8 +284,9 @@ class RideCover extends StatelessWidget {
       ]);
 }
 
-/// The opening. The courier comes in from the right, rides once round the letter while his light draws it, the flash lands,
-/// and he takes off to the left, writing the rest of the name behind him. A tap goes straight to the app.
+/// The opening. The courier is the pen: he comes in from the right, writes the letter from the foot of its circle, round
+/// inside it and down to the end of the tail, and takes off from there, writing the rest of the name behind him.
+/// A tap goes straight to the app.
 class Opening extends StatefulWidget {
   const Opening({super.key, required this.onDone, this.subtitle = 'اللي تشتهيه يوصل لباب بيتك'});
   final VoidCallback onDone;
@@ -350,9 +351,19 @@ class OpeningPainter extends CustomPainter {
   final String subtitle;
 
   /// Milliseconds: he reaches the letter, leaves it, and the whole.
-  static const arrive = 420.0, launch = 1820.0, length = 3000;
+  static const arrive = 380.0, launch = 1680.0, length = 2900;
   static const _look = (bike: Color(0xFFFFC629), cloth: Color(0xFFFFFFFF), box: Color(0xFFFFFFFF), bolt: Color(0xFF2340D9), dark: Color(0xFF11183A), edge: Color(0xFF2340D9));
   static const _white = Colors.white, _gold = Color(0xFFFFC629);
+
+  /// His wheels, in the letter's own hundred: along the inside of the circle, then down the tail.
+  static final _track = [
+    (Path()..addArc(Rect.fromCircle(center: MarkPainter.eye, radius: 19), math.pi * .5, math.pi * 1.5)).computeMetrics().first,
+    (Path()
+          ..moveTo(73, 36)
+          ..cubicTo(73, 60, 52, 78, 14, 93))
+        .computeMetrics()
+        .first,
+  ];
 
   double _part(double from, double to, [Curve curve = Curves.linear]) => curve.transform(((ms - from) / (to - from)).clamp(0.0, 1.0));
 
@@ -361,112 +372,91 @@ class OpeningPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Everything is laid out in the ride's own units, about 1.35 of them to a phone's pixel.
+    // Laid out for a page 260 wide, whatever the screen.
     final k = math.min(size.width / 260, size.height / 420).clamp(.6, 2.2);
     final w = size.width / k, h = size.height / k;
     canvas
       ..save()
       ..scale(k);
-    final middle = Offset(w / 2, h / 2 - 12);
-    final from = middle - RidePainter.centre; // of the ride's frame
-    const quarter = math.pi / 2, turn = 2 * math.pi;
-    final near = RidePainter.at(quarter) + from; // where he joins and leaves the round
+    final middle = Offset(w / 2, h / 2 - 14);
 
     // A soft light behind it all, as if the letter lit the place.
     final glow = _part(300, 1500, Curves.easeOut);
-    canvas.drawCircle(middle - const Offset(0, 24), 150, Paint()..shader = RadialGradient(colors: [const Color(0xFF6C86FF).withValues(alpha: .42 * glow), const Color(0x006C86FF)]).createShader(Rect.fromCircle(center: middle - const Offset(0, 24), radius: 150)));
+    canvas.drawCircle(middle, 160, Paint()..shader = RadialGradient(colors: [const Color(0xFF6C86FF).withValues(alpha: .42 * glow), const Color(0x006C86FF)]).createShader(Rect.fromCircle(center: middle, radius: 160)));
 
-    final going = _part(launch - 40, launch + 460, Curves.easeInOutCubic);
-    // The letter goes from the middle to its place at the head of the name.
+    // The letter: large in the middle while it is written, then at the head of the name.
+    const big = 1.7, small = .78, gap = 5.0;
     final word = _text('ميض', 62, FontWeight.w700, _white, w);
     final line = word.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    const small = .78, gap = 5.0;
-    final whole = word.width + gap + 70 * small; // the letter spans 14 to 84 of its hundred
-    final right = w / 2 + whole / 2, base = near.dy - 2;
-    final startAt = from + const Offset(46, 26), endAt = Offset(right - 84 * small, base - 66 * small);
-    final markAt = Offset.lerp(startAt, endAt, going)!, markSize = 1 + (small - 1) * going;
-
-    final round = _part(arrive, launch);
-    final angle = quarter + turn * round;
-    final riding = ms >= arrive && ms < launch;
-    final behind = riding && math.sin(angle) < 0;
-    // The road fades in as he joins and burns out once he has gone.
-    final road = math.min(2.6, turn * round), roadAlpha = 1 - _part(launch, launch + 260);
-
-    void ride(void Function() draw) {
-      canvas
-        ..save()
-        ..translate(from.dx, from.dy);
-      draw();
-      canvas.restore();
-    }
-
-    if (ms >= arrive && roadAlpha > 0) ride(() => RidePainter.road(canvas, _gold.withValues(alpha: 1), angle, road * roadAlpha, front: false));
-    if (behind) ride(() => RidePainter.courier(canvas, _look, angle));
-
-    // The letter: drawn during the round, the flash lands as it closes.
-    final drawn = .72 * _part(arrive + 60, launch - 260) + .28 * _part(launch - 200, launch + 120);
-    if (drawn > 0) {
+    final right = w / 2 + (word.width + gap + 70 * small) / 2, base = middle.dy + 26; // the letter spans 14 to 84 of its hundred
+    final startAt = middle - const Offset(49, 50) * big, endAt = Offset(right - 84 * small, base - 66 * small);
+    final going = _part(launch - 60, launch + 460, Curves.easeInOutCubic);
+    final markAt = Offset.lerp(startAt, endAt, going)!, mark = big + (small - big) * going;
+    final pen = _part(arrive, launch), land = _part(launch - 60, launch + 260);
+    if (pen > 0) {
       canvas
         ..save()
         ..translate(markAt.dx, markAt.dy);
-      MarkPainter(t: drawn, color: _white, bolt: _gold).paint(canvas, Size.square(100 * markSize));
+      MarkPainter(color: _white, bolt: _gold, pen: pen, land: land).paint(canvas, Size.square(100 * mark));
       canvas.restore();
     }
 
-    // Taking off: slower, then all at once.
+    // Where he is, and how he leans.
+    final foot = startAt + const Offset(54, 55) * big, tip = startAt + const Offset(14, 93) * big;
     final since = math.max(0.0, ms - launch) / 1000;
-    final speed = RidePainter.wide * turn / ((launch - arrive) / 1000);
-    final x = ms < arrive
-        ? () {
-            final left = (arrive - ms) / 1000; // coming in, slowing to the speed of the round
-            return near.dx + speed * left + 420 * left * left;
-          }()
-        : near.dx - speed * since * .55 - 1500 * since * since;
+    Offset at;
+    double tilt, scale = .5;
+    if (ms < arrive) {
+      final left = (arrive - ms) / 1000; // coming in, slowing to the speed he writes at
+      at = foot + Offset(200 * left + 860 * left * left, 0);
+      tilt = 0;
+    } else if (ms < launch) {
+      final tail = pen >= MarkPainter.turn;
+      final m = _track[tail ? 1 : 0];
+      final v = tail ? (pen - MarkPainter.turn) / (1 - MarkPainter.turn) : pen / MarkPainter.turn;
+      final p = m.getTangentForOffset(m.length * v)!;
+      at = startAt + p.position * big;
+      tilt = math.atan2(p.vector.dy, p.vector.dx) - math.pi;
+      scale = .5;
+    } else {
+      // Off the end of the tail: a hop up to the line, then all at once.
+      final up = _part(launch, launch + 240, Curves.easeOut);
+      at = Offset(tip.dx - 230 * since - 1250 * since * since, tip.dy + (base + 2 - tip.dy) * up - 9 * math.sin(math.pi * up));
+      tilt = -.36 * (1 - up) + .3 * math.sin(math.pi * _part(launch + 40, launch + 460));
+      scale = .5 + .1 * up;
+    }
 
-    // The rest of the name appears where he has passed.
     if (ms > launch) {
-      final markLeft = markAt.dx + 10 * markSize, reveal = x + 16;
-      if (reveal < markLeft) {
+      // The rest of the name appears where he has passed.
+      final edge = markAt.dx + 14 * mark, reveal = at.dx + 14;
+      final place = Offset(right - 70 * small - gap - word.width, base - line);
+      if (reveal < place.dx + word.width) {
         canvas
           ..save()
-          ..clipRect(Rect.fromLTRB(reveal, 0, markLeft + 40 * going, h));
-        word.paint(canvas, Offset(right - 70 * small - gap - word.width, base - line));
+          ..clipRect(Rect.fromLTRB(reveal, 0, math.max(edge, place.dx + word.width * going) + 40 * going, h));
+        word.paint(canvas, place);
         // Fresh behind him, the letters are still lit.
-        final lit = 1 - _part(launch + 200, launch + 700);
+        final lit = 1 - _part(launch + 260, launch + 760);
         if (lit > 0) {
-          canvas
-            ..saveLayer(null, Paint()..color = Colors.white.withValues(alpha: lit))
-            ..translate(0, 0);
-          _text('ميض', 62, FontWeight.w700, _gold, w).paint(canvas, Offset(right - 70 * small - gap - word.width, base - line));
+          canvas.saveLayer(null, Paint()..color = Colors.white.withValues(alpha: lit));
+          _text('ميض', 62, FontWeight.w700, _gold, w).paint(canvas, place);
           canvas.restore();
         }
         canvas.restore();
       }
-      // Streaks and dust.
-      final go = _part(launch, launch + 360);
       for (final (i, (up, long)) in const [(8.0, 60.0), (20.0, 90.0), (33.0, 48.0), (44.0, 72.0)].indexed) {
-        final a = math.sin(math.pi * _part(launch + 40.0 * i, launch + 420 + 40.0 * i));
-        if (a > 0) canvas.drawLine(Offset(x + 34, near.dy - up), Offset(x + 34 + long * a, near.dy - up), Paint()..color = (i.isEven ? _gold : _white).withValues(alpha: .75 * a)..strokeWidth = 2.2..strokeCap = StrokeCap.round);
-      }
-      if (go < 1) {
-        for (final (i, dx) in const [6.0, 20.0, 31.0, -4.0].indexed) {
-          canvas.drawCircle(Offset(near.dx + 18 + dx * (1 + go), near.dy - 3 - (5 + 3 * i) * go), (1.6 + i * .7) * (1 + 1.6 * go), Paint()..color = _white.withValues(alpha: .32 * (1 - go)));
-        }
+        final a = math.sin(math.pi * _part(launch + 60 + 40.0 * i, launch + 440 + 40.0 * i));
+        if (a > 0) canvas.drawLine(Offset(at.dx + 34, at.dy - up), Offset(at.dx + 34 + long * a, at.dy - up), Paint()..color = (i.isEven ? _gold : _white).withValues(alpha: .75 * a)..strokeWidth = 2.2..strokeCap = StrokeCap.round);
       }
     }
 
-    if (ms >= arrive && roadAlpha > 0) ride(() => RidePainter.road(canvas, _gold, angle, road * roadAlpha, front: true));
-    if (riding && !behind) ride(() => RidePainter.courier(canvas, _look, angle));
-    if (!riding && x > -80) {
-      final rise = math.sin(math.pi * _part(launch, launch + 420, Curves.easeOut)) * .3;
-      final tilt = RidePainter.tilt * .6 * (ms < arrive ? _part(120, arrive) : 1 - _part(launch, launch + 160));
+    if (at.dx > -80) {
       canvas
         ..save()
-        ..translate(x, near.dy + 1)
+        ..translate(at.dx, at.dy)
         ..rotate(tilt)
-        ..scale(.57);
-      paintCourier(canvas, _look, spin: -x * .16, lift: rise, lean: ms < arrive ? .5 : .2 + .8 * _part(launch, launch + 200), light: 1);
+        ..scale(scale);
+      paintCourier(canvas, _look, spin: ms < arrive ? -at.dx * .16 : ms * .02, lean: .25 + .75 * _part(launch, launch + 200));
       canvas.restore();
     }
 
