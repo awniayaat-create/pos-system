@@ -11,6 +11,6 @@ class DownloadsController extends Controller
 {
     public function __invoke(): Response
     {
-        return Inertia::render('Downloads', ['releases' => (object) AppReleases::all()]);
+        return Inertia::render('Downloads', ['releases' => (object) AppReleases::all(), 'web' => (object) AppReleases::web()]);
     }
 }

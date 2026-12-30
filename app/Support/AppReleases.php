@@ -16,6 +16,15 @@ class AppReleases
         'delivery_android', 'delivery_ios', 'partner_android', 'partner_ios',
     ];
 
+    /** The delivery apps in the browser: address → folder in webapps/ (served by deploy/aws/nginx.conf). */
+    public const WEB = ['delivery' => 'wameed', 'partner' => 'partners'];
+
+    /** @return array<string, string> app → where it opens, for those uploaded to this server */
+    public static function web(): array
+    {
+        return array_map(fn ($dir) => url($dir).'/', array_filter(self::WEB, fn ($dir) => is_file(base_path("webapps/{$dir}/index.html"))));
+    }
+
     /** @return array<string, array{version: string, url: string, size: int|null}> */
     public static function all(): array
     {

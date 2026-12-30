@@ -5,7 +5,9 @@ import '../core/api.dart';
 import '../core/brand.dart';
 import '../core/ride.dart';
 import '../core/config.dart';
+import '../core/print/printer_page.dart';
 import '../core/theme.dart';
+import '../core/wide.dart';
 import '../core/widgets.dart';
 import '../demo/demo.dart';
 import 'driver.dart';
@@ -23,6 +25,8 @@ class PartnerApp extends StatelessWidget {
           builder: (context) => MaterialApp(
             title: partnerName,
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const AnyPointer(),
+            builder: (_, child) => Wide(name: partnerName, line: 'للسواق والمطاعم والمحلات', child: child!),
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -247,6 +251,8 @@ Future<void> settings(BuildContext context) => sheet<void>(
               ]),
               const SizedBox(height: 12),
               QuietButton('جرب صوت التنبيه', icon: Icons.notifications_active_outlined, onTap: work.bell.ring),
+              const SizedBox(height: 12),
+              QuietButton('الطابعة', icon: Icons.print_outlined, onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PrinterPage(work.prefs, restaurant: !work.isDriver)))),
               const SizedBox(height: 12),
               QuietButton('خروج', icon: Icons.logout_rounded, color: context.c.danger, onTap: () async {
                 if (!await confirm(context, 'تطلع من الحساب؟', text: 'ما راح توصلك طلبات جديدة على هذا الجهاز.', yes: 'اطلع', bad: true)) return;

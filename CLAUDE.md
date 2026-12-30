@@ -99,6 +99,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   one-time code (`AccessCodes`); what they enter is a `market_changes` row until approved (`SubmitChange` → `ApplyChange` →
   `Catalog\Contracts\ProductEditor`), whole menus from Excel (`ImportMenu`), account in the append-only `market_dues` (`Dues`). App side:
   `mobile/delivery/lib/partner/seller.dart`. See `docs/adr/0022-sellers-photos-drive.md`.
+- The delivery apps in the browser: `mobile/delivery/tool/web.sh` builds `/wameed/` and `/partners/`, `delivery-apps.yml` uploads them to `webapps/` on the
+  server (`AppReleases::web()`, `deploy/aws/nginx.conf`); `lib/core/wide.dart` keeps a phone's width on a computer. Printing: `lib/core/print` draws a
+  `Slip` and sends it by the system's window/PDF, Wi-Fi (9100), Bluetooth or the hardware bridge. See `docs/adr/0023-delivery-web-and-printing.md`.
 - Photos: always save through `App\Core\Photos\PhotoStore` (small WebP on the public disk, no EXIF) and link with `PhotoStore::url` (optional CDN address).
   `/admin/photos`: Google Drive (scope `drive.file`) keeps originals (`photos:backup`) and a nightly encrypted database copy (`backup:drive`).
 

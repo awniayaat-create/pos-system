@@ -4,7 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { UiIcon } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 
-const props = defineProps({ releases: Object });
+const props = defineProps({ releases: Object, web: { type: Object, default: () => ({}) } });
 const { t } = useTrans();
 const page = usePage();
 const server = computed(() => (typeof window !== 'undefined' ? window.location.origin : ''));
@@ -21,7 +21,7 @@ const delivery = computed(() =>
     [
         { key: 'delivery', icon: 'store', title: 'Delivery app for customers', text: 'Your customers order from the restaurants and follow the driver on the map.' },
         { key: 'partner', icon: 'truck', title: 'Delivery app for drivers and restaurants', text: 'The driver takes orders and delivers; the restaurant accepts them and sets the time.' },
-    ].filter((a) => props.releases[a.key + '_android'] || props.releases[a.key + '_ios']),
+    ].filter((a) => props.releases[a.key + '_android'] || props.releases[a.key + '_ios'] || props.web[a.key]),
 );
 
 const size = (bytes) => (bytes ? (bytes / 1048576).toFixed(bytes > 104857600 ? 0 : 1) + ' MB' : '');
@@ -76,7 +76,10 @@ const setLocale = (locale) => router.post(route('locale.update'), { locale }, { 
                             <p class="text-lg font-semibold">{{ t(a.title) }}</p>
                         </div>
                         <p class="mt-3 flex-1 text-sm text-muted">{{ t(a.text) }}</p>
-                        <div class="mt-4 flex gap-2">
+                        <a v-if="web[a.key]" :href="web[a.key]" class="mt-4 inline-flex items-center justify-center gap-2 rounded-control border border-line px-4 py-2.5 font-medium hover:bg-surface-2" :data-test="'web-' + a.key">
+                            <UiIcon name="globe" :size="18" />{{ t('Open in the browser') }}
+                        </a>
+                        <div class="mt-3 flex gap-2">
                             <a
                                 v-for="f in [{ os: 'android', label: 'Android' }, { os: 'ios', label: 'iPhone' }].filter((o) => releases[a.key + '_' + o.os])"
                                 :key="f.os"
@@ -90,6 +93,8 @@ const setLocale = (locale) => router.post(route('locale.update'), { locale }, { 
                     </div>
                 </div>
             </section>
+
+            <p v-if="web.delivery" class="mt-3 text-sm text-muted">{{ t('On iPhone: open it in Safari, tap Share, then “Add to Home Screen”. It then opens like any app.') }}</p>
 
             <section class="mt-10 rounded-card border border-line bg-surface p-6">
                 <h2 class="text-xl font-semibold">{{ t('After installing') }}</h2>

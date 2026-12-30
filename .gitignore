@@ -28,3 +28,4 @@ Thumbs.db
 
 # App builds offered on /download (uploaded to the server, never committed)
 /public/downloads
+/webapps

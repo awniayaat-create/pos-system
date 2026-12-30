@@ -1,4 +1,4 @@
-name: Delivery apps (Android, iPhone)
+name: Delivery apps (Android, iPhone, web)
 
 # Builds the delivery apps (mobile/delivery, Flutter): "وميض للتوصيل" for customers and "وميض شركاء"
 # for drivers and restaurants, as .apk and unsigned .ipa. Builds from main go to the live server
@@ -121,6 +121,52 @@ jobs:
           name: ios
           path: Wameed-*.ipa
           retention-days: 30
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: bash tool/web.sh --build-name=$APP_VERSION --build-number=${{ github.run_number }}
+      - run: tar czf ../../webapps.tar.gz -C build/webapps .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: webapps.tar.gz
+          retention-days: 30
+
+  # The browser needs no manifest: a new build takes the old one's place, folder by folder.
+  publish-web:
+    needs: web
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+      - name: Upload to the server
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY is not set."; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          vps() { ssh -i ~/.ssh/vps_key "$VPS_USER@$VPS_HOST" "$@"; }
+          vps "set -e; mkdir -p /home/ubuntu/nuqta/webapps; cd /home/ubuntu/nuqta/webapps; rm -rf .new .old; mkdir .new .old; tar xzf - -C .new; chmod -R a+rX .
+            for d in wameed partners; do test -s .new/\$d/index.html; if [ -e \$d ]; then mv \$d .old/; fi; mv .new/\$d \$d; done; rm -rf .new .old; du -sh *" < webapps.tar.gz
 
   # A platform whose build failed keeps its previous entry in releases.json.
   publish:

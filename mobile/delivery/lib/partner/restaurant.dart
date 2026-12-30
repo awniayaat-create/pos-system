@@ -8,6 +8,10 @@ import '../core/api.dart';
 import '../core/brand.dart';
 import '../core/format.dart';
 import '../core/models.dart';
+import '../core/print/printer.dart';
+import '../core/print/printer_page.dart';
+import '../core/print/slip.dart';
+import '../core/print/slips.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'app.dart';
@@ -243,11 +247,14 @@ class OrderTicket extends StatefulWidget {
 class _OrderTicketState extends State<OrderTicket> {
   bool _busy = false;
 
-  Future<void> _do(String action, [Json body = const {}]) async {
+  List<Slip> _slips(Printer p) => [if (p.kitchen || !p.bill) orderSlip(widget.order, kitchen: true), if (p.bill) orderSlip(widget.order)];
+
+  Future<bool> _do(String action, [Json body = const {}]) async {
     HapticFeedback.mediumImpact();
     setState(() => _busy = true);
-    await attempt(context, () => context.readWork.move(widget.order, action, body), _bad);
+    final ok = await attempt(context, () => context.readWork.move(widget.order, action, body), _bad);
     if (mounted) setState(() => _busy = false);
+    return ok;
   }
 
   Future<void> _accept() async {
@@ -275,7 +282,12 @@ class _OrderTicketState extends State<OrderTicket> {
         ]),
       ),
     );
-    if (minutes != null) await _do('accept', {'minutes': minutes});
+    if (minutes == null || !mounted) return;
+    final prefs = context.readWork.prefs, page = Navigator.of(context).context; // the ticket moves to the next tab
+    final slips = _slips;
+    if (!await _do('accept', {'minutes': minutes})) return;
+    final p = Printer(prefs);
+    if (p.auto && p.via.silent && page.mounted) await printSlips(page, prefs, slips);
   }
 
   Future<void> _refuse() async {
@@ -339,6 +351,8 @@ class _OrderTicketState extends State<OrderTicket> {
           const Padding(padding: EdgeInsets.symmetric(vertical: 11), child: Divider()),
           Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(o.customerName ?? 'زبون', style: const TextStyle(fontWeight: FontWeight.w600)), Text(money(o.subtotal), style: TextStyle(color: c.muted))])),
+            RoundButton(Icons.print_outlined, label: 'اطبع الطلب', background: c.sunken, onTap: () => printSlips(context, context.readWork.prefs, _slips)),
+            const SizedBox(width: 8),
             if (o.customerPhone != null && o.active) RoundButton(Icons.call_rounded, label: 'اتصل بالزبون', background: c.sunken, color: c.success, onTap: () => dial(context, o.customerPhone!)),
           ]),
           if (o.stage == Stage.placed) ...[
