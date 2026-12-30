@@ -10,7 +10,7 @@
         { "key": "staff.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "staff", "route": "admin.staff.index", "label": "Staff", "icon": "id-card", "group": "system", "permission": "staff.manage", "order": 15 },
-        { "key": "staff.attendance", "route": "admin.staff.attendance", "label": "Attendance", "icon": "fingerprint", "group": "system", "permission": "staff.manage", "order": 16 }
+        { "key": "staff", "route": "admin.staff.index", "label": "Staff", "icon": "id-card", "group": "team", "permission": "staff.manage", "order": 10 },
+        { "key": "staff.attendance", "route": "admin.staff.attendance", "label": "Attendance", "icon": "fingerprint", "group": "team", "permission": "staff.manage", "order": 20 }
     ]
 }

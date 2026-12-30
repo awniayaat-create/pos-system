@@ -189,7 +189,7 @@ const toneClass = { success: 'bg-success/15 text-success', danger: 'bg-danger/15
 <template>
     <Head :title="t('Warehouse app')" />
     <div class="flex min-h-screen flex-col bg-surface-2">
-        <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
+        <header class="on-wall sticky top-0 z-20 flex items-center gap-3 rounded-b-[1.5rem] bg-wall px-4 py-4">
             <Link :href="route('admin.stock.index')" class="rounded-control p-1 text-muted hover:bg-ink/5"><UiIcon name="warehouse" /></Link>
             <h1 class="flex-1 text-lg font-semibold">{{ t('Warehouse app') }}</h1>
         </header>

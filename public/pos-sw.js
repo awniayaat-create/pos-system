@@ -128,4 +128,4 @@ const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><meta charset="ut
 <title>Nuqta POS</title><body style="font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;background:#f4f5f7;color:#1f2937">
 <div style="text-align:center"><h1 style="font-size:1.25rem">لا يوجد اتصال بالخادم</h1><p>افتح شاشة الكاشير مرة واحدة وأنت متصل حتى تعمل بدون إنترنت.</p>
 <p style="color:#6b7280">No connection. Open the cashier screen once while online so it can work offline.</p>
-<button onclick="location.reload()" style="padding:.6rem 1.2rem;border-radius:.5rem;border:0;background:#4f46e5;color:#fff">إعادة المحاولة</button></div></body></html>`;
+<button onclick="location.reload()" style="padding:.6rem 1.2rem;border-radius:.5rem;border:0;background:#2340d9;color:#fff">إعادة المحاولة</button></div></body></html>`;

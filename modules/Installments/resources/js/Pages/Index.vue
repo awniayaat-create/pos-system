@@ -96,7 +96,7 @@ function cancel() {
         <UiPageHeader :title="t('Installments')" :description="t('Split what a customer owes into monthly or weekly payments. Payments on the customer\'s account settle the oldest installment first.')">
             <UiButton v-if="canManage" icon="plus" @click="creating = true">{{ t('New installments') }}</UiButton>
         </UiPageHeader>
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Overdue installments')" :value="money(overdue.amount)" icon="calendar-days" :tone="overdue.count ? 'danger' : 'success'" :hint="overdue.count ? t(':n installments past their date', { n: overdue.count }) : t('Nothing late')" />
         </div>
 

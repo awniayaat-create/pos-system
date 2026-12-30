@@ -10,7 +10,7 @@
         { "key": "branches.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "branches", "route": "admin.branches.index", "label": "Branches", "icon": "store", "group": "reports", "permission": "branches.view", "order": 50 },
-        { "key": "branch-sync", "route": "admin.branch-sync.show", "label": "Head office sync", "icon": "refresh-cw", "group": "system", "permission": "branches.manage", "order": 60 }
+        { "key": "branches", "route": "admin.branches.index", "label": "Branches", "icon": "store", "group": "system", "section": "Branches", "permission": "branches.view", "order": 50 },
+        { "key": "branch-sync", "route": "admin.branch-sync.show", "label": "Head office sync", "icon": "refresh-cw", "group": "system", "section": "Branches", "permission": "branches.manage", "order": 55 }
     ]
 }

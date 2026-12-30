@@ -10,6 +10,6 @@
         { "key": "installments.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "installments", "route": "admin.installments.index", "label": "Installments", "icon": "calendar-days", "group": "customers", "permission": "installments.view", "order": 35 }
+        { "key": "installments", "route": "admin.installments.index", "label": "Installments", "icon": "calendar-days", "group": "customers", "permission": "installments.view", "order": 20 }
     ]
 }

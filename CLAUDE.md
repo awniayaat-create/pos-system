@@ -116,6 +116,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 ## Front end
 - Use the design system in `resources/js/ui/components` (`UiButton`, `UiInput`, `UiTable`, ...) and the tokens
   in `resources/js/ui/tokens/tokens.css`. No raw colours (`bg-indigo-600`); use `bg-primary`, `text-muted`, `border-line`.
+- The look is Wameed's (ADR 0024): `.on-wall` for anything on the coloured wall, `.on-surface` for a white island in it, `bg-gold` only for
+  selling, `ui-stats` for rows of `UiStatCard`, `UiArt` for two-tone drawings. Menu items name a space (`group`, one of `MenuRegistry::GROUPS`,
+  drawn in `resources/js/ui/spaces.js`) and maybe a `section`; daily work first, `Setup` last.
 - RTL first: logical utilities (`ms-`, `me-`, `ps-`, `start-`, `text-start`), never `ml-`/`left-`.
 - Text through `useTrans().t('English text')`; Arabic in `lang/ar.json` or the module's `lang/ar.json`.
 - Module pages render as `Inertia::render('Module::Path/Page')`.

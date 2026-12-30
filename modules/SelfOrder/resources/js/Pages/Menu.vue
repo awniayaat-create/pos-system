@@ -118,7 +118,7 @@ function resetKiosk() {
 <template>
     <Head :title="company.name" />
     <div class="min-h-screen bg-bg text-ink" :class="kiosk ? 'text-lg' : ''">
-        <header class="sticky top-0 z-20 flex items-center justify-between gap-3 bg-primary px-4 py-3 text-primary-fg shadow">
+        <header class="sticky top-0 z-20 flex items-center justify-between gap-3 bg-wall px-4 py-3 text-wall-fg">
             <div class="flex min-w-0 items-center gap-2 font-bold"><UiIcon name="store" /> <span class="truncate">{{ company.name }}</span></div>
             <span class="shrink-0 rounded-full bg-primary-fg/15 px-3 py-1 text-sm">{{ point.name }}</span>
         </header>

@@ -176,7 +176,7 @@ watch(() => props.floors, () => (floorId.value = props.floors[0]?.id ?? null));
     <Head :title="t('Waiter')" />
     <div class="mx-auto flex min-h-screen max-w-3xl flex-col bg-bg text-ink">
         <!-- Header -->
-        <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+        <header class="on-wall sticky top-0 z-20 flex items-center gap-2 rounded-b-[1.5rem] bg-wall px-3 py-3">
             <button v-if="view !== 'floor'" type="button" class="rounded-control p-2 hover:bg-ink/5" :aria-label="t('Back')" @click="back"><UiIcon name="arrow-left" class="rtl:rotate-180" /></button>
             <Link v-else :href="route('dashboard')" class="rounded-control p-2 hover:bg-ink/5" :aria-label="t('Back')"><UiIcon name="arrow-left" class="rtl:rotate-180" /></Link>
             <div class="min-w-0 flex-1">
@@ -184,7 +184,7 @@ watch(() => props.floors, () => (floorId.value = props.floors[0]?.id ?? null));
                 <div class="truncate text-xs text-muted">{{ waiter.name }}</div>
             </div>
             <span v-if="!online" class="flex items-center gap-1 text-sm text-danger"><UiIcon name="wifi-off" class="h-4 w-4" /></span>
-            <select v-if="view === 'floor' && registers.length > 1" class="ui-field w-auto py-1 text-sm" :value="configId" @change="switchRegister">
+            <select v-if="view === 'floor' && registers.length > 1" class="ui-field on-surface w-auto py-1 text-sm" :value="configId" @change="switchRegister">
                 <option v-for="r in registers" :key="r.id" :value="r.id">{{ r.name }}</option>
             </select>
             <button v-if="view === 'menu'" type="button" class="relative rounded-control bg-primary px-3 py-2 text-sm font-medium text-primary-fg" @click="view = 'ticket'">

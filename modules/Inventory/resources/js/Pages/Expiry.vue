@@ -27,7 +27,7 @@ function scrap(lot) {
                 <button v-for="d in [7, 30, 90]" :key="d" type="button" class="num rounded-control px-3 py-1.5 text-sm font-medium" :class="days === d ? 'bg-primary text-primary-fg' : 'text-muted hover:text-ink'" @click="router.get(route('admin.stock.expiry'), { days: d }, { preserveState: true })">{{ t(':count days', { count: d }) }}</button>
             </div>
         </UiPageHeader>
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Already expired')" :value="String(expired.length)" icon="calendar-x" :tone="expired.length ? 'danger' : 'success'" />
             <UiStatCard :label="t('Lots to sell first')" :value="String(lots.length - expired.length)" icon="hourglass" tone="warning" />
             <UiStatCard :label="t('Value at risk')" :value="money(atRisk)" icon="coins" />

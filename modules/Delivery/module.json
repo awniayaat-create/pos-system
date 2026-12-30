@@ -12,8 +12,8 @@
         { "key": "delivery.drive", "defaults": ["driver"] }
     ],
     "menu": [
-        { "key": "call-center", "route": "delivery.call-center", "label": "Call center", "icon": "headset", "group": "sales", "permission": "delivery.call_center", "order": 72 },
-        { "key": "dispatch", "route": "delivery.dispatch", "label": "Dispatch", "icon": "bike", "group": "sales", "permission": "delivery.dispatch", "order": 74 },
-        { "key": "drivers", "route": "admin.drivers.index", "label": "Drivers", "icon": "users-round", "group": "sales", "permission": "delivery.drivers", "order": 76 }
+        { "key": "call-center", "route": "delivery.call-center", "label": "Call center", "icon": "headset", "group": "delivery", "permission": "delivery.call_center", "order": 10 },
+        { "key": "dispatch", "route": "delivery.dispatch", "label": "Dispatch", "icon": "bike", "group": "delivery", "permission": "delivery.dispatch", "order": 20 },
+        { "key": "drivers", "route": "admin.drivers.index", "label": "Drivers", "icon": "users-round", "group": "delivery", "section": "Setup", "permission": "delivery.drivers", "order": 80 }
     ]
 }

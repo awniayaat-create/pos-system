@@ -11,7 +11,7 @@
         { "key": "giftcards.issue", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "loyalty.members", "route": "admin.loyalty.members", "label": "Loyalty points", "icon": "award", "group": "customers", "permission": "loyalty.view", "order": 20 },
-        { "key": "loyalty.cards", "route": "admin.loyalty.cards", "label": "Gift cards", "icon": "gift", "group": "customers", "permission": "loyalty.view", "order": 30 }
+        { "key": "loyalty.members", "route": "admin.loyalty.members", "label": "Loyalty points", "icon": "award", "group": "customers", "section": "Loyalty", "permission": "loyalty.view", "order": 50 },
+        { "key": "loyalty.cards", "route": "admin.loyalty.cards", "label": "Gift cards", "icon": "gift", "group": "customers", "section": "Loyalty", "permission": "loyalty.view", "order": 55 }
     ]
 }

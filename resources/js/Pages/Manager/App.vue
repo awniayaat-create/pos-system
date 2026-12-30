@@ -44,7 +44,7 @@ const change = (item) => {
     if (!item.previous) return null;
     return Math.round(((item.value - item.previous) * 100) / Math.abs(item.previous));
 };
-const fmt = (value, isMoney) => (isMoney ? money(value) : Number(value).toLocaleString());
+const fmt = (value, isMoney) => (isMoney ? money(value) : Number(value).toLocaleString('en'));
 const peak = (hours) => Math.max(1, ...hours.map((h) => h.total));
 
 // Closing a drawer from afar: the manager types the cash the cashier counted (or the expected amount).
@@ -78,10 +78,10 @@ async function close() {
 <template>
     <Head :title="t('Manager app')">
         <link rel="manifest" href="/manager.webmanifest" />
-        <meta name="theme-color" content="#4f46e5" />
+        <meta name="theme-color" content="#2340d9" />
     </Head>
     <div class="mx-auto min-h-screen max-w-3xl bg-bg pb-10 text-ink">
-        <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+        <header class="on-wall sticky top-0 z-20 flex items-center gap-2 rounded-b-[1.5rem] bg-wall px-3 py-3">
             <Link :href="route('dashboard')" class="rounded-control p-2 hover:bg-ink/5" :aria-label="t('Back')"><UiIcon name="arrow-left" class="rtl:rotate-180" /></Link>
             <div class="min-w-0 flex-1">
                 <div class="truncate font-semibold">{{ page.props.app?.name ?? t('Manager app') }}</div>

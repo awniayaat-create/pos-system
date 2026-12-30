@@ -50,7 +50,7 @@ const qty = (v) => parseFloat(v);
             <UiButton v-if="can('stock.adjust')" icon="truck" :href="route('admin.pickings.create')">{{ t('New receipt') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Stock value')" :value="money(totalValue)" icon="boxes" tone="primary" :hint="t('At average cost')" />
             <button type="button" class="text-start" @click="filters.low = !filters.low">
                 <UiStatCard :label="t('Low stock')" :value="String(lowCount)" icon="triangle-alert" :tone="lowCount ? 'danger' : 'success'" :hint="t('At or below the reorder level')" />

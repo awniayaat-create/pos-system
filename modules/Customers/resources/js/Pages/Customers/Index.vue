@@ -28,7 +28,7 @@ watch(filters, () => {
             <UiButton v-if="can('customers.edit')" icon="user-plus" @click="creating = true">{{ t('New customer') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Owed by customers')" :value="money(totals.receivable)" icon="hand-coins" tone="warning" />
             <UiStatCard :label="t('Customers with a balance')" :value="String(totals.debtors)" icon="users-round" tone="info" />
         </div>

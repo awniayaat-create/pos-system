@@ -57,7 +57,7 @@ const when = (iso) => new Date(iso).toLocaleString(document.documentElement.lang
         <UiPageHeader :title="t('Gift cards')" :description="t('Cards with a balance the customer spends at the till, in one go or a little at a time.')">
             <UiButton v-if="canIssue" icon="plus" @click="issuing = true">{{ t('Issue a gift card') }}</UiButton>
         </UiPageHeader>
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Gift cards not spent')" :value="money(totals.outstanding)" icon="gift" tone="info" />
         </div>
 

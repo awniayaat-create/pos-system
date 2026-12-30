@@ -9,6 +9,6 @@
         { "key": "payments.configure", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "payment-methods", "route": "admin.payment-methods.index", "label": "Payment methods", "icon": "wallet", "group": "sales", "permission": "payments.configure", "order": 40 }
+        { "key": "payment-methods", "route": "admin.payment-methods.index", "label": "Payment methods", "icon": "wallet", "group": "sales", "section": "Setup", "permission": "payments.configure", "order": 85 }
     ]
 }

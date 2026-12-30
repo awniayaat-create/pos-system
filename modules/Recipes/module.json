@@ -11,7 +11,7 @@
         { "key": "kitchen.produce", "defaults": ["manager", "stock_keeper"] }
     ],
     "menu": [
-        { "key": "recipes", "route": "admin.recipes.index", "label": "Recipes & food cost", "icon": "chef-hat", "group": "inventory", "permission": "recipes.view", "order": 60 },
-        { "key": "production", "route": "admin.production.index", "label": "Production & waste", "icon": "flask-conical", "group": "inventory", "permission": "kitchen.produce", "order": 70 }
+        { "key": "recipes", "route": "admin.recipes.index", "label": "Recipes & food cost", "icon": "chef-hat", "group": "restaurant", "section": "Recipes and production", "permission": "recipes.view", "order": 50 },
+        { "key": "production", "route": "admin.production.index", "label": "Production & waste", "icon": "flask-conical", "group": "restaurant", "section": "Recipes and production", "permission": "kitchen.produce", "order": 55 }
     ]
 }

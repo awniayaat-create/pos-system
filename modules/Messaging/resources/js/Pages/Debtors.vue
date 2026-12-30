@@ -53,7 +53,7 @@ async function remindAll() {
         <UiPageHeader :title="t('Debt reminders')" :description="t('Customers who owe money. Send each one their balance and a link to their account statement on WhatsApp.')">
             <UiButton v-if="cloud && debtors.length" icon="send" :loading="sendingAll" @click="remindAll">{{ t('Remind everyone') }}</UiButton>
         </UiPageHeader>
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Owed by customers')" :value="money(total)" icon="hand-coins" tone="danger" />
             <UiStatCard :label="t('Customers who owe')" :value="String(debtors.length)" icon="users" tone="info" />
         </div>

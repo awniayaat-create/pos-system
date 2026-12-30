@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { storeToRefs } from 'pinia';
 import axios from 'axios';
-import { UiIcon, UiToaster } from '@/ui/components';
+import { UiIcon, UiMark, UiToaster } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useTheme } from '@/Composables/useTheme';
 import { useMoney } from '@/Composables/useMoney';
@@ -197,18 +197,20 @@ onBeforeUnmount(() => {
     <Head :title="t('Cashier')" />
     <div class="flex h-screen flex-col overflow-hidden bg-bg text-ink">
         <!-- top bar -->
-        <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
+        <header class="on-wall relative z-20 flex min-h-16 shrink-0 flex-wrap items-center gap-2 bg-wall px-3 py-2 sm:flex-nowrap sm:py-0">
+            <!-- Phones: the search and the modules' buttons go to a second row, so the menu is always in reach. -->
+            <div v-if="session && view === 'order'" class="order-[9] h-0 basis-full sm:hidden" />
             <Link :href="route('dashboard')" class="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-ink/5">
-                <span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary text-primary-fg"><UiIcon name="store" :size="18" /></span>
-                <span class="hidden font-semibold md:block">{{ config.name }}</span>
+                <UiMark :size="34" />
+                <span class="hidden font-bold md:block">{{ config.name }}</span>
             </Link>
             <span v-if="session" class="num hidden rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted sm:block">{{ session.name }}</span>
 
-            <div v-if="session && view === 'order'" class="relative mx-2 max-w-md flex-1">
+            <div v-if="session && view === 'order'" class="on-surface relative mx-1 order-[10] max-w-md flex-1 text-ink sm:order-none sm:mx-2">
                 <UiIcon name="search" :size="16" class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input ref="searchInput" v-model="search" type="search" class="ui-field h-10 ps-9" :placeholder="`${t('Search or scan')} (F2)`" @keydown.enter="searchEnter" />
+                <input ref="searchInput" v-model="search" type="search" class="ui-field h-11 border-transparent ps-9" :placeholder="`${t('Search or scan')} (F2)`" @keydown.enter="searchEnter" />
             </div>
-            <div v-else class="flex-1" />
+            <div class="flex-1" :class="{ 'sm:hidden': session && view === 'order' }" />
 
             <!-- order tabs -->
             <div v-if="session && view === 'order'" class="hidden items-center gap-1 lg:flex">
@@ -216,18 +218,20 @@ onBeforeUnmount(() => {
                     v-for="(o, i) in orders"
                     :key="o.uid"
                     type="button"
-                    class="num h-9 min-w-9 rounded-control px-2 text-sm font-medium"
-                    :class="o.uid === currentUid ? 'bg-primary text-primary-fg' : o.refund_of ? 'bg-warning/15 text-warning' : 'bg-surface-2 hover:bg-ink/5'"
+                    class="num h-10 min-w-10 rounded-control px-2 text-sm font-bold"
+                    :class="o.uid === currentUid ? 'bg-gold text-gold-fg' : o.refund_of ? 'bg-warning/15 text-warning' : 'bg-surface-2 hover:bg-ink/5'"
                     @click="pos.selectOrder(o.uid)"
                 >{{ i + 1 }}</button>
-                <button type="button" class="h-9 w-9 rounded-control bg-surface-2 hover:bg-ink/5" :title="t('New order')" @click="pos.newOrder()"><UiIcon name="plus" :size="16" class="mx-auto" /></button>
-                <button v-if="pos.current?.lines.length || orders.length > 1" type="button" class="h-9 w-9 rounded-control text-muted hover:bg-danger/10 hover:text-danger" :title="t('Discard order')" @click="pos.discardOrder()"><UiIcon name="trash-2" :size="16" class="mx-auto" /></button>
+                <button type="button" class="h-10 w-10 rounded-control bg-surface-2 hover:bg-ink/5" :title="t('New order')" @click="pos.newOrder()"><UiIcon name="plus" :size="16" class="mx-auto" /></button>
+                <button v-if="pos.current?.lines.length || orders.length > 1" type="button" class="h-10 w-10 rounded-control hover:bg-danger/20 hover:text-danger" :title="t('Discard order')" @click="pos.discardOrder()"><UiIcon name="trash-2" :size="16" class="mx-auto" /></button>
             </div>
 
-            <template v-for="ext in extensions" :key="ext.key"><component :is="ext.HeaderButton" v-if="ext.HeaderButton && session && view === 'order'" /></template>
+            <div v-if="session && view === 'order'" class="order-[11] flex items-center gap-1 sm:order-none sm:gap-2">
+                <template v-for="ext in extensions" :key="ext.key"><component :is="ext.HeaderButton" v-if="ext.HeaderButton" /></template>
+            </div>
 
             <!-- status -->
-            <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium" :class="online ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'" :title="online ? t('Connected') : t('Offline: orders are kept on this device')">
+            <div class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium" :class="online ? 'bg-success/15 text-success' : 'bg-danger/20 text-danger'" :title="online ? t('Connected') : t('Offline: orders are kept on this device')">
                 <span class="h-2 w-2 rounded-full" :class="online ? 'bg-success' : 'bg-danger'" />
                 <span class="hidden sm:inline">{{ online ? t('Online') : t('Offline') }}</span>
                 <span v-if="pendingCount" class="num">· {{ pendingCount }}</span>
@@ -236,19 +240,19 @@ onBeforeUnmount(() => {
 
             <SoundButton />
             <button type="button" class="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-ink/5" :title="t('Switch cashier')" @click="modals.cashierPin = true">
-                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">{{ cashier?.name?.charAt(0) }}</span>
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-sm font-bold">{{ cashier?.name?.charAt(0) }}</span>
                 <span class="hidden text-sm xl:block">{{ cashier?.name }}</span>
             </button>
             <div class="relative">
                 <button type="button" class="rounded-control p-2 hover:bg-ink/5" @click="menuOpen = !menuOpen"><UiIcon name="menu" /></button>
-                <div v-if="menuOpen" class="absolute end-0 top-11 z-30 w-56 rounded-card border border-line bg-surface p-1 shadow-pop" @click="menuOpen = false">
-                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.orders = true"><UiIcon name="receipt" /> {{ t('Orders') }}</button>
-                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.cash = true"><UiIcon name="arrow-left-right" /> {{ t('Cash in / out') }}</button>
-                    <button v-if="session && can('products.availability')" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="modals.soldOut = true"><UiIcon name="ban" /> {{ t('Sold out items') }}</button>
-                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="pos.sync()"><UiIcon name="refresh-cw" /> {{ t('Sync now') }}</button>
-                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5" @click="toggleTheme"><UiIcon name="sun-moon" /> {{ t('Theme') }}</button>
+                <div v-if="menuOpen" class="on-surface absolute end-0 top-12 z-30 w-60 animate-rise rounded-card border border-line bg-surface p-2 text-ink shadow-pop" @click="menuOpen = false">
+                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5" @click="modals.orders = true"><UiIcon name="receipt" /> {{ t('Orders') }}</button>
+                    <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5" @click="modals.cash = true"><UiIcon name="arrow-left-right" /> {{ t('Cash in / out') }}</button>
+                    <button v-if="session && can('products.availability')" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5" @click="modals.soldOut = true"><UiIcon name="ban" /> {{ t('Sold out items') }}</button>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5" @click="pos.sync()"><UiIcon name="refresh-cw" /> {{ t('Sync now') }}</button>
+                    <button type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5" @click="toggleTheme"><UiIcon name="sun-moon" /> {{ t('Theme') }}</button>
                     <button v-if="session" type="button" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm text-danger hover:bg-danger/10" @click="modals.close = true"><UiIcon name="lock" /> {{ t('Close session') }}</button>
-                    <Link :href="route('dashboard')" class="flex w-full items-center gap-2 rounded-control px-3 py-2 text-sm hover:bg-ink/5"><UiIcon name="layout-dashboard" /> {{ t('Back office') }}</Link>
+                    <Link :href="route('dashboard')" class="flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-sm font-medium hover:bg-ink/5"><UiIcon name="layout-dashboard" /> {{ t('Back office') }}</Link>
                 </div>
             </div>
         </header>
@@ -267,10 +271,10 @@ onBeforeUnmount(() => {
                     <OrderPanel class="h-full" @pay="goPay" @need-approval="needApproval" @customer="modals.customer = true" />
                 </div>
                 <nav class="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface p-2 lg:hidden" data-test="mobile-tabs">
-                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-medium" :class="mobileTab === 'products' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'products'">
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-bold" :class="mobileTab === 'products' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'products'">
                         <UiIcon name="layout-grid" :size="18" /> {{ t('Products') }}
                     </button>
-                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-medium" :class="mobileTab === 'cart' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'cart'">
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-control text-sm font-bold" :class="mobileTab === 'cart' ? 'bg-primary text-primary-fg' : 'bg-surface-2'" @click="mobileTab = 'cart'">
                         <UiIcon name="shopping-cart" :size="18" /> {{ t('Cart') }}
                         <span v-if="cartCount" class="num rounded-full px-2 py-0.5 text-xs" :class="mobileTab === 'cart' ? 'bg-primary-fg/20' : 'bg-primary/15 text-primary'">{{ cartCount }}</span>
                         <span class="num text-xs opacity-80">{{ money(pos.priced?.total ?? 0) }}</span>

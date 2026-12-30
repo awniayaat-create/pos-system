@@ -10,7 +10,7 @@
         { "key": "storemap.manage", "defaults": ["manager", "stock_keeper"] }
     ],
     "menu": [
-        { "key": "storemap", "route": "storemap.show", "label": "Store map", "icon": "box", "group": "inventory", "permission": "storemap.view", "order": 36 },
-        { "key": "storemap-editor", "route": "admin.storemap.editor", "label": "Shelves & locations", "icon": "rows-3", "group": "inventory", "permission": "storemap.manage", "order": 37 }
+        { "key": "storemap", "route": "storemap.show", "label": "Store map", "icon": "box", "group": "inventory", "permission": "storemap.view", "order": 42 },
+        { "key": "storemap-editor", "route": "admin.storemap.editor", "label": "Shelves & locations", "icon": "rows-3", "group": "inventory", "section": "Setup", "permission": "storemap.manage", "order": 80 }
     ]
 }

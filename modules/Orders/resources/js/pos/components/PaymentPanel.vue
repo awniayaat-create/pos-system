@@ -193,16 +193,16 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
             <!-- methods -->
             <div class="space-y-2">
                 <p class="text-sm font-medium text-muted">{{ t('Payment methods') }}</p>
-                <button v-for="m in methods" :key="m.id" type="button" class="flex min-h-touch w-full items-center gap-3 rounded-control border border-line bg-surface px-4 text-start font-medium shadow-sm hover:border-primary/60 active:scale-[0.98]" @click="addMethod(m)">
+                <button v-for="m in methods" :key="m.id" type="button" class="flex min-h-touch w-full items-center gap-3 rounded-control border border-line bg-surface px-4 text-start font-semibold hover:border-primary/60 active:scale-[0.98]" @click="addMethod(m)">
                     <UiIcon :name="icon[m.type] ?? 'wallet'" class="text-primary" /> {{ m.name }}
                 </button>
             </div>
 
             <!-- summary -->
             <div class="flex flex-col gap-4">
-                <div class="rounded-card border border-line bg-surface p-5 text-center shadow-card">
+                <div class="on-wall rounded-card bg-wall p-6 text-center">
                     <p class="text-sm text-muted">{{ remaining > 0 ? t('Remaining') : change > 0 ? t('Change') : t('Paid') }}</p>
-                    <p class="num text-5xl font-bold" :class="remaining > 0 ? 'text-ink' : change > 0 ? 'text-success' : 'text-primary'">{{ money(remaining > 0 ? remaining : change) }}</p>
+                    <p class="num text-5xl font-bold" :class="change > 0 && remaining <= 0 ? 'text-spark' : ''">{{ money(remaining > 0 ? remaining : change) }}</p>
                     <p class="num mt-1 text-sm text-muted">{{ t('Total') }} {{ money(due) }}<span v-if="tip"> ({{ t('Tip') }} {{ money(tip) }})</span></p>
                 </div>
                 <div class="space-y-2">
@@ -247,14 +247,14 @@ const icon = { cash: 'banknote', card: 'credit-card', transfer: 'smartphone', cr
             <!-- keypad -->
             <div class="flex flex-col gap-3">
                 <div class="grid grid-cols-3 gap-2" dir="ltr">
-                    <button v-for="k in keys" :key="k" type="button" class="num min-h-[3.5rem] rounded-control border border-line bg-surface text-xl font-medium hover:bg-surface-2 active:scale-95 disabled:opacity-40" :disabled="!selected || (k === '.' && (selected.decimals ?? dec()) === 0)" @click="key(k)">
+                    <button v-for="k in keys" :key="k" type="button" class="num min-h-[3.5rem] rounded-control border border-line bg-surface text-xl font-semibold hover:bg-surface-2 active:scale-95 disabled:opacity-40" :disabled="!selected || (k === '.' && (selected.decimals ?? dec()) === 0)" @click="key(k)">
                         <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
                     </button>
                 </div>
                 <button
                     type="button"
-                    class="flex min-h-[4rem] items-center justify-center gap-2 rounded-control text-xl font-bold text-white shadow-sm active:scale-[0.99] disabled:opacity-40"
-                    :class="isRefund ? 'bg-danger' : 'bg-success'"
+                    class="flex min-h-[4rem] items-center justify-center gap-2 rounded-control text-xl font-bold text-white active:scale-[0.99] disabled:opacity-40"
+                    :class="isRefund ? 'bg-danger' : 'bg-primary'"
                     :disabled="!canValidate || busy"
                     @click="validate"
                 >

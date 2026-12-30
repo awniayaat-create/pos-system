@@ -16,7 +16,7 @@ TableState tableState(int tableId, List<OpenBill> bills) {
 
 const stateColors = {
   TableState.free: 0xFF94A3B8,
-  TableState.busy: 0xFF4F46E5,
+  TableState.busy: 0xFF2340D9,
   TableState.unsent: 0xFFB45309,
   TableState.ready: 0xFF15803D,
 };
@@ -91,7 +91,7 @@ const wood = 0xFFC19468, metal = 0xFF2B2F36, steel = 0xFFC9CDD3, wall = 0xFFF1EE
 }
 
 /// Builds the solids, floor decals and pins of a floor. [primary] colours counters and mats.
-FloorScene buildFloor(Floor floor, List<OpenBill> bills, {bool rtl = true, int primary = 0xFF4F46E5}) {
+FloorScene buildFloor(Floor floor, List<OpenBill> bills, {bool rtl = true, int primary = 0xFF2340D9}) {
   final size = gridSize(floor);
   final solids = <Solid>[], decals = <Decal>[], pins = <Pin>[];
   for (final t in floor.tables) {

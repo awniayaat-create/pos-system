@@ -10,6 +10,6 @@
         { "key": "channels.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "channels", "route": "admin.channels.index", "label": "Order channels", "icon": "webhook", "group": "sales", "permission": "channels.manage", "order": 70 }
+        { "key": "channels", "route": "admin.channels.index", "label": "Order channels", "icon": "webhook", "group": "delivery", "section": "Setup", "permission": "channels.manage", "order": 85 }
     ]
 }

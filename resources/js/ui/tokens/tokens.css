@@ -1,38 +1,104 @@
 /*
  * Design tokens: the only place colours, radii and sizes are defined.
  * Components use them through Tailwind (bg-primary, text-muted, rounded-card ...),
- * never raw hex values. See docs/adr/0005-design-system.md.
+ * never raw hex values. See docs/adr/0005-design-system.md and 0024-wameed-look-and-spaces.md.
  * Colours are "R G B" triples so Tailwind can add opacity (bg-primary/10).
+ *
+ * The palette is the one of the Wameed apps (mobile/delivery/lib/core/theme.dart): cobalt, white and
+ * a yellow spark, by day and by night. The --brand-* values are replaced at runtime by the shop's
+ * brand colour (resources/js/ui/brand.js).
+ *
+ * .on-wall     children sit on the coloured wall (rail, cashier header): same classes, light on cobalt
+ * .on-surface  a white island inside a wall again (search field, dropdown)
  */
-:root {
-    --color-primary: 79 70 229;        /* replaced at runtime by the shop's brand colour */
-    --color-primary-fg: 255 255 255;
-    --color-success: 5 150 105;
-    --color-warning: 217 119 6;
-    --color-danger: 220 38 38;
-    --color-info: 2 132 199;
+:root,
+.on-surface {
+    --color-primary: var(--brand, 35 64 217);
+    --color-primary-fg: var(--brand-fg, 255 255 255);
+    --color-success: 27 122 80;
+    --color-success-fill: 27 122 80;
+    --color-warning: 150 92 0;
+    --color-warning-fill: 176 100 10;
+    --color-danger: 196 34 58;
+    --color-danger-fill: 196 34 58;
+    --color-info: 11 110 160;
 
-    --color-bg: 244 245 247;
+    --color-bg: 246 247 252;
     --color-surface: 255 255 255;
-    --color-surface-2: 248 249 251;
-    --color-border: 226 229 234;
-    --color-text: 17 24 39;
-    --color-muted: 107 114 128;
+    --color-surface-2: 240 242 250;
+    --color-border: 222 227 243;
+    --color-text: 17 24 58;
+    --color-muted: 93 101 134;
+}
 
-    --radius-control: 0.625rem;
-    --radius-card: 0.875rem;
+:root {
+    --color-gold: 255 198 41;           /* the spark: one thing per screen, with dark text on it */
+    --color-gold-fg: 17 24 58;
+    --color-wall: var(--brand, 35 64 217);
+    --color-wall-fg: var(--brand-fg, 255 255 255);
+    --color-wall-2: var(--brand-soft, 68 93 223);      /* a raised part of the wall */
+    --color-wall-muted: var(--brand-muted, 211 217 247);
+    --color-spark: var(--brand-spark, 255 198 41);
+
+    /* Tiles of the spaces, always under white drawings. */
+    --color-hue-blue: 35 64 217;
+    --color-hue-orange: 196 84 24;
+    --color-hue-green: 34 120 72;
+    --color-hue-violet: 112 74 168;
+    --color-hue-teal: 20 108 122;
+    --color-hue-rose: 184 44 92;
+    --color-hue-slate: 62 78 116;
+
+    --radius-control: 0.875rem;
+    --radius-card: 1.25rem;
     --touch-target: 3rem;               /* smallest button on the cashier screen */
-    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
-    --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.16);
+    --shadow-card: 0 1px 2px rgb(22 34 90 / 0.04), 0 4px 14px rgb(22 34 90 / 0.05);
+    --shadow-pop: 0 14px 40px rgb(22 34 90 / 0.2);
+}
+
+.dark,
+.dark .on-surface {
+    --color-primary: var(--brand-night, 84 114 255);
+    --color-primary-fg: var(--brand-night-fg, 255 255 255);
+    --color-success: 85 200 147;
+    --color-success-fill: 42 132 83;
+    --color-warning: 255 207 77;
+    --color-warning-fill: 168 100 16;
+    --color-danger: 244 114 127;
+    --color-danger-fill: 200 52 72;
+    --color-info: 104 190 236;
+
+    --color-bg: 10 14 31;
+    --color-surface: 20 26 51;
+    --color-surface-2: 31 39 71;
+    --color-border: 42 51 88;
+    --color-text: 238 241 255;
+    --color-muted: 163 171 206;
 }
 
 .dark {
-    --color-bg: 11 15 25;
-    --color-surface: 20 26 38;
-    --color-surface-2: 27 34 48;
-    --color-border: 42 51 68;
-    --color-text: 236 239 244;
-    --color-muted: 148 157 172;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+    --color-gold: 255 207 77;
+    --color-wall: var(--brand-deep, 26 47 158);  /* calmer at night than the buttons */
+    --color-wall-fg: 255 255 255;
+    --color-wall-2: var(--brand-deep-soft, 60 78 173);
+    --color-wall-muted: 200 207 236;
+    --color-spark: 255 207 77;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-pop: 0 14px 40px rgb(0 0 0 / 0.55);
+}
+
+.on-wall,
+.dark .on-wall {
+    --color-text: var(--color-wall-fg);
+    --color-muted: var(--color-wall-muted);
+    --color-surface: var(--color-wall);
+    --color-surface-2: var(--color-wall-2);
+    --color-border: var(--color-wall-2);
+    --color-success: 150 236 190;
+    --color-success-fill: 96 210 150;
+    --color-warning: 255 214 102;
+    --color-danger: 255 188 196;
+    --color-primary: var(--color-wall-fg);
+    --color-primary-fg: var(--color-wall);
+    color: rgb(var(--color-wall-fg));
 }

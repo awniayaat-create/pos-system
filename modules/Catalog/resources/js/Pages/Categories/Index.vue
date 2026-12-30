@@ -9,12 +9,12 @@ const props = defineProps({ categories: Array });
 const { t } = useTrans();
 const open = ref(false);
 const editing = ref(null);
-const form = useForm({ name: '', name_alt: '', parent_id: null, color: '#4f46e5', sort: 0, pos_visible: true });
+const form = useForm({ name: '', name_alt: '', parent_id: null, color: '#2340d9', sort: 0, pos_visible: true });
 
 function edit(c = null) {
     editing.value = c;
     form.clearErrors();
-    Object.assign(form, { name: c?.name ?? '', name_alt: c?.name_alt ?? '', parent_id: c?.parent_id ?? null, color: c?.color ?? '#4f46e5', sort: c?.sort ?? 0, pos_visible: c?.pos_visible ?? true });
+    Object.assign(form, { name: c?.name ?? '', name_alt: c?.name_alt ?? '', parent_id: c?.parent_id ?? null, color: c?.color ?? '#2340d9', sort: c?.sort ?? 0, pos_visible: c?.pos_visible ?? true });
     open.value = true;
 }
 function save() {

@@ -1,6 +1,6 @@
 <script setup>
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
-import { UiButton, UiIcon, UiInput, UiSelect } from '@/ui/components';
+import { UiButton, UiIcon, UiMark, UiInput, UiSelect } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 
@@ -35,7 +35,7 @@ const setLocale = (locale) => router.post(route('locale.update'), { locale }, { 
     <div class="min-h-screen bg-bg">
         <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
             <div class="flex items-center gap-2 font-semibold">
-                <span class="flex h-9 w-9 items-center justify-center rounded-card bg-primary text-primary-fg"><UiIcon name="store" :size="18" /></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-control bg-wall text-wall-fg"><UiMark :size="28" /></span>
                 {{ page.props.app?.name }}
             </div>
             <div class="flex gap-1 text-sm">

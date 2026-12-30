@@ -10,6 +10,6 @@
         { "key": "currencies.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "exchange-rate", "route": "admin.currencies.index", "label": "Exchange rate", "icon": "dollar-sign", "group": "sales", "permission": "currencies.view", "order": 60 }
+        { "key": "exchange-rate", "route": "admin.currencies.index", "label": "Exchange rate", "icon": "dollar-sign", "group": "sales", "permission": "currencies.view", "order": 40 }
     ]
 }

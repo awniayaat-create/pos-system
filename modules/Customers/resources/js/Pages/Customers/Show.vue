@@ -39,7 +39,7 @@ const exportUrl = computed(() => route('admin.customers.export', { customer: pro
             <UiButton v-if="can('customers.collect')" icon="hand-coins" @click="paying = true">{{ t('Receive payment') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Balance')" :value="money(customer.balance)" icon="wallet" :tone="customer.balance > 0 ? 'danger' : 'success'" :hint="customer.balance > 0 ? t('The customer owes this') : customer.balance < 0 ? t('Paid in advance') : null" />
             <UiStatCard :label="t('Credit limit')" :value="customer.allow_credit ? (customer.credit_limit ? money(customer.credit_limit) : t('No limit')) : t('No credit')" icon="credit-card" tone="info" />
             <UiStatCard :label="t('Credit left')" :value="creditAvailable === null ? t('No limit') : money(creditAvailable)" icon="circle-check" tone="primary" />

@@ -104,7 +104,7 @@ const add = () => added.put(route('admin.market.sellers.update', added.store), {
             <UiButton v-if="others.length" variant="secondary" icon="plus" @click="adding = true">{{ t('Hand a store to a seller') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-4 grid gap-3 sm:grid-cols-3">
+        <div class="ui-stats mb-4 sm:grid-cols-3">
             <UiStatCard :label="t('Waiting for your approval')" :value="String(changes.length)" icon="clock" />
             <UiStatCard :label="t('Want to open')" :value="String(sellers.filter((s) => s.open_requested).length)" icon="store" />
             <UiStatCard :label="t('Owed to sellers')" :value="money(owed)" icon="hand-coins" />

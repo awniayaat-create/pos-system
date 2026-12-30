@@ -55,7 +55,7 @@ const when = (iso) => new Date(iso).toLocaleString(document.documentElement.lang
             <UiButton v-if="canAdjust" variant="secondary" icon="plus" @click="adding = true">{{ t('Give points') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Points not spent')" :value="String(totals.points)" icon="award" />
             <UiStatCard :label="t('Worth')" :value="money(totals.points * rules.point_value)" icon="wallet" tone="warning" />
             <UiStatCard :label="t('Customers with points')" :value="String(totals.members)" icon="users-round" tone="info" />

@@ -45,7 +45,7 @@ onBeforeUnmount(() => clearInterval(timer));
 <template>
     <Head :title="t('Driver')" />
     <div class="mx-auto flex min-h-screen max-w-xl flex-col bg-bg text-ink">
-        <header class="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+        <header class="on-wall sticky top-0 z-20 flex items-center gap-2 rounded-b-[1.5rem] bg-wall px-3 py-3">
             <Link :href="route('dashboard')" class="rounded-control p-2 hover:bg-ink/5" :aria-label="t('Back')"><UiIcon name="arrow-left" class="rtl:rotate-180" /></Link>
             <div class="min-w-0 flex-1">
                 <div class="truncate font-semibold">{{ t('My deliveries') }}</div>

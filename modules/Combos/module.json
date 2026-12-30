@@ -9,6 +9,6 @@
         { "key": "combos.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "combos", "route": "admin.combos.index", "label": "Combos", "icon": "sandwich", "group": "catalog", "permission": "combos.manage", "order": 35 }
+        { "key": "combos", "route": "admin.combos.index", "label": "Combos", "icon": "sandwich", "group": "catalog", "permission": "combos.manage", "order": 30 }
     ]
 }

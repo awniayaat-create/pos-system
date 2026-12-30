@@ -10,6 +10,6 @@
         { "key": "labels.design", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "labels", "route": "admin.labels.index", "label": "Print labels", "icon": "tags", "group": "catalog", "permission": "labels.print", "order": 40 }
+        { "key": "labels", "route": "admin.labels.index", "label": "Print labels", "icon": "tags", "group": "catalog", "section": "Prices and offers", "permission": "labels.print", "order": 60 }
     ]
 }
