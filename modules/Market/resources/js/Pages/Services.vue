@@ -5,9 +5,11 @@ import AdminLayout from '@/ui/layouts/AdminLayout.vue';
 import { UiBadge, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiModal, UiPageHeader, UiSelect, UiStatCard, UiTable, UiToggle } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
+import axios from 'axios';
+import AccessCode from '../Components/AccessCode.vue';
 
 /** The app's services: who wants to join, who looks for work, and what the wheel of luck gives. */
-const props = defineProps({ applications: Array, workers: Array, prizes: Array, problems: Array, shown: Object, stats: Object });
+const props = defineProps({ applications: Array, workers: Array, prizes: Array, problems: Array, shown: Object, stats: Object, commission: Number });
 const { t } = useTrans();
 const { money } = useMoney();
 
@@ -42,6 +44,25 @@ const open = ref(null); // { type, row }
 const move = (name, row, state) => router.post(route(name, row.id), { state }, { preserveScroll: true, onSuccess: () => (open.value = null) });
 function destroy(name, row, question) {
     if (confirm(question)) router.delete(route(name, row.id), { preserveScroll: true, onSuccess: () => (open.value = prize.value = null) });
+}
+
+// ---- accepting opens the account and the store at once ----
+const access = ref(null);
+const cut = ref(props.commission);
+const accepting = ref(false);
+const acceptError = ref('');
+async function accept(row) {
+    accepting.value = true;
+    acceptError.value = '';
+    try {
+        access.value = (await axios.post(route('admin.market.applications.accept', row.id), { commission: cut.value })).data.access;
+        open.value = null;
+        router.reload({ preserveScroll: true });
+    } catch (e) {
+        acceptError.value = Object.values(e.response?.data?.errors ?? {})[0]?.[0] ?? t('Something went wrong. Try again.');
+    } finally {
+        accepting.value = false;
+    }
 }
 
 // ---- the wheel ----
@@ -171,13 +192,18 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
                     <div><dt class="text-muted">{{ t('Kind') }}</dt><dd>{{ kindLabels[open.row.business_kind] }}</dd></div>
                 </template>
                 <div v-if="open.row.about || open.row.note" class="col-span-2"><dt class="text-muted">{{ t('Notes') }}</dt><dd class="whitespace-pre-line">{{ open.row.about || open.row.note }}</dd></div>
-                <p v-if="open.type === 'join' && open.row.state === 'accepted'" class="col-span-2 rounded-control bg-success/10 px-4 py-3 text-success">{{ open.row.kind === 'driver' ? t('Now add them with the drivers, with a user account of their own.') : t('Now add their store and its menu in the delivery app page.') }}</p>
+                <template v-if="open.type === 'join' && !open.row.user_id && open.row.state !== 'rejected'">
+                    <UiInput v-if="open.row.kind === 'store'" v-model="cut" class="col-span-2" type="number" step="0.5" min="0" max="90" :label="t('Commission (percent of the food)')" :hint="t('You can change it later from the sellers\' page.')" />
+                    <p class="col-span-2 rounded-control bg-primary/10 px-4 py-3">{{ open.row.kind === 'driver' ? t('Accepting opens their account and adds them to your drivers.') : t('Accepting opens their account and their store. Customers see it once you approve its menu.') }}</p>
+                    <p v-if="acceptError" class="col-span-2 text-danger">{{ acceptError }}</p>
+                </template>
+                <p v-if="open.type === 'join' && open.row.user_id" class="col-span-2 rounded-control bg-success/10 px-4 py-3 text-success">{{ t('Their account is open.') }} <Link v-if="open.row.store_id" :href="route('admin.market.sellers.index')" class="font-semibold underline">{{ t('Sellers') }}</Link></p>
             </dl>
             <template #footer>
                 <template v-if="open?.type === 'join'">
-                    <UiButton v-if="open.row.state !== 'rejected'" variant="ghost" class="me-auto" @click="move('admin.market.applications.move', open.row, 'rejected')">{{ t('Refuse') }}</UiButton>
+                    <UiButton v-if="open.row.state !== 'rejected' && !open.row.user_id" variant="ghost" class="me-auto" @click="move('admin.market.applications.move', open.row, 'rejected')">{{ t('Refuse') }}</UiButton>
                     <UiButton v-if="open.row.state === 'new'" variant="ghost" icon="phone" @click="move('admin.market.applications.move', open.row, 'contacted')">{{ t('Contacted') }}</UiButton>
-                    <UiButton v-if="open.row.state !== 'accepted'" icon="check" data-test="accept" @click="move('admin.market.applications.move', open.row, 'accepted')">{{ t('Accept') }}</UiButton>
+                    <UiButton v-if="!open.row.user_id" icon="check" data-test="accept" :loading="accepting" @click="accept(open.row)">{{ t('Accept and open the account') }}</UiButton>
                 </template>
                 <template v-else-if="open?.type === 'jobs'">
                     <UiButton variant="ghost" icon="trash-2" class="me-auto" @click="destroy('admin.market.workers.destroy', open.row, t('Delete this profile?'))">{{ t('Delete') }}</UiButton>
@@ -186,6 +212,8 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
                 </template>
             </template>
         </UiModal>
+
+        <AccessCode v-model="access" />
 
         <!-- prize -->
         <UiModal :model-value="!!prize" :title="prize?.id ? prize.label : t('New prize')" @update:model-value="prize = null">

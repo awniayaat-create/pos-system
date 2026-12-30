@@ -42,6 +42,14 @@ class StoreMenu
         return array_values(array_filter($sections, fn ($s) => $s['items'] !== []));
     }
 
+    /** @return list<array{id: int, name: string}> its categories, the ones without products too */
+    public function categories(Store $store): array
+    {
+        $wanted = $this->categoriesOf($store);
+
+        return array_values(array_filter($this->catalog()['categories'], fn ($c) => $wanted === null || isset($wanted[$c['id']])));
+    }
+
     /** @return array<int, array> the store's orderable products by id: sizes too, parents with sizes left out */
     public function orderable(Store $store): array
     {
@@ -137,10 +145,14 @@ class StoreMenu
     private function catalog(): array
     {
         // The version moves with any change to a product, so a sold out item leaves the app at once.
-        return $this->catalog ??= Cache::remember('market.catalog.'.$this->products->version(), 60, function () {
+        $read = function () {
             $all = $this->products->posCatalog();
 
             return ['products' => $all['products'], 'categories' => $all['categories']];
-        });
+        };
+        $version = $this->products->version();
+
+        // It counts in seconds: within the same one another change may follow, so nothing is kept yet.
+        return $this->catalog ??= now()->getTimestamp() - $version < 2 ? $read() : Cache::remember('market.catalog.'.$version, 60, $read);
     }
 }

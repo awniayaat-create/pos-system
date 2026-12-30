@@ -10,3 +10,9 @@ Artisan::command('inspire', function () {
 
 // Offline edition: a daily backup (does nothing unless BACKUP_DAILY is on).
 Schedule::command('backup:run')->hourly();
+
+// Original photos go to the owner's Google Drive (does nothing until it is connected).
+Schedule::command('photos:backup')->everyFiveMinutes()->withoutOverlapping(15);
+
+// A locked copy of the database goes there too, once the owner has set its password.
+Schedule::command('backup:drive')->dailyAt('01:00')->withoutOverlapping(60);

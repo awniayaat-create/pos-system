@@ -7,7 +7,7 @@
     "provider": "Modules\\Market\\MarketServiceProvider",
     "permissions": [
         { "key": "market.manage", "defaults": ["manager"] },
-        { "key": "market.store", "defaults": ["manager", "cashier"] }
+        { "key": "market.store", "defaults": ["manager", "cashier", "seller"] }
     ],
     "menu": [
         { "key": "market", "route": "admin.market.index", "label": "Wameed delivery app", "icon": "bike", "group": "sales", "permission": "market.manage", "order": 71 }

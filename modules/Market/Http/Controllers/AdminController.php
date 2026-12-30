@@ -3,6 +3,7 @@
 namespace Modules\Market\Http\Controllers;
 
 use App\Core\Audit\Audit;
+use App\Core\Photos\PhotoStore;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,9 @@ use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Market\Models\Account;
 use Modules\Market\Models\Application;
 use Modules\Market\Models\Banner;
+use Modules\Market\Models\Change;
 use Modules\Market\Models\Coupon;
+use Modules\Market\Models\Due;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Problem;
 use Modules\Market\Models\Store;
@@ -44,6 +47,7 @@ class AdminController extends Controller
             'art' => self::ART,
             'kinds' => Store::KINDS,
             'waiting' => Application::where('state', 'new')->count() + Worker::where('state', 'pending')->count() + Problem::where('state', 'new')->count(),
+            'sellers' => Change::where('state', 'pending')->count() + Store::whereNotNull('open_requested_at')->count(),
             'stats' => ['customers' => Account::count(), 'orders' => MarketOrder::where('created_at', '>=', now((string) config('pos.timezone'))->startOfDay()->utc())->count()],
         ]);
     }
@@ -97,6 +101,10 @@ class AdminController extends Controller
         $store = $store ?? new Store;
         $created = ! $store->exists;
         $store->fill($data);
+        if ($store->is_partner && $store->root_category_id) {
+            // A seller's store always sells its own section, never the whole catalog.
+            $store->category_ids = array_values(array_unique([$store->root_category_id, ...$store->category_ids ?? []]));
+        }
         $this->photo($store, 'logo_path', $photos['logo_file'] ?? null);
         $this->photo($store, 'cover_path', $photos['cover_file'] ?? null);
         $store->save();
@@ -108,6 +116,9 @@ class AdminController extends Controller
 
     public function destroyStore(Store $store): RedirectResponse
     {
+        if (Due::where('store_id', $store->id)->exists()) {
+            return back()->with('error', __('This store has an account with you: switch it off instead of deleting it.'));
+        }
         Audit::log('market_store.deleted', $store, ['name' => $store->name]);
         $this->photo($store, 'logo_path', null, true);
         $this->photo($store, 'cover_path', null, true);
@@ -198,6 +209,6 @@ class AdminController extends Controller
         if ($row->{$column}) {
             Storage::disk('public')->delete($row->{$column});
         }
-        $row->{$column} = $file ? $file->store('market', 'public') : null;
+        $row->{$column} = $file ? app(PhotoStore::class)->put($file, 'market', $row->name ?? $row->title, 1600) : null;
     }
 }

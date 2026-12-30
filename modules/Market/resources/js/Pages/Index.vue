@@ -7,7 +7,7 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 
 /** The customers' delivery app: its stores (each sells some categories of the catalog), banners and codes. */
-const props = defineProps({ stores: Array, banners: Array, coupons: Array, categories: Array, users: Array, art: Array, kinds: Array, stats: Object, waiting: Number });
+const props = defineProps({ stores: Array, banners: Array, coupons: Array, categories: Array, users: Array, art: Array, kinds: Array, stats: Object, waiting: Number, sellers: Number });
 const { t } = useTrans();
 const { money } = useMoney();
 const tab = ref('stores');
@@ -92,6 +92,9 @@ function saveCoupon() {
     <Head :title="t('Wameed delivery app')" />
     <AdminLayout :title="t('Wameed delivery app')">
         <UiPageHeader :title="t('Wameed delivery app')" :description="t('What customers see in the delivery app. Orders reach the cashier’s delivery board, the kitchen and the drivers like any delivery order.')">
+            <Link :href="route('admin.market.sellers.index')" class="inline-flex h-10 items-center gap-2 rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">
+                <UiIcon name="store" :size="16" /> {{ t('Sellers') }} <UiBadge v-if="sellers" tone="warning"><span class="num">{{ sellers }}</span></UiBadge>
+            </Link>
             <Link :href="route('admin.market.services')" class="inline-flex h-10 items-center gap-2 rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">
                 <UiIcon name="handshake" :size="16" /> {{ t('App services') }} <UiBadge v-if="waiting" tone="warning"><span class="num">{{ waiting }}</span></UiBadge>
             </Link>

@@ -11,9 +11,11 @@ use Modules\Channels\Data\ChannelOrderData;
 use Modules\Channels\Events\ChannelOrderChanged;
 use Modules\Market\Console\RunRepeatsCommand;
 use Modules\Market\Console\SampleMarket;
+use Modules\Market\Models\Change;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Problem;
 use Modules\Market\Services\AppServices;
+use Modules\Market\Services\Dues;
 use Modules\Market\Services\Invites;
 use Modules\Market\Services\MarketChannel;
 use Modules\Market\Services\Notices;
@@ -52,6 +54,8 @@ class MarketServiceProvider extends ModuleServiceProvider
         $settings->register('market.jobs', 'Wameed delivery app', 'boolean', true, 'Job seekers: people offer their work, once you approve them');
         $settings->register('market.join', 'Wameed delivery app', 'boolean', true, 'Join us: drivers and shops apply from the app');
 
+        $settings->register('market.commission', 'Wameed delivery app', 'number', 0, 'Commission of new sellers (percent of the food)');
+
         $settings->register('market.invite', 'Wameed delivery app', 'boolean', true, 'Invite a friend: both get money off');
         $settings->register('market.invite_amount', 'Wameed delivery app', 'number', 2000, 'Money off for the friend and for who invited them');
         $settings->register('market.invite_min_order', 'Wameed delivery app', 'number', 10000, 'Smallest order the invite gift works on');
@@ -67,6 +71,9 @@ class MarketServiceProvider extends ModuleServiceProvider
                 $this->app->make(AppServices::class)->earn($event->uuid);
                 $this->app->make(Invites::class)->reward($event->uuid);
             }
+            if (in_array($event->state, ['delivered', 'paid'], true) && $event->channel === MarketChannel::CODE) {
+                $this->app->make(Dues::class)->sale($event->uuid);
+            }
             if ($event->channel === MarketChannel::CODE) {
                 $this->app->make(Notices::class)->orderMoved($event->uuid, $event->state);
             }
@@ -79,6 +86,14 @@ class MarketServiceProvider extends ModuleServiceProvider
             return $open->isEmpty() ? [] : [['key' => 'market_problems', 'kind' => 'rows', 'order' => 45, 'title' => __('Problems customers reported'), 'empty' => '',
                 'rows' => $open->map(fn (Problem $p) => ['label' => $p->account?->name ?? '—', 'hint' => trim(($p->note ?? '').' · '.$p->created_at->diffForHumans(), ' ·'), 'value' => null, 'tone' => 'danger'])->all()]];
         }, priority: 45);
+
+        // So does what sellers want to show.
+        $this->app->make(Hooks::class)->add('manager.sections', function ($user) {
+            $waiting = $user?->hasPermission('market.manage') ? Change::with('store:id,name')->where('state', 'pending')->selectRaw('store_id, count(*) as n')->groupBy('store_id')->limit(8)->get() : collect();
+
+            return $waiting->isEmpty() ? [] : [['key' => 'market_sellers', 'kind' => 'rows', 'order' => 46, 'title' => __('Sellers waiting for your approval'), 'empty' => '',
+                'rows' => $waiting->map(fn (Change $c) => ['label' => $c->store?->name ?? '—', 'hint' => null, 'value' => (string) $c->n, 'tone' => 'warning'])->all()]];
+        }, priority: 46);
 
         // The driver app says where to pick the order up and what an errand is about.
         $this->app->make(Hooks::class)->add('driver.order', function (array $row, ChannelOrderData $order) {

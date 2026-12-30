@@ -7,7 +7,9 @@ use Modules\Market\Http\Controllers\AuthController;
 use Modules\Market\Http\Controllers\BrowseController;
 use Modules\Market\Http\Controllers\CareController;
 use Modules\Market\Http\Controllers\OrderController;
+use Modules\Market\Http\Controllers\PartnerAuthController;
 use Modules\Market\Http\Controllers\PartnerController;
+use Modules\Market\Http\Controllers\SellerController;
 use Modules\Market\Http\Controllers\ServiceController;
 use Modules\Market\Http\Middleware\AuthenticateAccount;
 use Modules\Market\Http\Middleware\MarketOpen;
@@ -72,6 +74,12 @@ Route::prefix('market')->name('market.')->middleware([MarketOpen::class, 'thrott
     });
 });
 
+// Sellers and drivers accepted in the app: they sign in with their number, the first time with a code.
+Route::prefix('partner/auth')->name('partner.auth.')->middleware('throttle:15,1,partner-auth')->group(function () {
+    Route::post('login', [PartnerAuthController::class, 'login'])->name('login');
+    Route::post('activate', [PartnerAuthController::class, 'activate'])->name('activate');
+});
+
 // The partners' app: restaurant staff, signed in as users of the system. (Drivers: modules/Delivery/routes/api.php.)
 Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'permission:market.store'])->prefix('partner')->name('partner.')->group(function () {
     Route::get('/', [PartnerController::class, 'index'])->name('index');
@@ -79,4 +87,17 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'permission:market
     Route::post('stores/{store}/pause', [PartnerController::class, 'pause'])->whereNumber('store')->name('stores.pause');
     Route::get('stores/{store}/menu', [PartnerController::class, 'menu'])->whereNumber('store')->name('stores.menu');
     Route::post('stores/{store}/products/{product}/availability', [PartnerController::class, 'availability'])->whereNumber(['store', 'product'])->name('stores.availability');
+
+    // An outside seller's own store: what it sells, how it looks, what it is owed.
+    Route::prefix('stores/{store}')->whereNumber('store')->name('seller.')->controller(SellerController::class)->middleware('throttle:240,1,partner-seller')->group(function () {
+        Route::get('mine', 'show')->name('show');
+        Route::post('items', 'saveItem')->name('items.save');
+        Route::delete('items/{product}', 'destroyItem')->whereNumber('product')->name('items.destroy');
+        Route::delete('changes/{change}', 'destroyChange')->whereNumber('change')->name('changes.destroy');
+        Route::post('sections/{category}', 'renameSection')->whereNumber('category')->name('sections.rename');
+        Route::post('details', 'saveDetails')->name('details');
+        Route::post('import', 'import')->middleware('throttle:20,1,partner-import')->name('import');
+        Route::post('open', 'requestOpen')->name('open');
+        Route::get('dues', 'dues')->name('dues');
+    });
 });

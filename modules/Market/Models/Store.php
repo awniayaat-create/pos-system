@@ -2,12 +2,13 @@
 
 namespace Modules\Market\Models;
 
+use App\Core\Photos\PhotoStore;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Market\Support\Discount;
 use Modules\Market\Support\Geo;
 
@@ -27,6 +28,7 @@ class Store extends Model
             'is_active' => 'boolean', 'is_featured' => 'boolean', 'paused_until' => 'datetime',
             'offer_percent' => 'integer', 'offer_min' => 'integer', 'offer_max' => 'integer', 'offer_ends_on' => 'date:Y-m-d',
             'min_order' => 'integer', 'delivery_fee' => 'integer', 'fee_per_km' => 'integer', 'free_over' => 'integer',
+            'is_partner' => 'boolean', 'auto_approve' => 'boolean', 'commission' => 'float', 'root_category_id' => 'integer', 'open_requested_at' => 'datetime',
             'base_km' => 'float', 'max_km' => 'float', 'prep_min' => 'integer', 'prep_max' => 'integer',
         ];
     }
@@ -34,6 +36,12 @@ class Store extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'market_store_user', 'store_id', 'user_id');
+    }
+
+    /** What its seller entered, waiting or decided. */
+    public function changes(): HasMany
+    {
+        return $this->hasMany(Change::class);
     }
 
     /** The stores a user runs: managers of the app run them all. */
@@ -119,12 +127,12 @@ class Store extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? url(Storage::disk('public')->url($this->logo_path)) : null;
+        return $this->logo_path ? url(PhotoStore::url($this->logo_path)) : null;
     }
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? url(Storage::disk('public')->url($this->cover_path)) : null;
+        return $this->cover_path ? url(PhotoStore::url($this->cover_path)) : null;
     }
 
     /** As the app lists it, seen from a delivery address. */

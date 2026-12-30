@@ -7,8 +7,10 @@ use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Settings\SettingsRegistry;
 use Illuminate\Support\Facades\Event;
 use Modules\Channels\Events\ChannelOrderChanged;
+use Modules\Delivery\Contracts\DriverRoster;
 use Modules\Delivery\Contracts\DriverTracking;
 use Modules\Delivery\Services\Dispatcher;
+use Modules\Delivery\Services\EloquentDriverRoster;
 use Modules\Delivery\Services\RunTracking;
 
 class DeliveryServiceProvider extends ModuleServiceProvider
@@ -21,6 +23,7 @@ class DeliveryServiceProvider extends ModuleServiceProvider
     public function register(): void
     {
         $this->app->singleton(DriverTracking::class, RunTracking::class);
+        $this->app->singleton(DriverRoster::class, EloquentDriverRoster::class);
     }
 
     protected function bootModule(): void

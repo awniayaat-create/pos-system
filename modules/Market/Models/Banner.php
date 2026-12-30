@@ -2,9 +2,9 @@
 
 namespace Modules\Market\Models;
 
+use App\Core\Photos\PhotoStore;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Banner extends Model
 {
@@ -25,7 +25,7 @@ class Banner extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image_path ? url(Storage::disk('public')->url($this->image_path)) : null;
+        return $this->image_path ? url(PhotoStore::url($this->image_path)) : null;
     }
 
     public function toApp(): array

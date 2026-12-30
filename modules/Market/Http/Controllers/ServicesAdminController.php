@@ -4,6 +4,8 @@ namespace Modules\Market\Http\Controllers;
 
 use App\Core\Audit\Audit;
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +13,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Channels\Contracts\ChannelOrders;
+use Modules\Market\Actions\AcceptApplication;
 use Modules\Market\Actions\AnswerProblem;
 use Modules\Market\Models\Application;
 use Modules\Market\Models\MarketOrder;
@@ -19,6 +22,7 @@ use Modules\Market\Models\Prize;
 use Modules\Market\Models\Problem;
 use Modules\Market\Models\Spin;
 use Modules\Market\Models\Worker;
+use Modules\Market\Services\AccessCodes;
 use Modules\Market\Services\AppServices;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,11 +33,12 @@ class ServicesAdminController extends Controller
     {
         return Inertia::render('Market::Services', [
             'applications' => Application::orderByRaw("case state when 'new' then 0 when 'contacted' then 1 else 2 end")->latest('id')->limit(200)->get()
-                ->map(fn (Application $a) => $a->only(['id', 'kind', 'name', 'phone', 'city', 'age', 'vehicle', 'experienced', 'business', 'business_kind', 'note', 'state']) + ['date' => $this->date($a->created_at)]),
+                ->map(fn (Application $a) => $a->only(['id', 'kind', 'name', 'phone', 'city', 'age', 'vehicle', 'experienced', 'business', 'business_kind', 'note', 'state', 'store_id', 'user_id']) + ['date' => $this->date($a->created_at)]),
             'workers' => Worker::withCount('reports')->orderByRaw("case state when 'pending' then 0 else 1 end")->orderByDesc('reports_count')->latest('id')->limit(300)->get()
                 ->map(fn (Worker $w) => $w->toOwner() + ['reports' => $w->reports_count, 'date' => $this->date($w->updated_at)]),
             'prizes' => Prize::orderBy('sort')->orderBy('id')->get()->map->only(['id', 'label', 'kind', 'fee', 'min_order', 'points', 'weight', 'is_active', 'sort']),
             'problems' => $this->problems($orders),
+            'commission' => (float) Setting::get('market.commission', 0),
             'shown' => $services->shown(),
             'stats' => [
                 'spins' => Spin::where('day', now((string) config('pos.timezone'))->toDateString())->count(),
@@ -44,10 +49,20 @@ class ServicesAdminController extends Controller
 
     public function application(Request $request, Application $application): RedirectResponse
     {
-        $application->update($request->validate(['state' => ['required', Rule::in(Application::STATES)]]));
+        abort_if($application->state === 'accepted' && $application->user_id, 422, __('This request is accepted already.'));
+        $application->update($request->validate(['state' => ['required', Rule::in(['new', 'contacted', 'rejected'])]]));
         Audit::log('market_application.'.$application->state, $application, ['name' => $application->name, 'kind' => $application->kind]);
 
         return back()->with('success', __('Application updated.'));
+    }
+
+    /** The account and the store (or the driver) at once. The code goes back in this answer only. */
+    public function accept(Request $request, Application $application, AcceptApplication $accept, AccessCodes $access): JsonResponse
+    {
+        $data = $request->validate(['commission' => ['nullable', 'numeric', 'between:0,90']]);
+        $user = $accept($application, (float) ($data['commission'] ?? 0));
+
+        return response()->json(['access' => $access->handOver($user)])->header('Cache-Control', 'no-store');
     }
 
     public function worker(Request $request, Worker $worker): RedirectResponse

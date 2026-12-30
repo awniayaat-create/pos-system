@@ -26,6 +26,11 @@ class MarketOrder extends Model
         return $this->hasOne(Problem::class, 'order_uuid', 'uuid');
     }
 
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
