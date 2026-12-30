@@ -10,7 +10,11 @@ namespace App\Support;
  */
 class AppReleases
 {
-    public const PLATFORMS = ['windows', 'android', 'ios', 'offline_server'];
+    public const PLATFORMS = [
+        'windows', 'android', 'ios', 'offline_server',
+        // The delivery apps (mobile/delivery, .github/workflows/delivery-apps.yml): customers, then drivers and restaurants.
+        'delivery_android', 'delivery_ios', 'partner_android', 'partner_ios',
+    ];
 
     /** @return array<string, array{version: string, url: string, size: int|null}> */
     public static function all(): array

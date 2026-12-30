@@ -1,0 +1,45 @@
+name: qalaa
+description: "القلعة للتوصيل: the customers' delivery app and the partners' app (drivers, restaurants) of Nuqta POS."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  geolocator: ^14.2.0
+  http: ^1.7.0
+  latlong2: ^0.10.1
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  wakelock_plus: ^1.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    # 3D drawings: Microsoft Fluent Emoji (MIT, assets/art/LICENSE).
+    - assets/art/
+    - assets/demo/demo.json
+  fonts:
+    # IBM Plex Sans Arabic (OFL, assets/fonts/OFL.txt).
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

@@ -45,7 +45,7 @@ class OrderView
                 'note' => $l['note'] ?: null, 'options' => $l['options'] ?? [],
             ], array_filter($data->lines, fn ($l) => empty($l['fee'])))),
             'subtotal' => $order->subtotal, 'delivery_fee' => $order->delivery_fee, 'total' => $data->total,
-            'address' => $data->address, 'lat' => $data->lat, 'lng' => $data->lng, 'note' => $this->ownNote($data->note, $store?->name), 'errand' => $order->errand,
+            'address' => $data->address, 'lat' => $data->lat, 'lng' => $data->lng, 'note' => self::ownNote($data->note, $store?->name), 'errand' => $order->errand,
             'placed_at' => $data->placedAt->toIso8601String(), 'due_at' => $data->dueAt?->toIso8601String(), 'times' => $data->times,
             'arrives_at' => $this->arrival($order, $data), 'can_cancel' => $data->state === 'new', 'cancel_reason' => $data->cancelReason,
             'stars' => $order->stars, 'driver_stars' => $order->driver_stars,
@@ -53,7 +53,7 @@ class OrderView
     }
 
     /** The channel order's note starts with the store's name, for the cashier; the customer sees what they wrote. */
-    private function ownNote(?string $note, ?string $store): ?string
+    public static function ownNote(?string $note, ?string $store): ?string
     {
         return $store && $note !== null && str_starts_with($note, $store) ? (ltrim(mb_substr($note, mb_strlen($store)), ' ·') ?: null) : $note;
     }

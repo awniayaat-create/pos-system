@@ -23,8 +23,9 @@ class BrowseController extends Controller
         $stores = $this->stores($lat, $lng);
         $popular = [];
         foreach ($stores as $row) {
-            foreach (array_slice($this->menu->popular($row['store']), 0, 4) as $item) {
-                $popular[] = $item + ['store_id' => $row['app']['id'], 'store_name' => $row['app']['name'], 'store_open' => $row['app']['open']];
+            // One dish of each store in turn, so the first store does not fill the row.
+            foreach (array_slice($this->menu->popular($row['store']), 0, 4) as $turn => $item) {
+                $popular[$turn][] = $item + ['store_id' => $row['app']['id'], 'store_name' => $row['app']['name'], 'store_open' => $row['app']['open']];
             }
         }
         $apps = array_column($stores, 'app');
@@ -33,7 +34,7 @@ class BrowseController extends Controller
             'stores' => $apps,
             'banners' => Banner::shown()->get()->map->toApp(),
             'tags' => array_values(array_unique(array_merge([], ...array_column($apps, 'tags')))),
-            'popular' => array_slice($popular, 0, 16),
+            'popular' => array_slice(array_merge(...$popular), 0, 16),
             'config' => [
                 'currency' => Money::currency(), 'decimals' => Money::decimals(), 'support_phone' => Setting::get('market.support_phone') ?: Setting::get('company.phone'),
                 'errands' => $errands->enabled(), 'map_tiles' => Setting::get('market.map_tiles', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),

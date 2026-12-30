@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Behind the launcher icon. -->
+    <color name="brand">#B5402A</color>
+    <!-- While the app starts: the opening goes on from this colour. -->
+    <color name="launch">#B5402A</color>
+</resources>

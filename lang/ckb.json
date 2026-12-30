@@ -244,5 +244,10 @@
     "Open the app and type the server address:": "ئەپەکە بکەرەوە و ناونیشانی سێرڤەر بنووسە:",
     "or, with the offline edition,": "یان لەگەڵ وەشانی بێ ئینتەرنێت",
     "Sign in with your account. The app shows the screens your role may open.": "بە هەژمارەکەت بچۆ ژوورەوە. ئەپەکە ئەو شاشانە پیشان دەدات کە ڕۆڵەکەت ڕێگەی پێدراوە.",
-    "On the cashier computer, pin the cashier so it opens by itself every time.": "لە کۆمپیوتەری کاشێر، کاشێرەکە بە دەبووس جێگیر بکە تا هەموو جارێک خۆی بکرێتەوە."
+    "On the cashier computer, pin the cashier so it opens by itself every time.": "لە کۆمپیوتەری کاشێر، کاشێرەکە بە دەبووس جێگیر بکە تا هەموو جارێک خۆی بکرێتەوە.",
+    "Delivery app for customers": "ئەپی گەیاندن بۆ کڕیاران",
+    "Your customers order from the restaurants and follow the driver on the map.": "کڕیارەکانت لە چێشتخانەکان داوا دەکەن و شوفێرەکە لەسەر نەخشە دەبینن.",
+    "Delivery app for drivers and restaurants": "ئەپی گەیاندن بۆ شوفێران و چێشتخانەکان",
+    "The driver takes orders and delivers; the restaurant accepts them and sets the time.": "شوفێر داواکارییەکان وەردەگرێت و دەیانگەیەنێت، چێشتخانەش قبووڵیان دەکات و کاتیان دیاری دەکات.",
+    "Delivery apps": "ئەپەکانی گەیاندن"
 }

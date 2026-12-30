@@ -10,6 +10,7 @@ use Modules\Channels\Data\ChannelOrderData;
 use Modules\Channels\Events\ChannelOrderChanged;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Services\MarketChannel;
+use Modules\Market\Services\OrderView;
 
 class MarketServiceProvider extends ModuleServiceProvider
 {
@@ -48,6 +49,7 @@ class MarketServiceProvider extends ModuleServiceProvider
             $row['pickup'] = $store
                 ? ['name' => $store->name, 'phone' => $store->phone, 'address' => $store->address, 'lat' => $store->lat, 'lng' => $store->lng]
                 : ($own->errand ? ['name' => null] + $own->errand['pickup'] : null);
+            $row['note'] = OrderView::ownNote($order->note, $store?->name);
             $row['errand'] = $own->errand ? ['type' => $own->errand['type'], 'what' => $own->errand['what']] : null;
 
             return $row;

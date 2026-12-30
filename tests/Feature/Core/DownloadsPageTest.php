@@ -32,6 +32,7 @@ class DownloadsPageTest extends TestCase
         File::put($this->dir.'/releases.json', json_encode([
             'android' => ['version' => '1.0.7', 'url' => '/downloads/Nuqta-1.0.7.apk'],
             'windows' => ['version' => '1.0.7', 'url' => '/downloads/NuqtaSetup-1.0.7.exe', 'size' => 5000],
+            'partner_android' => ['version' => '1.0.2', 'url' => '/downloads/Qalaa-partner-1.0.2.apk', 'size' => 7000],
             // Never a link to another site, or out of the folder.
             'ios' => ['version' => '1.0.7', 'url' => 'https://evil.example/x.ipa'],
             'offline_server' => ['version' => '9', 'url' => '/downloads/../.env'],
@@ -41,6 +42,8 @@ class DownloadsPageTest extends TestCase
             ->component('Downloads')
             ->where('releases.android.size', 2048)
             ->where('releases.windows.size', 5000)
+            ->where('releases.partner_android.size', 7000)
+            ->missing('releases.delivery_android')
             ->missing('releases.ios')
             ->missing('releases.offline_server'));
     }

@@ -244,5 +244,10 @@
     "Open the app and type the server address:": "افتح التطبيق واكتب عنوان السيرفر:",
     "or, with the offline edition,": "أو مع النسخة بدون إنترنت",
     "Sign in with your account. The app shows the screens your role may open.": "ادخل بحسابك. التطبيق يعرض الشاشات المسموحة لدورك.",
-    "On the cashier computer, pin the cashier so it opens by itself every time.": "بحاسوب الكاشير ثبّت الكاشير بالدبوس حتى يفتح وحده كل مرة."
+    "On the cashier computer, pin the cashier so it opens by itself every time.": "بحاسوب الكاشير ثبّت الكاشير بالدبوس حتى يفتح وحده كل مرة.",
+    "Delivery app for customers": "تطبيق التوصيل للزبائن",
+    "Your customers order from the restaurants and follow the driver on the map.": "زبائنك يطلبون من المطاعم ويتابعون السائق على الخريطة.",
+    "Delivery app for drivers and restaurants": "تطبيق التوصيل للسائقين والمطاعم",
+    "The driver takes orders and delivers; the restaurant accepts them and sets the time.": "السائق يأخذ الطلبات ويوصلها، والمطعم يقبلها ويحدد وقتها.",
+    "Delivery apps": "تطبيقات التوصيل"
 }
