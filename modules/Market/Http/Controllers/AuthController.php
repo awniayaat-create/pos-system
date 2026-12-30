@@ -10,13 +10,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Modules\Market\Http\Middleware\AuthenticateAccount;
 use Modules\Market\Models\Account;
+use Modules\Market\Services\Invites;
 use Modules\Market\Services\PhoneCodes;
 use Modules\Messaging\Support\WhatsApp;
 
 /** App customers: sign up with a phone number, sign in, change or delete the account. */
 class AuthController extends Controller
 {
-    public function __construct(private PhoneCodes $codes) {}
+    public function __construct(private PhoneCodes $codes, private Invites $invites) {}
 
     /** Sends the code that proves the number is theirs, when the shop can send messages by itself. */
     public function code(Request $request): JsonResponse
@@ -27,12 +28,19 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $phone = $this->phone($request);
-        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:80'], 'password' => ['required', 'string', 'min:6', 'max:100'], 'code' => ['nullable', 'string', 'max:10'], 'device' => ['nullable', 'string', 'max:80']]);
+        $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:80'], 'password' => ['required', 'string', 'min:6', 'max:100'], 'code' => ['nullable', 'string', 'max:10'], 'device' => ['nullable', 'string', 'max:80'], 'invite' => ['nullable', 'string', 'max:12']]);
+        $inviter = $this->invites->on() ? $this->invites->find($data['invite'] ?? null) : null;
+        if (! $inviter && filled($data['invite'] ?? null) && $this->invites->on()) {
+            throw ValidationException::withMessages(['invite' => __('This invite code is wrong: check it or leave it empty.')]);
+        }
         $this->checkCode($phone, $data['code'] ?? null);
         if (Account::where('phone', $phone)->exists()) {
             throw ValidationException::withMessages(['phone' => __('This number has an account: sign in.')]);
         }
         $account = Account::create(['name' => $data['name'], 'phone' => $phone, 'password' => $data['password'], 'verified_at' => $this->codes->required() ? now() : null]);
+        if ($inviter) {
+            $this->invites->welcome($account, $inviter);
+        }
 
         return $this->signedIn($account, $data['device'] ?? null, 201);
     }
@@ -75,7 +83,7 @@ class AuthController extends Controller
     {
         $account = AuthenticateAccount::account($request);
 
-        return response()->json(['account' => $account->toApp(), 'addresses' => $account->addresses()->orderByDesc('is_default')->orderByDesc('id')->get()->map->toApp(), 'favorites' => $account->favorites()->pluck('market_stores.id'), 'codes' => $account->codes()]);
+        return response()->json(['account' => $account->toApp(), 'addresses' => $account->addresses()->orderByDesc('is_default')->orderByDesc('id')->get()->map->toApp(), 'favorites' => $account->favorites()->pluck('market_stores.id'), 'codes' => $account->codes(), 'unread' => $account->notices()->whereNull('read_at')->count()]);
     }
 
     public function update(Request $request): JsonResponse
@@ -105,6 +113,7 @@ class AuthController extends Controller
         if (! Hash::check($data['password'], $account->password)) {
             throw ValidationException::withMessages(['password' => __('The current password is wrong.')]);
         }
+        $account->problems->each->delete(); // with their photos
         $account->delete();
 
         return response()->json(['ok' => true]);

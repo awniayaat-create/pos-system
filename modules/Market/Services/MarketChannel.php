@@ -19,7 +19,7 @@ class MarketChannel
     /** The channel's code, with everything an order needs in place. */
     public function ready(): string
     {
-        $this->orders->ensureChannel(self::CODE, __('Qalaa delivery'), 'web', '#c2402a');
+        $this->orders->ensureChannel(self::CODE, __('Wameed delivery'), 'web', '#2340d9');
         $sku = (string) Setting::get('channels.delivery_fee_sku', 'DELIVERY');
         if (! $this->catalog->findBySkus([$sku])) {
             $this->exchange->import(['products' => [[

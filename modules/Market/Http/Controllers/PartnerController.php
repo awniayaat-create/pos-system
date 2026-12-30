@@ -32,7 +32,7 @@ class PartnerController extends Controller
         return response()->json([
             'stores' => $stores->map(fn (Store $s) => $s->toApp()),
             'orders' => array_values(array_map(fn ($o) => $o + ['customer' => $names[$o['uuid']] ?? null], $today)),
-            'stats' => ['orders' => count(array_filter($today, fn ($o) => $o['state'] !== 'cancelled')), 'delivered' => count($done), 'sales' => array_sum(array_column($done, 'subtotal'))],
+            'stats' => ['orders' => count(array_filter($today, fn ($o) => $o['state'] !== 'cancelled')), 'delivered' => count($done), 'sales' => array_sum(array_map(fn ($o) => $o['subtotal'] - $o['discount'], $done))],
         ]);
     }
 

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
@@ -13,7 +11,7 @@ import 'state.dart';
 
 String pointsCount(int n) => count(n, 'نقطة وحدة', 'نقطتين', 'نقاط', 'نقطة');
 
-/// Points: a wall that fills brick by brick until it is worth a free delivery.
+/// Points: a charge that fills until it is worth a free delivery.
 class PointsPage extends StatefulWidget {
   const PointsPage({super.key});
   @override
@@ -80,7 +78,7 @@ class _PointsPageState extends State<PointsPage> {
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
         ClipPath(
-          clipper: const Battlement(),
+          clipper: const Sweep(),
           child: Container(
             color: c.wall,
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 34),
@@ -88,13 +86,13 @@ class _PointsPageState extends State<PointsPage> {
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Rolling('$balance', style: const TextStyle(fontFamily: 'Plex', color: Colors.white, fontSize: 52, height: 1.2, fontWeight: FontWeight.w700)),
                 const SizedBox(width: 8),
-                const Expanded(child: Padding(padding: EdgeInsets.only(bottom: 9), child: Text('نقطة برصيدك', style: TextStyle(color: Color(0xFFFBE3D9), fontSize: 16)))),
+                const Expanded(child: Padding(padding: EdgeInsets.only(bottom: 9), child: Text('نقطة برصيدك', style: TextStyle(color: Color(0xFFD5DDFF), fontSize: 16)))),
                 const Art.light('medal', size: 62),
               ]),
               const SizedBox(height: 12),
-              _Wall(balance / goal),
+              _Charge(balance / goal),
               const SizedBox(height: 10),
-              Text(left <= 0 ? 'كمل الحائط! بدل ${pointsCount(goal)} بتوصيل مجاني.' : 'باقيلك ${pointsCount(left)} وتاخذ توصيل مجاني.', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              Text(left <= 0 ? 'اكتملت الشحنة! بدل ${pointsCount(goal)} بتوصيل مجاني.' : 'باقيلك ${pointsCount(left)} وتاخذ توصيل مجاني.', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -164,44 +162,39 @@ class _Step extends StatelessWidget {
       );
 }
 
-/// Three courses of bricks, laid one after the other from the bottom.
-class _Wall extends StatelessWidget {
-  const _Wall(this.part);
+/// A charge: slanted cells that light up one after the other, from the right as the page reads.
+class _Charge extends StatelessWidget {
+  const _Charge(this.part);
   final double part;
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: part.clamp(0, 1).toDouble()),
         duration: Duration(milliseconds: context.still ? 0 : 1100),
         curve: Curves.easeOutCubic,
-        builder: (_, v, _) => CustomPaint(size: const Size(double.infinity, 72), painter: _WallPainter(v)),
+        builder: (_, v, _) => CustomPaint(size: const Size(double.infinity, 46), painter: _ChargePainter(v)),
       );
 }
 
-class _WallPainter extends CustomPainter {
-  const _WallPainter(this.part);
+class _ChargePainter extends CustomPainter {
+  const _ChargePainter(this.part);
   final double part;
-  static const _rows = 3, _across = 7;
+  static const _cells = 12;
   @override
   void paint(Canvas canvas, Size size) {
-    const gap = 4.0;
-    final h = (size.height - gap * (_rows - 1)) / _rows, w = (size.width - gap * (_across - 1)) / _across;
-    final laid = part * _rows * _across;
-    canvas.clipRect(Offset.zero & size);
-    for (var row = 0; row < _rows; row++) {
-      for (var i = 0; i < _across; i++) {
-        final fill = math.max(0.0, math.min(1.0, laid - row * _across - i));
-        // From the right, the way the page reads; every other course is moved half a brick, as walls are.
-        final x = size.width - (i + 1) * (w + gap) + gap;
-        final half = row.isOdd ? (w + gap) / 2 : 0.0;
-        final place = Rect.fromLTRB(i == _across - 1 ? 0 : x - half, 0, i == 0 ? size.width : x + w - half, h).shift(Offset(0, size.height - (row + 1) * h - row * gap));
-        RRect brick(Rect r) => RRect.fromRectAndRadius(r, const Radius.circular(5));
-        canvas.drawRRect(brick(place), Paint()..color = const Color(0x2EFFFFFF));
-        // The last one laid drops into its place.
-        if (fill > 0) canvas.drawRRect(brick(place.shift(Offset(0, (fill - 1) * 6))), Paint()..color = Color.lerp(const Color(0xFFEDA52F), const Color(0xFFF7C566), (i * 3 + row * 5) % 7 / 7)!.withValues(alpha: fill));
-      }
+    const gap = 5.0, lean = 12.0;
+    final w = (size.width - lean - gap * (_cells - 1)) / _cells, h = size.height;
+    canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)));
+    for (var i = 0; i < _cells; i++) {
+      final fill = (part * _cells - i).clamp(0.0, 1.0);
+      final x = size.width - lean - (i + 1) * w - i * gap;
+      // The first and last cells reach the ends, so the row is a full bar.
+      final right = i == 0 ? size.width + lean : x + w, left = i == _cells - 1 ? -lean : x;
+      Path cell(double from) => Path()..addPolygon([Offset(from + lean, 0), Offset(right + lean, 0), Offset(right, h), Offset(from, h)], true);
+      canvas.drawPath(cell(left), Paint()..color = const Color(0x2EFFFFFF));
+      if (fill > 0) canvas.drawPath(cell(right - (right - left) * fill), Paint()..color = Color.lerp(const Color(0xFFFFB300), const Color(0xFFFFDD55), i / (_cells - 1))!);
     }
   }
 
   @override
-  bool shouldRepaint(_WallPainter old) => old.part != part;
+  bool shouldRepaint(_ChargePainter old) => old.part != part;
 }

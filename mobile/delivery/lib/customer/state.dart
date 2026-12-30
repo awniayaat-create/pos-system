@@ -67,6 +67,7 @@ class Shop extends ChangeNotifier {
     _setAccount(me['account'] as Json);
     favorites = {for (final f in me['favorites'] as List) f as int};
     _setCodes(me['codes']);
+    unread = me['unread'] as int? ?? 0;
     _setAddresses(me['addresses']);
   }
 
@@ -121,6 +122,7 @@ class Shop extends ChangeNotifier {
     favorites = {};
     codes = [];
     orders = null;
+    unread = 0;
     _addressId = null;
     notifyListeners();
   }
@@ -292,7 +294,7 @@ class Shop extends ChangeNotifier {
 
   Json _cart(bool pickup) => {'lines': [for (final l in lines) l.toRequest()], 'pickup': pickup, 'code': code.isEmpty ? null : code};
 
-  Future<Quote> quote({bool pickup = false}) async => Quote((await api.post('market/stores/${cartStore!.id}/quote', {..._cart(pickup), ..._here}))['quote'] as Json);
+  Future<Quote> quote({bool pickup = false, DateTime? dueAt}) async => Quote((await api.post('market/stores/${cartStore!.id}/quote', {..._cart(pickup), ..._here, 'due_at': dueAt?.toUtc().toIso8601String()}))['quote'] as Json);
 
   static final _random = math.Random.secure();
   static String newKey() => List.generate(24, (_) => _random.nextInt(36).toRadixString(36)).join();
@@ -394,6 +396,38 @@ class Shop extends ChangeNotifier {
   }
 
   Future<Order> sendErrand(Json body) async => _kept(await api.post('market/errands', body));
+
+  /// Something is wrong with an order. The photo goes to the shop's management only.
+  Future<Order> report(String uuid, String kind, String note, Upload? photo) async => _kept(await api.post('market/orders/$uuid/problem', {'kind': kind, 'note': note.isEmpty ? null : note}, photo));
+
+  // ---- What the app has to tell
+  int unread = 0;
+  Future<List<Json>> notices() async => _noticed(await api.get('market/notices'));
+  Future<List<Json>> readNotices(int upTo) async => _noticed(await api.post('market/notices/read', {'up_to': upTo}));
+  List<Json> _noticed(Json answer) {
+    unread = answer['unread'] as int? ?? 0;
+    notifyListeners();
+    return [for (final n in answer['notices'] as List) n as Json];
+  }
+
+  /// The newest one this phone has not shown yet, once.
+  Future<Json?> freshNotice() async {
+    if (!signedIn) return null;
+    final list = await notices();
+    if (list.isEmpty) return null;
+    final newest = list.first['id'] as int, seen = prefs.getInt('noticed');
+    if (seen == newest) return null;
+    await prefs.setInt('noticed', newest);
+    return list.first['read'] == true || (seen ?? 0) > newest ? null : list.first;
+  }
+
+  // ---- Weekly orders
+  Future<List<Json>> repeats() async => _rows(await api.get('market/repeats'));
+  Future<Json> repeatQuote(String uuid, int? address) => api.post('market/orders/$uuid/repeat/quote', {'address_id': address});
+  Future<List<Json>> addRepeat(String uuid, Json body) async => _rows(await api.post('market/orders/$uuid/repeat', body));
+  Future<List<Json>> changeRepeat(int id, Json body) async => _rows(await api.call('PUT', 'market/repeats/$id', body));
+  Future<List<Json>> deleteRepeat(int id) async => _rows(await api.call('DELETE', 'market/repeats/$id'));
+  static List<Json> _rows(Json answer) => [for (final r in answer['repeats'] as List) r as Json];
 
   // ---- Services
   Future<Json> spin() async => _withCodes(await api.post('market/wheel/spin'));

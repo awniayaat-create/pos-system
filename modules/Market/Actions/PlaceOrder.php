@@ -40,7 +40,7 @@ class PlaceOrder
                 return $existing;
             }
 
-            $quote = $this->basket->quote($store, $data['lines'], $pickup, $address?->lat, $address?->lng, $data['code'] ?? null, $account);
+            $quote = $this->basket->quote($store, $data['lines'], $pickup, $address?->lat, $address?->lng, $data['code'] ?? null, $account, $data['due_at'] ?? null);
             if ($quote['problem']) {
                 throw new MarketRejected($quote['problem']['reason'], $quote['problem']['message']);
             }
@@ -62,12 +62,13 @@ class PlaceOrder
                 'note' => mb_substr(implode(' · ', array_filter([$store->name, $pickup ? __('Pickup from the shop') : null, $data['note'] ?? null])), 0, 500),
                 'due_at' => $data['due_at'] ?? null,
                 'delivery_fee_amount' => $quote['delivery_fee'],
+                'discount' => $quote['discount'],
                 'lines' => array_map(fn ($l) => ['product_id' => (int) $l['product_id'], 'quantity' => (int) $l['quantity'], 'note' => $l['note'] ?? null, 'option_ids' => $l['option_ids'] ?? []], $data['lines']),
             ]);
 
             return MarketOrder::create([
                 'uuid' => $order->uuid, 'account_id' => $account->id, 'store_id' => $store->id, 'coupon_id' => $quote['coupon_id'],
-                'client_key' => $data['key'], 'subtotal' => $order->total - $order->fee(), 'delivery_fee' => $order->fee(),
+                'client_key' => $data['key'], 'subtotal' => $order->total - $order->fee() + $quote['discount'], 'delivery_fee' => $order->fee(), 'discount' => $quote['discount'],
             ]);
         });
     }

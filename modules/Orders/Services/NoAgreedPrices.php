@@ -11,4 +11,9 @@ class NoAgreedPrices implements AgreedPrices
     {
         return [];
     }
+
+    public function discountsForOrder(string $uuid): array
+    {
+        return [];
+    }
 }

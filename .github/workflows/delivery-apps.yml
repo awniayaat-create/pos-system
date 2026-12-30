@@ -1,6 +1,6 @@
 name: Delivery apps (Android, iPhone)
 
-# Builds the delivery apps (mobile/delivery, Flutter): "القلعة للتوصيل" for customers and "القلعة شركاء"
+# Builds the delivery apps (mobile/delivery, Flutter): "وميض للتوصيل" for customers and "وميض شركاء"
 # for drivers and restaurants, as .apk and unsigned .ipa. Builds from main go to the live server
 # (public/downloads + releases.json) so /download offers them, next to the Nuqta app's (apps.yml).
 on:
@@ -80,14 +80,14 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           for f in customer partner; do
-            cp build/app/outputs/flutter-apk/app-$f-release.apk ../../Qalaa-$f.apk
-            "$BT/apksigner" verify --print-certs ../../Qalaa-$f.apk | grep -vE '^WARNING: META-INF' | head -5
-            "$BT/aapt2" dump badging ../../Qalaa-$f.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label)"
+            cp build/app/outputs/flutter-apk/app-$f-release.apk ../../Wameed-$f.apk
+            "$BT/apksigner" verify --print-certs ../../Wameed-$f.apk | grep -vE '^WARNING: META-INF' | head -5
+            "$BT/aapt2" dump badging ../../Wameed-$f.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label)"
           done
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: Qalaa-*.apk
+          path: Wameed-*.apk
           retention-days: 30
 
   ios:
@@ -108,18 +108,18 @@ jobs:
         run: |
           flutter build ios --release --no-codesign -t lib/main.dart $BUILD_FLAGS
           mkdir -p build/ipa/Payload && cp -r build/ios/iphoneos/Runner.app build/ipa/Payload/
-          (cd build/ipa && zip -qr "$GITHUB_WORKSPACE/Qalaa-customer.ipa" Payload && rm -rf Payload)
+          (cd build/ipa && zip -qr "$GITHUB_WORKSPACE/Wameed-customer.ipa" Payload && rm -rf Payload)
       - name: Partners
         run: |
           bash tool/ios_partner.sh
           flutter build ios --release --no-codesign -t lib/main_partner.dart $BUILD_FLAGS
           mkdir -p build/ipa/Payload && cp -r build/ios/iphoneos/Runner.app build/ipa/Payload/
-          (cd build/ipa && zip -qr "$GITHUB_WORKSPACE/Qalaa-partner.ipa" Payload)
+          (cd build/ipa && zip -qr "$GITHUB_WORKSPACE/Wameed-partner.ipa" Payload)
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist
       - uses: actions/upload-artifact@v4
         with:
           name: ios
-          path: Qalaa-*.ipa
+          path: Wameed-*.ipa
           retention-days: 30
 
   # A platform whose build failed keeps its previous entry in releases.json.
@@ -147,10 +147,10 @@ jobs:
             cp "dist/$2" "out/$3"
             jq --arg p "$1" --arg v "$V" --arg url "/downloads/$3" --argjson size "$(stat -c %s "out/$3")" '.[$p] = {version: $v, url: $url, size: $size}' out/new.json > out/t.json && mv out/t.json out/new.json
           }
-          add delivery_android Qalaa-customer.apk Qalaa-$V.apk
-          add partner_android Qalaa-partner.apk Qalaa-partner-$V.apk
-          add delivery_ios Qalaa-customer.ipa Qalaa-$V.ipa
-          add partner_ios Qalaa-partner.ipa Qalaa-partner-$V.ipa
+          add delivery_android Wameed-customer.apk Wameed-$V.apk
+          add partner_android Wameed-partner.apk Wameed-partner-$V.apk
+          add delivery_ios Wameed-customer.ipa Wameed-$V.ipa
+          add partner_ios Wameed-partner.ipa Wameed-partner-$V.ipa
           cat out/new.json
           [ "$(jq length out/new.json)" -gt 0 ] || { echo "No build to publish."; exit 1; }
       - name: Upload to the server
@@ -168,8 +168,8 @@ jobs:
           dir="$APP_DIR/downloads"
           vps "mkdir -p '$dir' && (cat '$dir/releases.json' 2>/dev/null || echo '{}')" > out/old.json
           jq -s '.[0] * .[1]' out/old.json out/new.json > out/releases.json
-          (cd out && tar czf - Qalaa*) | vps "tar xzf - -C '$dir'"
+          (cd out && tar czf - Wameed*) | vps "tar xzf - -C '$dir'"
           vps "cat > '$dir/releases.json.tmp' && mv '$dir/releases.json.tmp' '$dir/releases.json' && chmod 755 '$dir' && chmod 644 '$dir'/*" < out/releases.json
           # Older app builds the manifest no longer points at are removed (the offline package has its own entry).
           keep=" $(jq -r '.[] | .url' out/releases.json | xargs -n1 basename | tr '\n' ' ')"
-          vps "cd '$dir' && for f in Qalaa-*; do [ -e \"\$f\" ] || continue; case '$keep' in *\" \$f \"*) ;; *) rm -f -- \"\$f\";; esac; done; ls -la"
+          vps "cd '$dir' && for f in Qalaa-* Wameed-*; do [ -e \"\$f\" ] || continue; case '$keep' in *\" \$f \"*) ;; *) rm -f -- \"\$f\";; esac; done; ls -la"

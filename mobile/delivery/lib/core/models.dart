@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'format.dart';
 
 double? _double(Object? v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse('$v'));
 int _int(Object? v) => v is num ? v.round() : int.tryParse('$v') ?? 0;
@@ -36,7 +37,7 @@ class Store {
         logo = json['logo'] as String?,
         cover = json['cover'] as String?,
         art = '${json['art'] ?? storeKinds[json['kind']]?.$2 ?? 'store'}',
-        color = hex(json['color'] as String?, const Color(0xFFB5402A)),
+        color = hex(json['color'] as String?, const Color(0xFF2340D9)),
         phone = json['phone'] as String?,
         address = json['address'] as String?,
         at = place(json['lat'], json['lng']),
@@ -48,6 +49,7 @@ class Store {
         minOrder = _int(json['min_order']),
         fee = _int(json['fee']),
         freeOver = json['free_over'] == null ? null : _int(json['free_over']),
+        offer = json['offer'] is Map ? (percent: _int((json['offer'] as Map)['percent']), min: _int((json['offer'] as Map)['min']), max: _int((json['offer'] as Map)['max'])) : null,
         eta = (_int((json['eta'] as List?)?.first), _int((json['eta'] as List?)?.last)),
         rating = _double(json['rating']),
         ratingCount = _int(json['rating_count']),
@@ -64,8 +66,23 @@ class Store {
   final bool open, paused, featured, reaches;
   final List? hours;
   final int? freeOver;
+
+  /// Its own offer on the food, without a code.
+  final ({int percent, int min, int max})? offer;
   final (int, int) eta;
   final double? rating, distanceKm;
+
+  /// Within its hours at a time on this phone's clock?
+  bool opens(DateTime t) {
+    if (hours == null) return true;
+    final time = '${two(t.hour)}:${two(t.minute)}';
+    final today = hours![t.weekday % 7] as List?, before = hours![(t.weekday + 6) % 7] as List?;
+    if (today != null) {
+      final a = '${today[0]}', z = '${today[1]}';
+      if (time.compareTo(a) >= 0 && (a.compareTo(z) > 0 || time.compareTo(z) < 0)) return true;
+    }
+    return before != null && '${before[0]}'.compareTo('${before[1]}') > 0 && time.compareTo('${before[1]}') < 0;
+  }
 }
 
 class OptionGroup {
@@ -132,7 +149,7 @@ class PromoBanner {
         subtitle = j['subtitle'] as String?,
         image = j['image'] as String?,
         art = j['art'] as String?,
-        color = hex(j['color'] as String?, const Color(0xFFB5402A)),
+        color = hex(j['color'] as String?, const Color(0xFF2340D9)),
         storeId = j['store_id'] == null ? null : _int(j['store_id']);
   final String title;
   final String? subtitle, image, art;
@@ -155,7 +172,10 @@ class Address {
   final LatLng? at;
   final bool isDefault;
 
-  String get art => switch (label) { 'البيت' => 'house', 'الشغل' => 'office', _ => 'pin' };
+  /// "البيت 2" is still a home.
+  static String plain(String label) => label.replaceFirst(RegExp(r' \d+$'), '');
+
+  String get art => switch (plain(label)) { 'البيت' => 'house', 'الشغل' => 'office', _ => 'pin' };
 }
 
 class CartLine {
@@ -190,14 +210,16 @@ class Quote {
         fee = _int(j['delivery_fee']),
         fullFee = _int(j['full_fee']),
         total = _int(j['total']),
+        discount = _int(j['discount']),
+        discountLabel = j['discount_label'] as String?,
         freeOver = j['free_over'] == null ? null : _int(j['free_over']),
         couponTitle = (j['coupon'] as Json?)?['title'] as String?,
         couponError = j['coupon_error'] as String?,
         problem = (j['problem'] as Json?)?['message'] as String?,
         problemReason = (j['problem'] as Json?)?['reason'] as String?;
-  final int subtotal, fee, fullFee, total;
+  final int subtotal, fee, fullFee, total, discount;
   final int? freeOver;
-  final String? couponTitle, couponError, problem, problemReason;
+  final String? discountLabel, couponTitle, couponError, problem, problemReason;
 }
 
 class OrderLine {
@@ -235,6 +257,8 @@ class Order {
             : place((json['store'] as Json?)?['lat'], (json['store'] as Json?)?['lng']),
         lines = [for (final l in _list(json['lines'])) OrderLine(l)],
         subtotal = _int(json['subtotal']),
+        discount = _int(json['discount']),
+        problem = json['problem'] as Json?,
         fee = _int(json['delivery_fee']),
         total = _int(json['total']),
         address = json['address'] as String?,
@@ -264,7 +288,10 @@ class Order {
   final Color storeColor;
   final LatLng? storeAt, at, driverAt;
   final List<OrderLine> lines;
-  final int subtotal, fee, total;
+  final int subtotal, discount, fee, total;
+
+  /// What the customer said is wrong with it, and the answer.
+  final Json? problem;
   final DateTime placedAt;
   final DateTime? dueAt, arrivesAt;
   final Map<String, DateTime> times;

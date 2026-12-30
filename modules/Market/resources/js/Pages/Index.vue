@@ -14,7 +14,7 @@ const tab = ref('stores');
 const tabs = computed(() => [
     { key: 'stores', label: t('Restaurants and stores'), icon: 'store', count: props.stores.length },
     { key: 'banners', label: t('Banners'), icon: 'image', count: props.banners.length },
-    { key: 'coupons', label: t('Delivery codes'), icon: 'badge-percent', count: props.coupons.length },
+    { key: 'coupons', label: t('Discount codes'), icon: 'badge-percent', count: props.coupons.length },
 ]);
 const kindLabels = computed(() => ({ restaurant: t('Restaurant'), market: t('Supermarket'), sweets: t('Sweets shop'), cafe: t('Café'), pharmacy: t('Pharmacy'), shop: t('Shop') }));
 const days = computed(() => [t('Sunday'), t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday')]);
@@ -24,7 +24,7 @@ const storeName = (id) => props.stores.find((s) => s.id === id)?.name ?? t('All 
 const store = ref(null);
 const blankStore = {
     name: '', kind: 'restaurant', tags: '', description: '', art: 'burger', color: '#b5402a', phone: '', address: '', lat: '', lng: '', category_ids: [], user_ids: [],
-    is_active: true, is_featured: false, min_order: 0, delivery_fee: 1000, base_km: 3, fee_per_km: 250, max_km: '', free_over: '', prep_min: 20, prep_max: 40, sort: 0,
+    is_active: true, is_featured: false, min_order: 0, delivery_fee: 1000, base_km: 3, fee_per_km: 250, max_km: '', free_over: '', offer_percent: 0, offer_min: 0, offer_max: 0, offer_ends_on: '', prep_min: 20, prep_max: 40, sort: 0,
     hours: null, logo_file: null, cover_file: null,
 };
 const storeForm = useForm({ ...blankStore });
@@ -75,7 +75,7 @@ function saveBanner() {
 
 // ---- codes ----
 const coupon = ref(null);
-const blankCoupon = { code: '', title: '', fee: 0, min_order: 0, store_id: null, max_uses: '', per_account: 1, ends_on: '', is_active: true };
+const blankCoupon = { code: '', title: '', gives: 'delivery', fee: 0, percent: 0, amount: 0, min_order: 0, store_id: null, max_uses: '', per_account: 1, ends_on: '', is_active: true };
 const couponForm = useForm({ ...blankCoupon });
 function editCoupon(row = null) {
     coupon.value = row ?? {};
@@ -89,9 +89,9 @@ function saveCoupon() {
 </script>
 
 <template>
-    <Head :title="t('Qalaa delivery app')" />
-    <AdminLayout :title="t('Qalaa delivery app')">
-        <UiPageHeader :title="t('Qalaa delivery app')" :description="t('What customers see in the delivery app. Orders reach the cashier’s delivery board, the kitchen and the drivers like any delivery order.')">
+    <Head :title="t('Wameed delivery app')" />
+    <AdminLayout :title="t('Wameed delivery app')">
+        <UiPageHeader :title="t('Wameed delivery app')" :description="t('What customers see in the delivery app. Orders reach the cashier’s delivery board, the kitchen and the drivers like any delivery order.')">
             <Link :href="route('admin.market.services')" class="inline-flex h-10 items-center gap-2 rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">
                 <UiIcon name="handshake" :size="16" /> {{ t('App services') }} <UiBadge v-if="waiting" tone="warning"><span class="num">{{ waiting }}</span></UiBadge>
             </Link>
@@ -138,9 +138,12 @@ function saveCoupon() {
         </UiCard>
 
         <UiCard v-else :padded="false">
-            <UiTable :rows="coupons" :columns="[{ key: 'code', label: t('Code') }, { key: 'fee', label: t('Delivery costs') }, { key: 'used', label: t('Used') }, { key: 'state', label: t('Status') }]" @row-click="editCoupon">
+            <UiTable :rows="coupons" :columns="[{ key: 'code', label: t('Code') }, { key: 'fee', label: t('Gives') }, { key: 'used', label: t('Used') }, { key: 'state', label: t('Status') }]" @row-click="editCoupon">
                 <template #cell-code="{ row }"><p class="num font-semibold">{{ row.code }}</p><p class="text-xs text-muted">{{ row.title }} · {{ storeName(row.store_id) }}</p></template>
-                <template #cell-fee="{ row }"><span class="num">{{ row.fee ? money(row.fee) : t('Free') }}</span></template>
+                <template #cell-fee="{ row }">
+                    <template v-if="row.gives === 'food'"><span class="num">{{ row.percent ? `${row.percent}%` : money(row.amount) }}</span> {{ t('off the food') }}</template>
+                    <template v-else>{{ t('Delivery costs') }}: <span class="num">{{ row.fee ? money(row.fee) : t('Free') }}</span></template>
+                </template>
                 <template #cell-used="{ row }"><span class="num">{{ row.orders_count }}<template v-if="row.max_uses"> / {{ row.max_uses }}</template></span></template>
                 <template #cell-state="{ row }"><UiBadge :tone="row.is_active ? 'success' : 'neutral'">{{ row.is_active ? t('Active') : t('Off') }}</UiBadge></template>
                 <template #empty><UiEmptyState icon="badge-percent" :title="t('No codes yet')" /></template>
@@ -183,6 +186,17 @@ function saveCoupon() {
                     <UiInput v-model="storeForm.lat" dir="ltr" :label="t('Latitude')" :hint="t('From Google Maps: long press on the place. The fee by distance needs it.')" :error="storeForm.errors.lat" />
                     <UiInput v-model="storeForm.lng" dir="ltr" :label="t('Longitude')" :error="storeForm.errors.lng" />
                     <UiInput v-model="storeForm.sort" type="number" :label="t('Order in the list')" />
+                </div>
+
+                <div>
+                    <p class="ui-label">{{ t('Offer on the food') }}</p>
+                    <p class="mb-2 text-sm text-muted">{{ t('Shown on the store in the app and taken off at the cart without a code. 0 = no offer.') }}</p>
+                    <div class="grid gap-4 sm:grid-cols-4">
+                        <UiInput v-model="storeForm.offer_percent" type="number" min="0" max="90" :label="t('Percent off')" :error="storeForm.errors.offer_percent" />
+                        <UiInput v-model="storeForm.offer_min" type="number" :label="t('Smallest order')" :error="storeForm.errors.offer_min" />
+                        <UiInput v-model="storeForm.offer_max" type="number" :label="t('At most (0 = no limit)')" :error="storeForm.errors.offer_max" />
+                        <UiInput v-model="storeForm.offer_ends_on" type="date" :label="t('Last day (optional)')" :error="storeForm.errors.offer_ends_on" />
+                    </div>
                 </div>
 
                 <div>
@@ -238,7 +252,12 @@ function saveCoupon() {
                 <div class="grid grid-cols-2 gap-4">
                     <UiInput v-model="couponForm.code" dir="ltr" :label="t('Code')" :error="couponForm.errors.code" required />
                     <UiInput v-model="couponForm.title" :label="t('Title')" :error="couponForm.errors.title" required />
-                    <UiInput v-model="couponForm.fee" type="number" :label="t('Delivery costs')" :hint="t('0 = free delivery')" :error="couponForm.errors.fee" />
+                    <UiSelect v-model="couponForm.gives" :label="t('Gives')" :options="[{ value: 'delivery', label: t('Cheaper delivery') }, { value: 'food', label: t('Money off the food') }]" />
+                    <UiInput v-if="couponForm.gives === 'delivery'" v-model="couponForm.fee" type="number" :label="t('Delivery costs')" :hint="t('0 = free delivery')" :error="couponForm.errors.fee" />
+                    <template v-else>
+                        <UiInput v-model="couponForm.percent" type="number" :label="t('Percent off')" :hint="t('0 = a fixed amount')" :error="couponForm.errors.percent" />
+                        <UiInput v-model="couponForm.amount" type="number" :label="Number(couponForm.percent) ? t('At most (0 = no limit)') : t('Amount off')" :error="couponForm.errors.amount" />
+                    </template>
                     <UiInput v-model="couponForm.min_order" type="number" :label="t('Smallest order')" :error="couponForm.errors.min_order" />
                     <UiInput v-model="couponForm.per_account" type="number" :label="t('Times per customer')" :error="couponForm.errors.per_account" />
                     <UiInput v-model="couponForm.max_uses" type="number" :label="t('Times in all (empty = no limit)')" :error="couponForm.errors.max_uses" />

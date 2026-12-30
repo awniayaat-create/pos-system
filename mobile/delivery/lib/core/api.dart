@@ -17,9 +17,12 @@ class ApiError implements Exception {
   String toString() => message;
 }
 
+/// A file sent with a form, such as a photo.
+typedef Upload = ({String field, String name, List<int> bytes});
+
 /// How requests leave the app: over HTTP, or answered inside the app by the demo.
 abstract class Transport {
-  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token});
+  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token, Upload? file});
 }
 
 class HttpTransport implements Transport {
@@ -28,11 +31,22 @@ class HttpTransport implements Transport {
   final http.Client _client;
 
   @override
-  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token}) async {
+  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token, Upload? file}) async {
+    final headers = {'Accept': 'application/json', 'Authorization': ?(token == null ? null : 'Bearer $token')};
+    if (file != null) {
+      final form = http.MultipartRequest(method, Uri.parse('$base/$path'))
+        ..headers.addAll(headers)
+        ..fields.addAll({for (final e in (body ?? const {}).entries) if (e.value != null) e.key: '${e.value}'})
+        ..files.add(http.MultipartFile.fromBytes(file.field, file.bytes, filename: file.name));
+      return _read(await http.Response.fromStream(await _client.send(form).timeout(const Duration(seconds: 60))));
+    }
     final request = http.Request(method, Uri.parse('$base/$path'))
-      ..headers.addAll({'Accept': 'application/json', 'Content-Type': 'application/json', 'Authorization': ?(token == null ? null : 'Bearer $token')});
+      ..headers.addAll({...headers, 'Content-Type': 'application/json'});
     if (body != null) request.body = jsonEncode(body);
-    final response = await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 20)));
+    return _read(await http.Response.fromStream(await _client.send(request).timeout(const Duration(seconds: 20))));
+  }
+
+  static ({int status, Json body}) _read(http.Response response) {
     Object? decoded;
     try {
       decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -56,13 +70,13 @@ class Api {
     return call('GET', q.isEmpty ? path : '$path?${Uri(queryParameters: q).query}');
   }
 
-  Future<Json> post(String path, [Json body = const {}]) => call('POST', path, body);
+  Future<Json> post(String path, [Json body = const {}, Upload? file]) => call('POST', path, body, file);
 
-  Future<Json> call(String method, String path, [Json? body]) async {
+  Future<Json> call(String method, String path, [Json? body, Upload? file]) async {
     final sent = token;
     final ({int status, Json body}) answer;
     try {
-      answer = await transport.send(method, path, body: body, token: sent);
+      answer = await transport.send(method, path, body: body, token: sent, file: file);
     } on ApiError {
       rethrow;
     } catch (_) {

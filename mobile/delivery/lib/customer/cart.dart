@@ -98,6 +98,7 @@ mixin _Quoting<T extends StatefulWidget> on State<T> {
   int _ask = 0;
   Object? _last;
   bool get pickup => false;
+  DateTime? get due => null;
 
   @override
   void didChangeDependencies() {
@@ -107,7 +108,7 @@ mixin _Quoting<T extends StatefulWidget> on State<T> {
 
   void askAgain({bool now = false}) {
     final shop = context.shop;
-    final state = Object.hashAll([pickup, shop.code, shop.address?.id, shop.address?.at, for (final l in shop.lines) Object.hash(l, l.quantity)]);
+    final state = Object.hashAll([pickup, due, shop.code, shop.address?.id, shop.address?.at, for (final l in shop.lines) Object.hash(l, l.quantity)]);
     if ((state == _last && !now) || shop.lines.isEmpty) return;
     _last = state;
     _wait?.cancel();
@@ -117,7 +118,7 @@ mixin _Quoting<T extends StatefulWidget> on State<T> {
       Quote? q;
       ApiError? error;
       try {
-        q = await context.readShop.quote(pickup: pickup);
+        q = await context.readShop.quote(pickup: pickup, dueAt: due);
       } on ApiError catch (e) {
         error = e;
       }
@@ -371,6 +372,7 @@ class Totals extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       child: Column(children: [
         _row('الأصناف', Money(subtotal)),
+        if (q != null && q.discount > 0) _row(q.discountLabel ?? 'الخصم', Text('- ${money(q.discount)}', textDirection: TextDirection.rtl, style: TextStyle(color: c.success, fontWeight: FontWeight.w700))),
         if (!pickup)
           _row(
             'التوصيل',
@@ -382,14 +384,14 @@ class Totals extends StatelessWidget {
                   ]),
           ),
         const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider()),
-        _row('المجموع', Money(q == null ? subtotal : subtotal + q.fee, size: 19), strong: true),
+        _row('المجموع', Money(q == null ? subtotal : subtotal - q.discount + q.fee, size: 19), strong: true),
       ]),
     );
   }
 
   Widget _row(String label, Widget value, {bool strong = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(label, style: TextStyle(fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w700 : FontWeight.w400)), value]),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w700 : FontWeight.w400))), value]),
       );
 }
 
@@ -432,6 +434,8 @@ class _CheckoutPageState extends State<CheckoutPage> with _Quoting {
   final _note = TextEditingController();
   @override
   bool get pickup => _pickup;
+  @override
+  DateTime? get due => _due;
 
   @override
   void dispose() {
@@ -446,20 +450,9 @@ class _CheckoutPageState extends State<CheckoutPage> with _Quoting {
     final end = DateTime(now.year, now.month, now.day + 2);
     final out = <DateTime>[];
     for (; t.isBefore(end); t = t.add(const Duration(minutes: 30))) {
-      if (_opens(store, t)) out.add(t);
+      if (store.opens(t)) out.add(t);
     }
     return out;
-  }
-
-  static bool _opens(Store s, DateTime t) {
-    if (s.hours == null) return true;
-    final time = '${two(t.hour)}:${two(t.minute)}';
-    final today = s.hours![t.weekday % 7] as List?, before = s.hours![(t.weekday + 6) % 7] as List?;
-    if (today != null) {
-      final a = '${today[0]}', z = '${today[1]}';
-      if (time.compareTo(a) >= 0 && (a.compareTo(z) > 0 || time.compareTo(z) < 0)) return true;
-    }
-    return before != null && '${before[0]}'.compareTo('${before[1]}') > 0 && time.compareTo('${before[1]}') < 0;
   }
 
   Future<void> _pickTime() async {
@@ -490,7 +483,9 @@ class _CheckoutPageState extends State<CheckoutPage> with _Quoting {
       ]),
       tall: true,
     );
-    if (picked != null) setState(() => _due = picked.$1);
+    if (picked == null || !mounted) return;
+    setState(() => _due = picked.$1);
+    askAgain();
   }
 
   Future<void> _send() async {

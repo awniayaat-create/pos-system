@@ -40,10 +40,10 @@ class _DriverHomeState extends State<DriverHome> {
         value: SystemUiOverlayStyle.light,
         child: Column(children: [
           ClipPath(
-            clipper: const Battlement(),
+            clipper: const Sweep(),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 420),
-              color: work.online ? c.wall : const Color(0xFF453731),
+              color: work.online ? c.wall : const Color(0xFF2C3350),
               padding: EdgeInsets.fromLTRB(20, top + 14, 20, 28),
               child: Column(children: [
                 Row(children: [
@@ -53,7 +53,7 @@ class _DriverHomeState extends State<DriverHome> {
                       child: Row(children: [
                         const Art.light('scooter', size: 42),
                         const SizedBox(width: 10),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(work.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)), Text(work.online ? 'بالدوام، تستقبل طلبات' : 'خارج الدوام', style: const TextStyle(color: Color(0xFFFBE3D9), fontSize: 13))])),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(work.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)), Text(work.online ? 'بالدوام، تستقبل طلبات' : 'خارج الدوام', style: const TextStyle(color: Color(0xFFD5DDFF), fontSize: 13))])),
                       ]),
                     ),
                   ),

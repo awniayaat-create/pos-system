@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/api.dart';
+import '../core/config.dart';
 import '../core/brand.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -23,13 +25,13 @@ class CustomerApp extends StatelessWidget {
         shop: shop,
         child: Builder(
           builder: (context) => MaterialApp(
-            title: 'القلعة للتوصيل',
+            title: appName,
             debugShowCheckedModeBanner: false,
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            theme: qalaaTheme(Brightness.light),
-            darkTheme: qalaaTheme(Brightness.dark),
+            theme: appTheme(Brightness.light),
+            darkTheme: appTheme(Brightness.dark),
             themeMode: context.shop.theme,
             home: _Start(opening: opening),
           ),
@@ -109,7 +111,7 @@ class _WelcomeState extends State<Welcome> {
                   Expanded(
                     flex: 6,
                     child: ClipPath(
-                      clipper: const Battlement(tooth: 24, depth: 16),
+                      clipper: const Sweep(depth: 30),
                       child: ColoredBox(
                         color: c.wall,
                         child: AnimatedBuilder(
@@ -181,8 +183,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // The home page's card follows the order that is on its way.
     _timer = Timer.periodic(const Duration(seconds: 15), (_) {
       final shop = context.readShop;
-      if (shop.activeOrder != null && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) shop.loadOrders().catchError((_) {});
+      if (shop.activeOrder != null && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) shop.loadOrders().then((_) => _tell()).catchError((_) {});
     });
+    _tell();
+  }
+
+  /// Says the newest notice over the page that is open, unless the order's own page is showing it already.
+  Future<void> _tell() async {
+    try {
+      final n = await context.readShop.freshNotice();
+      if (n == null || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      HapticFeedback.mediumImpact();
+      toast(context, '${n['title']}', icon: Icons.notifications_active_outlined);
+    } on ApiError {
+      // The next round tells it.
+    }
   }
 
   @override
@@ -191,6 +206,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       context.readShop
         ..loadHome()
         ..loadOrders().catchError((_) {});
+      _tell();
     }
   }
 
@@ -302,7 +318,7 @@ class _NavBar extends StatelessWidget {
                       height: 54,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: tab == 2 ? c.brandSoft : c.gold, borderRadius: BorderRadius.circular(19), border: Border.all(color: c.surface, width: 3)),
-                      child: Art('scooter', size: 34, color: tab == 2 ? c.brand : const Color(0xFF3A1D12)),
+                      child: Art('scooter', size: 34, color: tab == 2 ? c.brand : const Color(0xFF141B3D)),
                     ),
                     Padding(padding: const EdgeInsets.only(bottom: 8, top: 1), child: Text('الفزعة', style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w700, color: tab == 2 ? c.brand : c.muted))),
                   ]),

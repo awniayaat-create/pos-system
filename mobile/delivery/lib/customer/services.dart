@@ -17,9 +17,9 @@ class ServicesRow extends StatelessWidget {
   const ServicesRow({super.key});
 
   static const all = [
-    (key: 'jobs', label: 'باحثون عن العمل', art: 'jobs', fresh: true, colors: [Color(0xFF5B9BD5), Color(0xFF2F6FA8)]),
+    (key: 'jobs', label: 'باحثون عن العمل', art: 'jobs', fresh: true, colors: [Color(0xFFF0935B), Color(0xFFC2571A)]),
     (key: 'join', label: 'انضم معنا', art: 'join', fresh: true, colors: [Color(0xFF55B383), Color(0xFF24784A)]),
-    (key: 'wheel', label: 'عجلة الحظ', art: 'wheel', fresh: false, colors: [Color(0xFFE2745B), Color(0xFFB5402A)]),
+    (key: 'wheel', label: 'عجلة الحظ', art: 'wheel', fresh: false, colors: [Color(0xFF6E85F5), Color(0xFF2340D9)]),
     (key: 'points', label: 'نقاطي', art: 'medal', fresh: false, colors: [Color(0xFFA583CF), Color(0xFF7450A3)]),
   ];
 
@@ -75,7 +75,7 @@ class _Tile extends StatelessWidget {
                 PositionedDirectional(
                   top: -15,
                   start: -3,
-                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: Palette.day.gold, borderRadius: BorderRadius.circular(8), border: Border.all(color: c.surface, width: 2)), child: const Text('جديد', style: TextStyle(fontSize: 10.5, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF2B1B17)))),
+                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1), decoration: BoxDecoration(color: Palette.day.gold, borderRadius: BorderRadius.circular(8), border: Border.all(color: c.surface, width: 2)), child: const Text('جديد', style: TextStyle(fontSize: 10.5, height: 1.4, fontWeight: FontWeight.w700, color: Color(0xFF11183A)))),
                 ),
             ]),
             const SizedBox(height: 8),
@@ -97,7 +97,7 @@ class Loaded extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (data case final data?) return builder(data);
-    if (error case final e?) return Blank(art: 'castle', title: 'ما وصلنا للخادم', text: e.message, action: 'حاول مرة ثانية', onAction: retry);
+    if (error case final e?) return Blank(art: 'offline', title: 'ما وصلنا للخادم', text: e.message, action: 'حاول مرة ثانية', onAction: retry);
     return Shimmer(child: ListView(physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [for (final h in const [70.0, 120.0, 120.0, 120.0, 120.0]) Padding(padding: const EdgeInsets.only(bottom: 14), child: Bone(height: h, radius: 20))]));
   }
 }
@@ -197,7 +197,7 @@ class Notice extends StatelessWidget {
     final ink = color ?? context.c.goldInk;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: ink.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: color == null ? context.c.gold.withValues(alpha: .2) : ink.withValues(alpha: .12), borderRadius: BorderRadius.circular(16)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: ink, size: 22), const SizedBox(width: 10), Expanded(child: Text(text, style: const TextStyle(height: 1.55, fontSize: 13.5)))]),
     );
   }

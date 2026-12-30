@@ -104,6 +104,8 @@ class RecordOrder
         $combos = [];
         $agreed = $isRefund || ! isset($input['channel']) ? [] : $this->agreed->forOrder((string) $input['client_uuid']);
 
+        $agreedOff = $agreed ? $this->agreed->discountsForOrder((string) $input['client_uuid']) : [];
+
         $lineDiscounts = [];
         $lineOptions = [];
         $catalogPrices = [];
@@ -167,6 +169,11 @@ class RecordOrder
             } elseif (Money::fromMajor($discount, 3) > 0 || $amount > 0) {
                 $promo = $promotionId ? $this->promotions->discountFor($promotionId, $product, $qty, $unitPrice, $orderedAt) : null;
                 $covered = $promo && Money::fromMajor($discount, 3) <= Money::fromMajor($promo['percent'], 3) && $amount <= $promo['amount'];
+                if (! $covered && Money::fromMajor($discount, 3) === 0 && ($promised = array_search($amount, $agreedOff[$product->id] ?? [], true)) !== false) {
+                    unset($agreedOff[$product->id][$promised]); // each promise is for one line
+                    $promotionId = null;
+                    $covered = true;
+                }
                 if (! $covered) {
                     $promotionId = null;
                     $needed = Money::fromMajor($discount, 3) > Money::fromMajor($maxDiscount, 3) ? 'pos.discount_over_limit' : 'pos.discount';

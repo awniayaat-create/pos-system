@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Market\Http\Controllers\AccountController;
 use Modules\Market\Http\Controllers\AuthController;
 use Modules\Market\Http\Controllers\BrowseController;
+use Modules\Market\Http\Controllers\CareController;
 use Modules\Market\Http\Controllers\OrderController;
 use Modules\Market\Http\Controllers\PartnerController;
 use Modules\Market\Http\Controllers\ServiceController;
@@ -59,6 +60,15 @@ Route::prefix('market')->name('market.')->middleware([MarketOpen::class, 'thrott
         Route::get('orders/{uuid}', [OrderController::class, 'show'])->whereUuid('uuid')->name('orders.show');
         Route::post('orders/{uuid}/cancel', [OrderController::class, 'cancel'])->whereUuid('uuid')->name('orders.cancel');
         Route::post('orders/{uuid}/rate', [OrderController::class, 'rate'])->whereUuid('uuid')->name('orders.rate');
+        Route::post('orders/{uuid}/problem', [CareController::class, 'problem'])->whereUuid('uuid')->middleware('throttle:20,60,market-problem')->name('orders.problem');
+        Route::post('orders/{uuid}/repeat/quote', [CareController::class, 'repeatQuote'])->whereUuid('uuid')->name('repeats.quote');
+        Route::post('orders/{uuid}/repeat', [CareController::class, 'storeRepeat'])->whereUuid('uuid')->name('repeats.store');
+        Route::get('repeats', [CareController::class, 'repeats'])->name('repeats.index');
+        Route::put('repeats/{repeat}', [CareController::class, 'updateRepeat'])->whereNumber('repeat')->name('repeats.update');
+        Route::delete('repeats/{repeat}', [CareController::class, 'destroyRepeat'])->whereNumber('repeat')->name('repeats.destroy');
+        Route::get('notices', [CareController::class, 'notices'])->name('notices.index');
+        Route::post('notices/read', [CareController::class, 'readNotices'])->name('notices.read');
+        Route::get('invite', [CareController::class, 'invite'])->name('invite');
     });
 });
 

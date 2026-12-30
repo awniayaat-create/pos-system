@@ -1,5 +1,5 @@
 name: qalaa
-description: "القلعة للتوصيل: the customers' delivery app and the partners' app (drivers, restaurants) of Nuqta POS."
+description: "وميض للتوصيل: the customers' delivery app and the partners' app (drivers, restaurants) of Nuqta POS."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -16,6 +16,7 @@ dependencies:
   flutter_svg: ^2.6.0
   geolocator: ^14.2.0
   http: ^1.7.0
+  image_picker: ^1.2.4
   latlong2: ^0.10.1
   material_ui: ^1.1.0
   shared_preferences: ^2.5.6

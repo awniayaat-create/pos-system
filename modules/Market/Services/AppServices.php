@@ -11,10 +11,11 @@ use Modules\Market\Models\Prize;
 /** Which of the app's services are on, and how they are set. */
 class AppServices
 {
-    /** @return array{jobs: bool, join: bool, wheel: bool, points: bool} */
+    /** @return array{jobs: bool, join: bool, wheel: bool, points: bool, invite: bool, repeat: bool} */
     public function shown(): array
     {
-        return ['jobs' => $this->on('jobs'), 'join' => $this->on('join'), 'wheel' => $this->on('wheel') && $this->prizes()->count() > 1, 'points' => $this->on('points')];
+        return ['jobs' => $this->on('jobs'), 'join' => $this->on('join'), 'wheel' => $this->on('wheel') && $this->prizes()->count() > 1, 'points' => $this->on('points'),
+            'invite' => $this->on('invite') && (int) Setting::get('market.invite_amount', 2000) > 0, 'repeat' => $this->on('repeat')];
     }
 
     public function on(string $service): bool

@@ -19,7 +19,7 @@ class DemoServer implements Transport {
   final _items = <int, Json>{};
   bool _ready = false;
 
-  final _account = <String, dynamic>{'id': 1, 'name': 'زبون القلعة', 'phone': '07700000000', 'verified': true};
+  final _account = <String, dynamic>{'id': 1, 'name': 'زبون وميض', 'phone': '07700000000', 'verified': true};
   final _addresses = <Json>[];
   final _favorites = <int>{1};
   final _orders = <Json>[];
@@ -45,6 +45,7 @@ class DemoServer implements Transport {
           'open': id != 6, // one closed place, to show how it looks
           'paused': false,
           'opens_at': id == 6 ? '16:00' : null,
+          'offer': id == 1 ? {'percent': 20, 'min': 0, 'max': 5000} : id == 3 ? {'percent': 15, 'min': 10000, 'max': 0} : null,
           'menu': s['menu'],
         },
     ];
@@ -92,12 +93,12 @@ class DemoServer implements Transport {
   }
 
   @override
-  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token}) async {
+  Future<({int status, Json body})> send(String method, String path, {Json? body, String? token, Upload? file}) async {
     await _load();
     await Future<void>.delayed(delay);
     try {
       final uri = Uri.parse(path);
-      final answer = _answer(method, uri.pathSegments, uri.queryParameters, body ?? const {});
+      final answer = _answer(method, uri.pathSegments, uri.queryParameters, file == null ? body ?? const {} : {...?body, 'photo': true});
       // Through JSON, like a real answer: no screen can touch the demo's own data.
       return (status: 200, body: jsonDecode(jsonEncode(answer)) as Json);
     } on _No catch (e) {
@@ -138,7 +139,7 @@ class DemoServer implements Transport {
           'banners': _banners,
           'tags': {for (final s in _stores) ...(s['tags'] as List)}.toList(),
           'popular': _mixed([for (final s in _stores) _itemsOf(s).where((i) => i['popular'] == true).take(3).toList()]),
-          'config': {'currency': 'IQD', 'decimals': 0, 'support_phone': '07700000000', 'errands': true, 'services': {'jobs': true, 'join': true, 'wheel': true, 'points': true}, 'map_tiles': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'center': [35.4681, 44.3922]},
+          'config': {'currency': 'IQD', 'decimals': 0, 'support_phone': '07700000000', 'errands': true, 'services': {'jobs': true, 'join': true, 'wheel': true, 'points': true, 'invite': true, 'repeat': true}, 'map_tiles': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'center': [35.4681, 44.3922]},
         };
       case ['search']:
         final needle = _plain(q['q'] ?? '');
@@ -161,7 +162,7 @@ class DemoServer implements Transport {
           _orders.clear();
           _addresses.clear();
         }
-        return {'account': _account, 'addresses': _addresses, 'favorites': _favorites.toList(), 'codes': _own};
+        return {'account': _account, 'addresses': _addresses, 'favorites': _favorites.toList(), 'codes': _own, 'unread': _told().where((n) => n['read'] != true).length};
       case ['logout']:
         return {'ok': true};
       case ['addresses', ...final rest]:
@@ -176,6 +177,30 @@ class DemoServer implements Transport {
         return {'orders': [for (final o in _orders.reversed) _live(o)]};
       case ['orders', final uuid]:
         return {'order': _live(_order(uuid))};
+      case ['orders', final uuid, 'problem']:
+        _order(uuid)['problem'] = {'kind': b['kind'], 'note': b['note'], 'photo': b['photo'] == true, 'said': now().toIso8601String()};
+        return {'order': _live(_order(uuid))};
+      case ['orders', final uuid, 'repeat', 'quote']:
+        return {'quote': _again(_order(uuid), b)};
+      case ['orders', final uuid, 'repeat']:
+        final o = _order(uuid);
+        final to = _addresses.where((a) => a['id'] == b['address_id']).firstOrNull;
+        _repeats.add({
+          'id': ++_next, 'summary': [for (final l in (o['lines'] as List).cast<Json>()) (l['quantity'] as int) > 1 ? '${l['quantity']} × ${l['name']}' : l['name']].join('، '),
+          'days': b['days'], 'time': b['time'], 'total': b['total'], 'pickup': o['pickup'], 'is_active': true, 'problem': null, 'store': o['store'], 'address': to?['full'],
+        });
+        return {'id': _next, 'repeats': _repeatsNow()};
+      case ['repeats']:
+        return {'repeats': _repeatsNow()};
+      case ['repeats', final id]:
+        method == 'DELETE' ? _repeats.removeWhere((r) => '${r['id']}' == id) : _repeats.firstWhere((r) => '${r['id']}' == id).addAll(b);
+        return {'repeats': _repeatsNow()};
+      case ['notices', ...final rest]:
+        if (rest.isNotEmpty) _readUpTo = math.max(_readUpTo, b['up_to'] as int);
+        final all = _told();
+        return {'notices': all, 'unread': all.where((n) => n['read'] != true).length};
+      case ['invite']:
+        return {'code': 'H7KQ2M', 'amount': 2000, 'min_order': 10000, 'friends': 2, 'rewarded': 1};
       case ['orders', final uuid, 'cancel']:
         final o = _order(uuid);
         if (_live(o)['state'] != 'new') throw const _No('المطعم بدأ بطلبك: اتصل بيهم إذا تريد تغيره.', 409);
@@ -234,6 +259,61 @@ class DemoServer implements Transport {
     throw const _No('ما موجود', 404);
   }
 
+  // ---- After the order
+  final _repeats = <Json>[];
+  int _readUpTo = 0;
+
+  Json _again(Json o, Json b) {
+    final to = _addresses.where((a) => a['id'] == b['address_id']).firstOrNull;
+    if (o['pickup'] != true && to == null) throw const _No('اختار عنوان التوصيل', 422, 'address');
+    return _quote(_store('${(o['store'] as Json)['id']}'), {
+      'pickup': o['pickup'], 'lat': to?['lat'], 'lng': to?['lng'],
+      'lines': [for (final l in (o['lines'] as List).cast<Json>()) {'product_id': l['product_id'], 'quantity': l['quantity'], 'option_ids': [for (final x in (l['options'] as List).cast<Json>()) x['id']]}],
+    });
+  }
+
+  List<Json> _repeatsNow() => [
+        for (final r in _repeats)
+          () {
+            final parts = '${r['time']}'.split(':').map(int.parse).toList(), days = (r['days'] as List).cast<int>();
+            var at = DateTime(now().year, now().month, now().day, parts[0], parts[1]);
+            while (!days.contains(at.weekday % 7) || at.difference(now()).inMinutes < 60) {
+              at = DateTime(at.year, at.month, at.day + 1, parts[0], parts[1]);
+            }
+            return {...r, 'next_at': r['is_active'] == true ? at.toUtc().toIso8601String() : null};
+          }(),
+      ];
+
+  /// What each order has gone through so far, newest first.
+  List<Json> _told() {
+    const words = {
+      'accepted': 'دا يحضر طلبك',
+      'out': 'السايق بالطريق إلك',
+      'delivered': 'وصل طلبك',
+    };
+    final out = <Json>[];
+    for (final (i, raw) in _orders.indexed) {
+      final o = _live(raw);
+      final from = '${(o['store'] as Json?)?['name'] ?? 'فزعتك'}';
+      for (final (k, e) in words.entries.indexed) {
+        final at = (o['times'] as Json)[e.key];
+        if (at == null || (o['pickup'] == true && e.key == 'out')) continue;
+        out.add({'id': i * 10 + k + 1, 'kind': e.key, 'title': e.key == 'accepted' ? '$from ${e.value}' : e.value, 'body': e.key == 'delivered' ? 'بالعافية! گلنا شلون كان.' : e.key == 'out' ? '$from · علي السايق' : null, 'order_uuid': o['uuid'], 'at': at});
+      }
+      if ((o['problem'] as Json?)?['answer'] != null) out.add({'id': i * 10 + 5, 'kind': 'problem', 'title': 'جاوبنا على مشكلتك', 'body': (o['problem'] as Json)['answer'], 'order_uuid': o['uuid'], 'at': now().toUtc().toIso8601String()});
+    }
+    out.sort((a, b) => (b['id'] as int) - (a['id'] as int));
+    return [for (final n in out) {...n, 'read': (n['id'] as int) <= _readUpTo}];
+  }
+
+  /// Answered after twenty seconds, with something to make up for it.
+  Json? _answered(Json o) {
+    final p = o['problem'] as Json?;
+    if (p == null || now().difference(DateTime.parse('${p['said']}')).inSeconds < 20) return p == null ? null : {...p, 'state': 'new', 'answer': null, 'code': null};
+    p['code'] ??= _issue('تعويض منا', amount: 2000)['code'];
+    return {...p, 'state': 'solved', 'answer': 'حقك علينا، حچينا وية المحل وهذا خصم على طلبك الجاي.'};
+  }
+
   // ---- Services
   static const _prizes = <Json>[
     {'id': 1, 'label': 'حظ أوفر', 'kind': 'none'},
@@ -258,8 +338,8 @@ class DemoServer implements Transport {
 
   static List<Json> _trades() => [for (final w in _workers) {'key': w['trade'], 'label': w['trade_label']}, {'key': 'plumber', 'label': 'سباك'}, {'key': 'cook', 'label': 'طباخ'}, {'key': 'other', 'label': 'مهنة ثانية'}];
 
-  Json _issue(String title) {
-    final code = {'code': 'Q${1000 + _own.length}KRK', 'title': title, 'min_order': 0, 'ends_on': now().add(const Duration(days: 7)).toIso8601String().substring(0, 10)};
+  Json _issue(String title, {int amount = 0}) {
+    final code = {'code': 'Q${1000 + _own.length}KRK', 'title': title, 'off': amount, 'min_order': 0, 'ends_on': now().add(const Duration(days: 7)).toIso8601String().substring(0, 10)};
     _own.add(code);
     return code;
   }
@@ -309,14 +389,24 @@ class DemoServer implements Transport {
     final over = s['free_over'] as int?;
     var fee = over != null && subtotal >= over ? 0 : full;
     final code = '${b['code'] ?? ''}'.trim().toUpperCase();
+    final offer = s['offer'] as Json?;
+    var off = offer == null || subtotal < (offer['min'] as int) ? 0 : subtotal * (offer['percent'] as int) ~/ 100;
+    if (offer != null && (offer['max'] as int) > 0) off = math.min(off, offer['max'] as int);
+    off = off ~/ 250 * 250;
+    var label = off > 0 ? 'خصم ${offer!['percent']}% على الأكل' : null;
     Json? coupon;
     String? wrong;
-    if (code.isNotEmpty && !pickup) {
+    if (code.isNotEmpty) {
       final own = _own.where((c) => c['code'] == code).firstOrNull;
       if (own != null) {
-        coupon = {'code': code, 'title': own['title']};
-        fee = 0;
-      } else if (code != 'QALAA') {
+        final amount = own['off'] as int? ?? 0;
+        if (amount > 0 && amount <= off) {
+          wrong = 'عرض المحل يوفرلك أكثر من هذا الكود.';
+        } else {
+          coupon = {'code': code, 'title': own['title']};
+          amount > 0 ? (off, label) = (math.min(amount, subtotal), '${own['title']}') : fee = 0;
+        }
+      } else if (code != 'WAMEED') {
         wrong = 'هذا الكود غلط أو انتهى.';
       } else if (_codes.contains(code)) {
         wrong = 'استخدمت هذا الكود من قبل.';
@@ -330,7 +420,9 @@ class DemoServer implements Transport {
       'subtotal': subtotal,
       'delivery_fee': fee,
       'full_fee': full,
-      'total': subtotal + fee,
+      'discount': off,
+      'discount_label': label,
+      'total': subtotal - off + fee,
       'free_over': pickup ? null : over,
       'coupon': coupon,
       'coupon_error': wrong,
@@ -351,7 +443,7 @@ class DemoServer implements Transport {
     final quote = _quote(s, {...b, 'lat': to?['lat'], 'lng': to?['lng']});
     if (quote['problem'] case final Json problem) throw _No('${problem['message']}', 422, '${problem['reason']}');
     if (quote['coupon'] case final Json used) {
-      _own.any((c) => c['code'] == used['code']) ? _own.removeWhere((c) => c['code'] == used['code']) : _codes.add('QALAA');
+      _own.any((c) => c['code'] == used['code']) ? _own.removeWhere((c) => c['code'] == used['code']) : _codes.add('WAMEED');
     }
     return _add({
       'kind': 'store',
@@ -359,6 +451,7 @@ class DemoServer implements Transport {
       'pickup': pickup,
       'lines': [for (final l in (b['lines'] as List).cast<Json>()) _line(l)],
       'subtotal': quote['subtotal'],
+      'discount': quote['discount'],
       'delivery_fee': quote['delivery_fee'],
       'total': quote['total'],
       'address': to?['full'],
@@ -382,7 +475,7 @@ class DemoServer implements Transport {
 
   Json _add(Json order) {
     _next++;
-    final o = {...order, 'uuid': 'demo-$_next', 'number': 'QL-$_next', 'placed': now().toIso8601String()};
+    final o = {...order, 'uuid': 'demo-$_next', 'number': 'WM-$_next', 'placed': now().toIso8601String()};
     _orders.add(o);
     return _live(o);
   }
@@ -408,6 +501,7 @@ class DemoServer implements Transport {
     }
     return {
       ...o,
+      'problem': _answered(o),
       'state': state,
       'placed_at': placed.toUtc().toIso8601String(),
       'times': {
@@ -435,6 +529,10 @@ class DemoServer implements Transport {
       }
     } else {
       final row = <String, dynamic>{...b, 'full': [b['area'], b['details']].where((v) => v != null && v != '').join('، ')};
+      final base = '${row['label']}';
+      for (var n = 2; _addresses.any((a) => a['id'] != id && a['label'] == row['label']); n++) {
+        row['label'] = '$base $n';
+      }
       if (id == null) {
         id = ++_next;
         _addresses.insert(0, {...row, 'id': id, 'is_default': _addresses.isEmpty});
@@ -492,7 +590,7 @@ class DemoServer implements Transport {
     final subtotal = lines.fold<int>(0, (s, l) => s + (l['unit_price'] as int) * (l['quantity'] as int));
     final at = now().subtract(Duration(minutes: ago));
     _board.insert(0, {
-      'uuid': 'board-$n', 'number': 'QL-${201 + n}', 'kind': 'store', 'state': state, 'pickup': n == 2, 'store': {for (final k in ['id', 'name', 'art', 'color', 'phone', 'lat', 'lng', 'address']) k: shop[k]},
+      'uuid': 'board-$n', 'number': 'WM-${201 + n}', 'kind': 'store', 'state': state, 'pickup': n == 2, 'store': {for (final k in ['id', 'name', 'art', 'color', 'phone', 'lat', 'lng', 'address']) k: shop[k]},
       'lines': lines, 'subtotal': subtotal, 'delivery_fee': n == 2 ? 0 : 1500, 'total': subtotal + (n == 2 ? 0 : 1500), 'address': n == 2 ? null : address, 'lat': lat, 'lng': lng,
       'note': null, 'placed_at': at.toUtc().toIso8601String(), 'times': <String, dynamic>{if (state != 'new') 'accepted': at.toUtc().toIso8601String()}, 'can_cancel': state == 'new', 'customer': {'name': name, 'phone': phone},
     });
@@ -562,7 +660,7 @@ class DemoServer implements Transport {
               final item = _itemsOf(s).first;
               final fee = errand ? 3500 : 1000 + i * 500;
               return <String, dynamic>{
-                'uuid': 'pool-$i', 'number': 'QL-${301 + i}', 'state': 'ready', 'customer_name': name, 'customer_phone': phone, 'address': address, 'lat': lat, 'lng': lng, 'fee': fee,
+                'uuid': 'pool-$i', 'number': 'WM-${301 + i}', 'state': 'ready', 'customer_name': name, 'customer_phone': phone, 'address': address, 'lat': lat, 'lng': lng, 'fee': fee,
                 'total': errand ? fee : (item['price'] as int) + fee, 'prepaid': false, 'note': i == 0 ? 'دك الجرس مرتين' : null,
                 'pickup': errand ? {'name': null, 'phone': '07709998877', 'address': 'السوق الكبير، محل الأمل', 'lat': 35.4688, 'lng': 44.3905} : {for (final k in ['name', 'phone', 'address', 'lat', 'lng']) k: s[k]},
                 'errand': errand ? {'type': 'deliver', 'what': 'كيس ملابس'} : null,

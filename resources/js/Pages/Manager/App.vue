@@ -124,7 +124,7 @@ async function close() {
                                 <p class="truncate text-sm font-medium">{{ row.label }}</p>
                                 <p v-if="row.hint" class="truncate text-xs text-muted">{{ row.hint }}</p>
                             </div>
-                            <span class="num text-sm font-semibold" :class="{ 'text-danger': row.tone === 'danger', 'text-warning': row.tone === 'warning' }">{{ fmt(row.value, row.money) }}</span>
+                            <span v-if="row.value !== null" class="num text-sm font-semibold" :class="{ 'text-danger': row.tone === 'danger', 'text-warning': row.tone === 'warning' }">{{ fmt(row.value, row.money) }}</span>
                             <UiButton v-if="row.action?.kind === 'close_session'" size="sm" variant="secondary" @click="startClose(row)">{{ row.action.label }}</UiButton>
                         </li>
                     </ul>

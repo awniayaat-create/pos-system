@@ -76,7 +76,7 @@ class ServicesTest extends TestCase
 
     public function test_the_wheel_turns_once_a_day_and_gives_what_the_server_drew(): void
     {
-        $this->getJson(route('api.v1.market.home'))->assertJsonPath('config.services', ['jobs' => true, 'join' => true, 'wheel' => true, 'points' => true]);
+        $this->getJson(route('api.v1.market.home'))->assertJsonPath('config.services', ['jobs' => true, 'join' => true, 'wheel' => true, 'points' => true, 'invite' => true, 'repeat' => true]);
         $this->getJson(route('api.v1.market.wheel'))->assertOk()->assertJsonCount(8, 'prizes')->assertJsonPath('today', null)->assertJsonMissingPath('prizes.0.weight');
         $this->postJson(route('api.v1.market.wheel.spin'))->assertUnauthorized();
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api.dart';
+import '../core/config.dart';
 import '../core/bell.dart';
 import '../core/models.dart';
 
@@ -44,7 +45,7 @@ class Work extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> signIn(String email, String password) async {
-    final answer = await api.post('auth/token', {'email': email, 'password': password, 'device_name': 'شركاء القلعة'});
+    final answer = await api.post('auth/token', {'email': email, 'password': password, 'device_name': 'وميض شركاء'});
     api.token = '${answer['token']}';
     try {
       final me = await api.get('me');
@@ -223,7 +224,7 @@ class Work extends ChangeNotifier with WidgetsBindingObserver {
       const every = 20;
       final settings = switch (defaultTargetPlatform) {
         // Keeps going with the screen off, and says so in a notification.
-        TargetPlatform.android => AndroidSettings(accuracy: LocationAccuracy.high, distanceFilter: every, intervalDuration: const Duration(seconds: 6), foregroundNotificationConfig: const ForegroundNotificationConfig(notificationTitle: 'القلعة شركاء', notificationText: 'الزبون يتابع طلبه على الخريطة وأنت بالدوام', enableWakeLock: true, setOngoing: true)),
+        TargetPlatform.android => AndroidSettings(accuracy: LocationAccuracy.high, distanceFilter: every, intervalDuration: const Duration(seconds: 6), foregroundNotificationConfig: const ForegroundNotificationConfig(notificationTitle: partnerName, notificationText: 'الزبون يتابع طلبه على الخريطة وأنت بالدوام', enableWakeLock: true, setOngoing: true)),
         TargetPlatform.iOS => AppleSettings(accuracy: LocationAccuracy.high, distanceFilter: every, activityType: ActivityType.automotiveNavigation, allowBackgroundLocationUpdates: true, showBackgroundLocationIndicator: true),
         _ => const LocationSettings(distanceFilter: every),
       };

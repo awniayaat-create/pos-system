@@ -7,13 +7,14 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 
 /** The app's services: who wants to join, who looks for work, and what the wheel of luck gives. */
-const props = defineProps({ applications: Array, workers: Array, prizes: Array, shown: Object, stats: Object });
+const props = defineProps({ applications: Array, workers: Array, prizes: Array, problems: Array, shown: Object, stats: Object });
 const { t } = useTrans();
 const { money } = useMoney();
 
-const waiting = computed(() => ({ join: props.applications.filter((a) => a.state === 'new').length, jobs: props.workers.filter((w) => w.state === 'pending').length }));
-const tab = ref(!waiting.value.join && waiting.value.jobs ? 'jobs' : 'join');
+const waiting = computed(() => ({ join: props.applications.filter((a) => a.state === 'new').length, jobs: props.workers.filter((w) => w.state === 'pending').length, problems: props.problems.filter((p) => p.state === 'new').length }));
+const tab = ref(['problems', 'join', 'jobs'].find((k) => waiting.value[k]) ?? 'problems');
 const tabs = computed(() => [
+    { key: 'problems', label: t('Problems'), icon: 'circle-alert', count: waiting.value.problems },
     { key: 'join', label: t('Join requests'), icon: 'handshake', count: waiting.value.join },
     { key: 'jobs', label: t('Job seekers'), icon: 'briefcase', count: waiting.value.jobs },
     { key: 'wheel', label: t('Wheel of luck'), icon: 'gift', count: 0 },
@@ -22,6 +23,20 @@ const vehicles = computed(() => ({ motorcycle: t('Motorcycle'), car: t('Car'), t
 const kindLabels = computed(() => ({ restaurant: t('Restaurant'), market: t('Supermarket'), sweets: t('Sweets shop'), cafe: t('Café'), pharmacy: t('Pharmacy'), shop: t('Shop') }));
 const joinStates = computed(() => ({ new: [t('Waiting for a look'), 'warning'], contacted: [t('Contacted'), 'info'], accepted: [t('Accepted'), 'success'], rejected: [t('Refused'), 'neutral'] }));
 const workerStates = computed(() => ({ pending: [t('Waiting for a look'), 'warning'], approved: [t('Shown in the app'), 'success'], rejected: [t('Refused'), 'neutral'] }));
+
+const problemKinds = computed(() => ({
+    missing: t('Something is missing'), wrong: t('Something is wrong'), quality: t('Cold or bad food'), late: t('Very late'), not_arrived: t('It did not arrive'),
+    driver: t('The driver'), price: t('The price or the money'), other: t('Something else'),
+}));
+const problemStates = computed(() => ({ new: [t('Waiting for a look'), 'danger'], seen: [t('Being looked at'), 'warning'], solved: [t('Answered'), 'success'] }));
+const reply = useForm({ state: 'solved', answer: '', amount: 0 });
+function look(row) {
+    open.value = { type: 'problems', row };
+    reply.defaults({ state: 'solved', answer: row.answer ?? '', amount: 0 });
+    reply.reset();
+    reply.clearErrors();
+}
+const answer = () => reply.post(route('admin.market.problems.answer', open.value.row.id), { preserveScroll: true, onSuccess: () => (open.value = null) });
 
 const open = ref(null); // { type, row }
 const move = (name, row, state) => router.post(route(name, row.id), { state }, { preserveScroll: true, onSuccess: () => (open.value = null) });
@@ -48,13 +63,13 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
 <template>
     <Head :title="t('App services')" />
     <AdminLayout :title="t('App services')">
-        <UiPageHeader :title="t('App services')" :description="t('Requests to join, people looking for work, the wheel and points. Switch a service off in the settings.')">
+        <UiPageHeader :title="t('App services')" :description="t('Problems with orders, requests to join, people looking for work, the wheel and points. Switch a service off in the settings.')">
             <Link :href="route('admin.market.index')" class="inline-flex h-10 items-center rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">{{ t('Back') }}</Link>
             <UiButton v-if="tab === 'wheel'" icon="plus" @click="edit()">{{ t('New prize') }}</UiButton>
         </UiPageHeader>
 
         <div class="mb-4 grid gap-3 sm:grid-cols-3">
-            <UiStatCard :label="t('Waiting for you')" :value="String(waiting.join + waiting.jobs)" icon="handshake" />
+            <UiStatCard :label="t('Waiting for you')" :value="String(waiting.join + waiting.jobs + waiting.problems)" icon="handshake" />
             <UiStatCard :label="t('Turns of the wheel today')" :value="String(stats.spins)" icon="gift" />
             <UiStatCard :label="t('Points customers hold')" :value="String(stats.points)" icon="star" />
         </div>
@@ -64,9 +79,19 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
                 <UiIcon :name="x.icon" :size="16" /> {{ x.label }} <span v-if="x.count" class="num opacity-70">{{ x.count }}</span>
             </button>
         </div>
-        <p v-if="!shown[tab]" class="mb-4 rounded-control bg-warning/10 px-4 py-3 text-sm text-warning">{{ t('Customers do not see this service now.') }}</p>
+        <p v-if="shown[tab] === false" class="mb-4 rounded-control bg-warning/10 px-4 py-3 text-sm text-warning">{{ t('Customers do not see this service now.') }}</p>
 
-        <UiCard v-if="tab === 'join'" :padded="false">
+        <UiCard v-if="tab === 'problems'" :padded="false">
+            <UiTable :rows="problems" :columns="[{ key: 'kind', label: t('Problem') }, { key: 'order', label: t('The order') }, { key: 'date', label: t('Date') }, { key: 'state', label: t('Status') }]" @row-click="look">
+                <template #cell-kind="{ row }"><p class="font-medium">{{ problemKinds[row.kind] }}</p><p class="max-w-xs truncate text-xs text-muted">{{ row.note }}</p></template>
+                <template #cell-order="{ row }"><p class="num" dir="ltr">{{ row.number }}</p><p class="text-xs text-muted">{{ row.store }} · {{ row.name }}</p></template>
+                <template #cell-date="{ row }"><span class="num text-sm">{{ row.date }}</span></template>
+                <template #cell-state="{ row }"><UiBadge :tone="problemStates[row.state][1]">{{ problemStates[row.state][0] }}</UiBadge></template>
+                <template #empty><UiEmptyState icon="circle-check" :title="t('No problems')" :description="t('What customers report from their order in the app shows here, with their photo.')" /></template>
+            </UiTable>
+        </UiCard>
+
+        <UiCard v-else-if="tab === 'join'" :padded="false">
             <UiTable :rows="applications" :columns="[{ key: 'name', label: t('Name') }, { key: 'what', label: t('Wants to join as') }, { key: 'date', label: t('Date') }, { key: 'state', label: t('Status') }]" @row-click="(row) => (open = { type: 'join', row })">
                 <template #cell-name="{ row }"><p class="font-medium">{{ row.name }}</p><p class="text-xs text-muted"><span class="num" dir="ltr">{{ row.phone }}</span> · {{ row.city }}</p></template>
                 <template #cell-what="{ row }">{{ row.kind === 'driver' ? `${t('Driver')} · ${vehicles[row.vehicle] ?? ''}` : `${row.business} · ${kindLabels[row.business_kind] ?? ''}` }}</template>
@@ -99,9 +124,37 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
             </UiTable>
         </UiCard>
 
+        <!-- one problem -->
+        <UiModal :model-value="open?.type === 'problems'" :title="open?.type === 'problems' ? problemKinds[open.row.kind] : ''" @update:model-value="open = null">
+            <form v-if="open?.type === 'problems'" id="answer-form" class="space-y-4 text-sm" @submit.prevent="answer">
+                <p v-if="open.row.note" class="whitespace-pre-line rounded-control bg-ink/5 px-4 py-3">{{ open.row.note }}</p>
+                <a v-if="open.row.photo" :href="open.row.photo" target="_blank" rel="noopener"><img :src="open.row.photo" :alt="t('Photo')" class="max-h-64 rounded-control" /></a>
+                <dl class="grid grid-cols-2 gap-4">
+                    <div><dt class="text-muted">{{ t('Customer') }}</dt><dd>{{ open.row.name }} <a v-if="open.row.phone" :href="`tel:${open.row.phone}`" class="num text-primary" dir="ltr">{{ open.row.phone }}</a></dd></div>
+                    <div><dt class="text-muted">{{ t('Store') }}</dt><dd>{{ open.row.store ?? '—' }} <a v-if="open.row.store_phone" :href="`tel:${open.row.store_phone}`" class="num text-primary" dir="ltr">{{ open.row.store_phone }}</a></dd></div>
+                    <div><dt class="text-muted">{{ t('Driver') }}</dt><dd>{{ open.row.courier ?? '—' }}</dd></div>
+                    <div><dt class="text-muted">{{ t('The order') }}</dt><dd><span class="num" dir="ltr">{{ open.row.number }}</span> · <span class="num">{{ money(open.row.total ?? 0) }}</span></dd></div>
+                    <div v-if="open.row.lines.length" class="col-span-2"><dt class="text-muted">{{ t('Items') }}</dt><dd>{{ open.row.lines.join('، ') }}</dd></div>
+                </dl>
+                <template v-if="open.row.state === 'solved'">
+                    <p class="rounded-control bg-success/10 px-4 py-3 text-success">{{ open.row.answer }}<template v-if="open.row.amount"> · <span class="num">{{ money(open.row.amount) }}</span></template></p>
+                </template>
+                <template v-else>
+                    <UiInput v-model="reply.answer" :label="t('Your answer to the customer')" :error="reply.errors.answer" maxlength="300" required />
+                    <UiInput v-model="reply.amount" type="number" min="0" :label="t('Money off their next order')" :hint="t('They get a code of their own for it, for 60 days. 0 = none.')" :error="reply.errors.amount" />
+                </template>
+            </form>
+            <template #footer>
+                <template v-if="open?.type === 'problems' && open.row.state !== 'solved'">
+                    <UiButton v-if="open.row.state === 'new'" variant="ghost" class="me-auto" @click="move('admin.market.problems.answer', open.row, 'seen')">{{ t('I am looking at it') }}</UiButton>
+                    <UiButton type="submit" form="answer-form" icon="check" data-test="answer" :loading="reply.processing">{{ t('Send the answer') }}</UiButton>
+                </template>
+            </template>
+        </UiModal>
+
         <!-- one request or profile -->
-        <UiModal :model-value="!!open" :title="open?.row.name ?? ''" @update:model-value="open = null">
-            <dl v-if="open" class="grid grid-cols-2 gap-4 text-sm">
+        <UiModal :model-value="!!open && open.type !== 'problems'" :title="open?.row.name ?? ''" @update:model-value="open = null">
+            <dl v-if="open && open.type !== 'problems'" class="grid grid-cols-2 gap-4 text-sm">
                 <div><dt class="text-muted">{{ t('Phone') }}</dt><dd><a v-if="open.row.phone" :href="`tel:${open.row.phone}`" class="num font-medium text-primary" dir="ltr">{{ open.row.phone }}</a><span v-else>—</span></dd></div>
                 <div><dt class="text-muted">{{ t('City') }}</dt><dd>{{ open.row.city }}</dd></div>
                 <div v-if="open.row.age"><dt class="text-muted">{{ t('Age') }}</dt><dd class="num">{{ open.row.age }}</dd></div>
@@ -126,7 +179,7 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
                     <UiButton v-if="open.row.state === 'new'" variant="ghost" icon="phone" @click="move('admin.market.applications.move', open.row, 'contacted')">{{ t('Contacted') }}</UiButton>
                     <UiButton v-if="open.row.state !== 'accepted'" icon="check" data-test="accept" @click="move('admin.market.applications.move', open.row, 'accepted')">{{ t('Accept') }}</UiButton>
                 </template>
-                <template v-else-if="open">
+                <template v-else-if="open?.type === 'jobs'">
                     <UiButton variant="ghost" icon="trash-2" class="me-auto" @click="destroy('admin.market.workers.destroy', open.row, t('Delete this profile?'))">{{ t('Delete') }}</UiButton>
                     <UiButton v-if="open.row.state !== 'rejected'" variant="ghost" @click="move('admin.market.workers.move', open.row, 'rejected')">{{ t('Refuse') }}</UiButton>
                     <UiButton v-if="open.row.state !== 'approved' || open.row.reports" icon="check" data-test="approve" @click="move('admin.market.workers.move', open.row, 'approved')">{{ t('Approve') }}</UiButton>

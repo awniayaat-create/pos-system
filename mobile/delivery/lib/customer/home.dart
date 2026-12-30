@@ -10,6 +10,7 @@ import '../core/widgets.dart';
 import 'addresses.dart';
 import 'auth.dart';
 import 'errand.dart';
+import 'notices.dart';
 import 'services.dart';
 import 'state.dart';
 import 'store_page.dart';
@@ -18,7 +19,7 @@ import 'tracking.dart';
 /// Goes to a page with the platform's own movement.
 Future<T?> go<T>(BuildContext context, Widget page) => Navigator.push<T>(context, MaterialPageRoute(builder: (_) => page));
 
-enum StoreSort { near, rating, fast, free }
+enum StoreSort { near, rating, fast, free, offer }
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.onSearch});
@@ -33,7 +34,7 @@ class _HomePageState extends State<HomePage> {
   StoreSort _sort = StoreSort.near;
 
   List<Store> _shown(List<Store> all) {
-    final list = [for (final s in all) if ((_kind == null || s.kind == _kind) && (_tag == null || s.tags.contains(_tag)) && (_sort != StoreSort.free || s.freeOver != null || s.fee == 0)) s];
+    final list = [for (final s in all) if ((_kind == null || s.kind == _kind) && (_tag == null || s.tags.contains(_tag)) && (_sort != StoreSort.free || s.freeOver != null || s.fee == 0) && (_sort != StoreSort.offer || s.offer != null)) s];
     int openFirst(Store a, Store b) => (b.open && b.reaches ? 1 : 0) - (a.open && a.reaches ? 1 : 0);
     if (_sort == StoreSort.rating) list.sort((a, b) => openFirst(a, b) != 0 ? openFirst(a, b) : (b.rating ?? 0).compareTo(a.rating ?? 0));
     if (_sort == StoreSort.fast) list.sort((a, b) => openFirst(a, b) != 0 ? openFirst(a, b) : a.eta.$2.compareTo(b.eta.$2));
@@ -63,7 +64,7 @@ class _HomePageState extends State<HomePage> {
           if (!shop.loaded && shop.homeError != null)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Blank(art: 'castle', title: 'ما وصلنا للخادم', text: shop.homeError!.message, action: 'حاول مرة ثانية', onAction: shop.loadHome),
+              child: Blank(art: 'offline', title: 'ما وصلنا للخادم', text: shop.homeError!.message, action: 'حاول مرة ثانية', onAction: shop.loadHome),
             ),
           if (shop.loaded) ...[
             if (active != null) SliverToBoxAdapter(child: _ActiveOrder(active)),
@@ -107,7 +108,7 @@ class _HomePageState extends State<HomePage> {
                 height: 40,
                 child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 20), children: [
                   _Chip(
-                    {StoreSort.near: 'ترتيب', StoreSort.rating: 'الأعلى تقييم', StoreSort.fast: 'الأسرع', StoreSort.free: 'توصيل مجاني'}[_sort]!,
+                    {StoreSort.near: 'ترتيب', StoreSort.rating: 'الأعلى تقييم', StoreSort.fast: 'الأسرع', StoreSort.free: 'توصيل مجاني', StoreSort.offer: 'عنده خصم'}[_sort]!,
                     icon: Icons.tune_rounded,
                     on: _sort != StoreSort.near,
                     onTap: _pickSort,
@@ -141,6 +142,7 @@ class _HomePageState extends State<HomePage> {
           (StoreSort.near, 'الأقرب إلك', Icons.near_me_rounded),
           (StoreSort.rating, 'الأعلى تقييم', Icons.star_rounded),
           (StoreSort.fast, 'الأسرع توصيل', Icons.bolt_rounded),
+          (StoreSort.offer, 'عنده خصم على الأكل', Icons.percent_rounded),
           (StoreSort.free, 'عنده توصيل مجاني', Icons.local_offer_rounded),
         ])
           ListTile(
@@ -173,7 +175,7 @@ class _TopBar extends SliverPersistentHeaderDelegate {
     final c = context.c;
     final t = (shrink / (maxExtent - minExtent)).clamp(0.0, 1.0);
     return ClipPath(
-      clipper: const Battlement(),
+      clipper: const Sweep(depth: 11),
       child: ColoredBox(
         color: c.wall,
         child: Stack(children: [
@@ -197,13 +199,14 @@ class _TopBar extends SliverPersistentHeaderDelegate {
                             Text(address == null ? 'وين نوصلك؟' : 'التوصيل إلى ${address!.label}', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
                             const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 21),
                           ]),
-                          Text(address?.full ?? 'اختار عنوانك حتى تشوف القريب منك', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFFBE3D9), fontSize: 12.5)),
+                          Text(address?.full ?? 'اختار عنوانك حتى تشوف القريب منك', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD5DDFF), fontSize: 12.5)),
                         ]),
                       ),
                     ]),
                   ),
                 ),
-                const QalaaMark(size: 40),
+                const SizedBox(width: 10),
+                const BellButton(),
               ]),
             ),
           ),
@@ -387,7 +390,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                             color: b.color,
                             child: Stack(fit: StackFit.expand, children: [
                               if (b.image != null) Image.network(b.image!, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox()),
-                              if (b.image == null) CustomPaint(painter: _Courses(Colors.white.withValues(alpha: .055))),
+                              if (b.image == null) CustomPaint(painter: Beams(Colors.white.withValues(alpha: .055))),
                               if (b.image == null && b.art != null)
                                 PositionedDirectional(
                                   end: 10 + shift * 70,
@@ -431,26 +434,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
       );
 }
 
-/// Faint brick courses, for large coloured surfaces.
-class _Courses extends CustomPainter {
-  _Courses(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    const w = 58.0, h = 25.0, gap = 5.0;
-    for (var row = 0; row * h < size.height; row++) {
-      for (var x = row.isEven ? 0.0 : -w / 2; x < size.width; x += w) {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, row * h, w - gap, h - gap), const Radius.circular(4)), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Courses old) => old.color != color;
-}
-
-/// A store's front: its photo, or its colour laid in brick courses with its drawing.
+/// A store's front: its photo, or its colour under beams of light with its drawing.
 class StoreFront extends StatelessWidget {
   const StoreFront(this.store, {super.key, this.artSize = 72});
   final Store store;
@@ -458,7 +442,7 @@ class StoreFront extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         ColoredBox(color: store.color),
-        CustomPaint(painter: _Courses(Colors.white.withValues(alpha: .07))),
+        CustomPaint(painter: Beams(Colors.white.withValues(alpha: .07))),
         if (store.cover == null)
           Center(child: Art.light(store.art, size: artSize))
         else
@@ -499,7 +483,15 @@ class StoreCard extends StatelessWidget {
                     child: Text(closedText(s), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   ),
                 ),
-              if (!off && s.freeOver != null) PositionedDirectional(top: 12, start: 12, child: Tag('مجاني فوق ${money(s.freeOver!)}', icon: Icons.delivery_dining_rounded, color: c.success, solid: true)),
+              if (!off)
+                PositionedDirectional(
+                  top: 12,
+                  start: 12,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [
+                    if (s.offer != null) Tag('خصم ${s.offer!.percent}%', icon: Icons.percent_rounded, color: c.brand, solid: true),
+                    if (s.freeOver != null) Tag('مجاني فوق ${money(s.freeOver!)}', icon: Icons.delivery_dining_rounded, color: c.success, solid: true),
+                  ]),
+                ),
               PositionedDirectional(top: 8, end: 8, child: FavoriteButton(s.id)),
             ]),
           ),

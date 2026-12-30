@@ -55,7 +55,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
         value: SystemUiOverlayStyle.light,
         child: Column(children: [
           ClipPath(
-            clipper: const Battlement(),
+            clipper: const Sweep(),
             child: Container(
               color: c.wall,
               padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 14, 20, 28),
@@ -80,7 +80,7 @@ class _RestaurantHomeState extends State<RestaurantHome> {
                         height: 44,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(color: one.open ? const Color(0xFF2F9A5F) : c.gold, borderRadius: BorderRadius.circular(44)),
-                        child: Row(children: [Icon(one.open ? Icons.check_circle_rounded : Icons.pause_circle_filled_rounded, color: one.open ? Colors.white : const Color(0xFF2B1B17), size: 19), const SizedBox(width: 6), Text(one.open ? 'يستقبل' : one.paused ? 'مشغول' : 'مغلق', style: TextStyle(color: one.open ? Colors.white : const Color(0xFF2B1B17), fontWeight: FontWeight.w700))]),
+                        child: Row(children: [Icon(one.open ? Icons.check_circle_rounded : Icons.pause_circle_filled_rounded, color: one.open ? Colors.white : const Color(0xFF11183A), size: 19), const SizedBox(width: 6), Text(one.open ? 'يستقبل' : one.paused ? 'مشغول' : 'مغلق', style: TextStyle(color: one.open ? Colors.white : const Color(0xFF11183A), fontWeight: FontWeight.w700))]),
                       ),
                     ),
                   ],

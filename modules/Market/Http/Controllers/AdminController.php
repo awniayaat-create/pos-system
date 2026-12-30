@@ -19,6 +19,7 @@ use Modules\Market\Models\Application;
 use Modules\Market\Models\Banner;
 use Modules\Market\Models\Coupon;
 use Modules\Market\Models\MarketOrder;
+use Modules\Market\Models\Problem;
 use Modules\Market\Models\Store;
 use Modules\Market\Models\Worker;
 use Modules\Market\Services\StoreMenu;
@@ -34,15 +35,15 @@ class AdminController extends Controller
         return Inertia::render('Market::Index', [
             'stores' => Store::with('users:id')->orderBy('sort')->orderBy('id')->get()->map(fn (Store $s) => $s->only([
                 'id', 'name', 'kind', 'tags', 'description', 'art', 'color', 'phone', 'address', 'lat', 'lng', 'category_ids', 'hours', 'is_active', 'is_featured',
-                'min_order', 'delivery_fee', 'base_km', 'fee_per_km', 'max_km', 'free_over', 'prep_min', 'prep_max', 'sort',
-            ]) + ['logo' => $s->logoUrl(), 'cover' => $s->coverUrl(), 'open' => $s->isOpen(), 'rating' => $s->rating(), 'rating_count' => $s->rating_count, 'user_ids' => $s->users->pluck('id')]),
+                'min_order', 'delivery_fee', 'base_km', 'fee_per_km', 'max_km', 'free_over', 'prep_min', 'prep_max', 'sort', 'offer_percent', 'offer_min', 'offer_max',
+            ]) + ['logo' => $s->logoUrl(), 'cover' => $s->coverUrl(), 'open' => $s->isOpen(), 'rating' => $s->rating(), 'rating_count' => $s->rating_count, 'user_ids' => $s->users->pluck('id'), 'offer_ends_on' => $s->offer_ends_on?->toDateString()]),
             'banners' => Banner::orderBy('sort')->orderBy('id')->get()->map(fn (Banner $b) => $b->only(['id', 'title', 'subtitle', 'art', 'color', 'store_id', 'is_active', 'sort']) + ['image' => $b->imageUrl(), 'ends_on' => $b->ends_on?->toDateString()]),
-            'coupons' => Coupon::whereNull('account_id')->withCount('orders')->latest('id')->get()->map(fn (Coupon $c) => $c->only(['id', 'code', 'title', 'fee', 'min_order', 'store_id', 'max_uses', 'per_account', 'is_active', 'orders_count']) + ['ends_on' => $c->ends_on?->toDateString()]),
+            'coupons' => Coupon::whereNull('account_id')->withCount('orders')->latest('id')->get()->map(fn (Coupon $c) => $c->only(['id', 'code', 'title', 'gives', 'fee', 'percent', 'amount', 'min_order', 'store_id', 'max_uses', 'per_account', 'is_active', 'orders_count']) + ['ends_on' => $c->ends_on?->toDateString()]),
             'categories' => array_map(fn ($c) => ['id' => $c['id'], 'name' => $c['name']], $catalog->posCatalog()['categories']),
             'users' => User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'role'])->filter(fn (User $u) => $u->hasPermission('market.store'))->values(),
             'art' => self::ART,
             'kinds' => Store::KINDS,
-            'waiting' => Application::where('state', 'new')->count() + Worker::where('state', 'pending')->count(),
+            'waiting' => Application::where('state', 'new')->count() + Worker::where('state', 'pending')->count() + Problem::where('state', 'new')->count(),
             'stats' => ['customers' => Account::count(), 'orders' => MarketOrder::where('created_at', '>=', now((string) config('pos.timezone'))->startOfDay()->utc())->count()],
         ]);
     }
@@ -77,6 +78,10 @@ class AdminController extends Controller
             'prep_min' => ['required', 'integer', 'between:1,600'],
             'prep_max' => ['required', 'integer', 'gte:prep_min', 'max:600'],
             'sort' => ['nullable', 'integer', 'min:0'],
+            'offer_percent' => ['nullable', 'integer', 'between:0,90'],
+            'offer_min' => ['nullable', 'integer', 'min:0'],
+            'offer_max' => ['nullable', 'integer', 'min:0'],
+            'offer_ends_on' => ['nullable', 'date'],
             'user_ids' => ['nullable', 'array'],
             'user_ids.*' => ['integer', 'exists:users,id'],
         ]);
@@ -84,7 +89,8 @@ class AdminController extends Controller
         $hours = $data['hours'] ?? [];
         ksort($hours); // closed days come last out of the validator
         // An empty list means the whole catalog; so does no opening hours for "always open".
-        $data = ['category_ids' => ($data['category_ids'] ?? []) ?: null, 'hours' => array_filter($hours) ? array_values($hours) : null, 'sort' => $data['sort'] ?? 0] + $data;
+        $data = ['category_ids' => ($data['category_ids'] ?? []) ?: null, 'hours' => array_filter($hours) ? array_values($hours) : null, 'sort' => $data['sort'] ?? 0,
+            'offer_percent' => $data['offer_percent'] ?? 0, 'offer_min' => $data['offer_min'] ?? 0, 'offer_max' => $data['offer_max'] ?? 0] + $data;
         $users = $data['user_ids'] ?? [];
         unset($data['user_ids']);
 
@@ -145,7 +151,10 @@ class AdminController extends Controller
         $data = $request->validate([
             'code' => ['required', 'string', 'max:24', 'regex:/^[A-Z0-9\-]+$/', Rule::unique('market_coupons', 'code')->ignore($coupon?->id)],
             'title' => ['required', 'string', 'max:80'],
+            'gives' => ['sometimes', Rule::in(['delivery', 'food'])],
             'fee' => ['required', 'integer', 'min:0'],
+            'percent' => ['sometimes', 'integer', 'between:0,90'],
+            'amount' => $request->input('gives') === 'food' && ! $request->integer('percent') ? ['required', 'integer', 'min:1'] : ['sometimes', 'integer', 'min:0'],
             'min_order' => ['required', 'integer', 'min:0'],
             'store_id' => ['nullable', 'integer', 'exists:market_stores,id'],
             'max_uses' => ['nullable', 'integer', 'min:1'],

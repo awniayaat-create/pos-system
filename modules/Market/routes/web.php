@@ -22,6 +22,8 @@ Route::middleware(['auth', 'permission:market.manage'])->prefix('admin/market')-
     Route::post('services/applications/{application}', [ServicesAdminController::class, 'application'])->name('applications.move');
     Route::post('services/workers/{worker}', [ServicesAdminController::class, 'worker'])->name('workers.move');
     Route::delete('services/workers/{worker}', [ServicesAdminController::class, 'destroyWorker'])->name('workers.destroy');
+    Route::post('services/problems/{problem}', [ServicesAdminController::class, 'answerProblem'])->name('problems.answer');
+    Route::get('services/problems/{problem}/photo', [ServicesAdminController::class, 'problemPhoto'])->name('problems.photo');
     Route::post('services/prizes/{prize?}', [ServicesAdminController::class, 'savePrize'])->whereNumber('prize')->name('prizes.save');
     Route::delete('services/prizes/{prize}', [ServicesAdminController::class, 'destroyPrize'])->name('prizes.destroy');
 });

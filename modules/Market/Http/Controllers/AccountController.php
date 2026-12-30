@@ -16,7 +16,7 @@ class AccountController extends Controller
     {
         $account = AuthenticateAccount::account($request);
         abort_if($account->addresses()->count() >= 20, 422, __('You have too many addresses: delete one first.'));
-        $address = $account->addresses()->create($this->validated($request) + ['is_default' => ! $account->addresses()->exists()]);
+        $address = $account->addresses()->create($this->named($account, $this->validated($request)) + ['is_default' => ! $account->addresses()->exists()]);
 
         return $this->addresses($account, $address->id, 201);
     }
@@ -24,7 +24,7 @@ class AccountController extends Controller
     public function updateAddress(Request $request, int $address): JsonResponse
     {
         $account = AuthenticateAccount::account($request);
-        $account->addresses()->findOrFail($address)->update($this->validated($request));
+        $account->addresses()->findOrFail($address)->update($this->named($account, $this->validated($request), $address));
 
         return $this->addresses($account, $address);
     }
@@ -63,6 +63,18 @@ class AccountController extends Controller
     private function addresses(Account $account, ?int $id = null, int $status = 200): JsonResponse
     {
         return response()->json(['id' => $id, 'addresses' => $account->addresses()->orderByDesc('is_default')->orderByDesc('id')->get()->map->toApp()], $status);
+    }
+
+    /** Two addresses called "Home" cannot be told apart: the second becomes "Home 2". */
+    private function named(Account $account, array $data, ?int $self = null): array
+    {
+        $taken = $account->addresses()->when($self, fn ($q) => $q->whereKeyNot($self))->pluck('label')->map(fn ($l) => mb_strtolower(trim($l)))->all();
+        $label = $base = trim($data['label']);
+        for ($n = 2; in_array(mb_strtolower($label), $taken, true); $n++) {
+            $label = mb_substr($base, 0, 36).' '.$n;
+        }
+
+        return ['label' => $label] + $data;
     }
 
     private function validated(Request $request): array

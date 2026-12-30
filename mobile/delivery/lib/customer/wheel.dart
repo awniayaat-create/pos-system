@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/brand.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
@@ -145,13 +146,13 @@ class _WheelPageState extends State<WheelPage> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
-    const paper = Color(0xFFFBE3D9);
+    const paper = Color(0xFFD5DDFF);
     return Scaffold(
-      backgroundColor: const Color(0xFF3A130B),
+      backgroundColor: const Color(0xFF0A0F2B),
       extendBodyBehindAppBar: true,
       appBar: AppBar(backgroundColor: Colors.transparent, foregroundColor: Colors.white, systemOverlayStyle: SystemUiOverlayStyle.light, titleTextStyle: const TextStyle(fontFamily: 'Plex', fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white), title: const Text('عجلة الحظ')),
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.1), radius: 1.05, colors: [Color(0xFF9A3522), Color(0xFF5B1D11), Color(0xFF34110A)], stops: [0, .55, 1])),
+        decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.1), radius: 1.05, colors: [Color(0xFF2B46D8), Color(0xFF17256F), Color(0xFF0A0F2B)], stops: [0, .55, 1])),
         child: _data == null
             ? (_error == null ? const Center(child: CircularProgressIndicator(color: Colors.white)) : ColoredBox(color: context.c.bg, child: Loaded(data: null, error: _error, retry: _load, builder: (_) => const SizedBox())))
             : Stack(fit: StackFit.expand, children: [
@@ -186,11 +187,11 @@ class _WheelPageState extends State<WheelPage> with SingleTickerProviderStateMix
                           child: AnimatedOpacity(
                             opacity: _busy ? .55 : 1,
                             duration: const Duration(milliseconds: 200),
-                            child: Container(height: 58, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.day.gold, borderRadius: BorderRadius.circular(18)), child: Text(_busy ? 'تدور...' : 'لف العجلة', style: const TextStyle(color: Color(0xFF2B1B17), fontSize: 18, fontWeight: FontWeight.w700))),
+                            child: Container(height: 58, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.day.gold, borderRadius: BorderRadius.circular(18)), child: Text(_busy ? 'تدور...' : 'لف العجلة', style: const TextStyle(color: Color(0xFF11183A), fontSize: 18, fontWeight: FontWeight.w700))),
                           ),
                         ),
                       ),
-                    const Padding(padding: EdgeInsets.only(bottom: 14), child: Text('اللعب مجاني، وما يحتاج تشتري شي', style: TextStyle(color: Color(0xFFD9A697), fontSize: 12.5))),
+                    const Padding(padding: EdgeInsets.only(bottom: 14), child: Text('اللعب مجاني، وما يحتاج تشتري شي', style: TextStyle(color: Color(0xFFA9B6F2), fontSize: 12.5))),
                   ]),
                 ),
                 if (_party) const Confetti(),
@@ -233,13 +234,13 @@ class _WheelPageState extends State<WheelPage> with SingleTickerProviderStateMix
                     ),
                 ]),
               ),
-              // The hub: the citadel's tower.
+              // The hub: the app's mark.
               Container(
                 width: size * .19,
                 height: size * .19,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: Palette.day.brand, shape: BoxShape.circle, border: Border.all(color: Palette.day.gold, width: 4), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 4))]),
-                child: Art.light('castle', size: size * .11),
+                child: WameedMark(size: size * .12),
               ),
               Align(
                 alignment: Alignment.topCenter,
@@ -260,26 +261,25 @@ class _WheelPageState extends State<WheelPage> with SingleTickerProviderStateMix
       });
 }
 
-/// A round wall with its battlements, and a lamp on each.
+/// The rim, with a ring of lamps.
 class _Rim extends CustomPainter {
   const _Rim();
   @override
   void paint(Canvas canvas, Size size) {
     final o = size.center(Offset.zero), r = size.width / 2;
     canvas.drawCircle(o + const Offset(0, 8), r * .96, Paint()..color = const Color(0x66000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18));
-    const teeth = 24;
-    final brick = Paint()..color = const Color(0xFFB5402A);
-    canvas.drawCircle(o, r * .955, brick);
-    for (var i = 0; i < teeth; i++) {
+    const lamps = 24;
+    final rim = Paint()..color = const Color(0xFF2340D9);
+    canvas.drawCircle(o, r * .985, rim);
+    for (var i = 0; i < lamps; i++) {
       canvas
         ..save()
         ..translate(o.dx, o.dy)
-        ..rotate(2 * math.pi * (i + .5) / teeth)
-        ..drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(0, -r * .955), width: r * .135, height: r * .09), Radius.circular(r * .015)), brick)
-        ..drawCircle(Offset(0, -r * .935), r * .017, Paint()..color = i.isEven ? const Color(0xFFFFE3AE) : const Color(0xFFEDA52F))
+        ..rotate(2 * math.pi * (i + .5) / lamps)
+        ..drawCircle(Offset(0, -r * .935), r * .017, Paint()..color = i.isEven ? const Color(0xFFFFF0B8) : const Color(0xFFFFC629))
         ..restore();
     }
-    canvas.drawCircle(o, r * .905, Paint()..color = const Color(0xFF7A2617));
+    canvas.drawCircle(o, r * .905, Paint()..color = const Color(0xFF16247A));
   }
 
   @override
@@ -291,17 +291,17 @@ class _Slices extends CustomPainter {
   final List<String> kinds;
 
   static Color _fill(int i, String kind) => switch (kind) {
-        'code' => const Color(0xFFEDA52F),
-        'points' => const Color(0xFFC95339),
-        _ => i % 4 == 0 ? const Color(0xFFFAF0E4) : const Color(0xFFF3E1CE),
+        'code' => const Color(0xFFFFC629),
+        'points' => const Color(0xFF3A56EA),
+        _ => i % 4 == 0 ? const Color(0xFFF3F5FF) : const Color(0xFFDDE4FF),
       };
-  static Color ink(int i, String kind) => switch (kind) { 'points' => Colors.white, 'code' => const Color(0xFF3A1A0A), _ => const Color(0xFF86604F) };
+  static Color ink(int i, String kind) => switch (kind) { 'points' => Colors.white, 'code' => const Color(0xFF2A1D00), _ => const Color(0xFF525C86) };
 
   @override
   void paint(Canvas canvas, Size size) {
     final o = size.center(Offset.zero), r = size.width / 2 * .885, a = 2 * math.pi / kinds.length;
     final line = Paint()
-      ..color = const Color(0xFF7A2617)
+      ..color = const Color(0xFF16247A)
       ..strokeWidth = 2.5;
     for (final (i, k) in kinds.indexed) {
       canvas.drawArc(Rect.fromCircle(center: o, radius: r), -math.pi / 2 + (i - .5) * a, a, true, Paint()..color = _fill(i, k));
@@ -310,7 +310,7 @@ class _Slices extends CustomPainter {
       final d = Offset.fromDirection(-math.pi / 2 + (i - .5) * a);
       canvas
         ..drawLine(o, o + d * r, line)
-        ..drawCircle(o + d * r * .985, r * .018, Paint()..color = const Color(0xFFFFE3AE));
+        ..drawCircle(o + d * r * .985, r * .018, Paint()..color = const Color(0xFFFFF0B8));
     }
   }
 
@@ -330,8 +330,8 @@ class _Pointer extends CustomPainter {
       ..close();
     canvas
       ..drawShadow(path, Colors.black, 5, false)
-      ..drawPath(path, Paint()..color = const Color(0xFFFFE3AE))
-      ..drawCircle(Offset(w * .5, h * .33), w * .16, Paint()..color = const Color(0xFF7A2617));
+      ..drawPath(path, Paint()..color = const Color(0xFFFFF0B8))
+      ..drawCircle(Offset(w * .5, h * .33), w * .16, Paint()..color = const Color(0xFF16247A));
   }
 
   @override

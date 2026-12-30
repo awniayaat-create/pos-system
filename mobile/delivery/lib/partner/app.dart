@@ -20,13 +20,13 @@ class PartnerApp extends StatelessWidget {
         work: work,
         child: Builder(
           builder: (context) => MaterialApp(
-            title: 'القلعة شركاء',
+            title: partnerName,
             debugShowCheckedModeBanner: false,
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            theme: qalaaTheme(Brightness.light),
-            darkTheme: qalaaTheme(Brightness.dark),
+            theme: appTheme(Brightness.light),
+            darkTheme: appTheme(Brightness.dark),
             themeMode: context.work.theme,
             home: _Start(opening: opening),
           ),
@@ -49,7 +49,7 @@ class _StartState extends State<_Start> {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 420),
       child: !_opened
-          ? Opening(name: 'القلعة شركاء', subtitle: 'للسواق والمطاعم', onDone: () => setState(() => _opened = true))
+          ? Opening(name: partnerName, subtitle: 'للسواق والمطاعم', onDone: () => setState(() => _opened = true))
           : !work.signedIn
               ? const SignIn()
               : work.isDriver
@@ -108,16 +108,16 @@ class _SignInState extends State<SignIn> {
         value: SystemUiOverlayStyle.light,
         child: ListView(padding: EdgeInsets.zero, children: [
           ClipPath(
-            clipper: const Battlement(tooth: 18, depth: 13),
+            clipper: const Sweep(depth: 30),
             child: Container(
               height: 270 + MediaQuery.paddingOf(context).top,
               color: c.wall,
               padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
               child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                QalaaMark(size: 104),
+                WameedMark(size: 104),
                 SizedBox(height: 10),
-                Text('القلعة شركاء', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-                Text('للسواق والمطاعم', style: TextStyle(color: Color(0xFFFBE3D9))),
+                Text(partnerName, style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
+                Text('للسواق والمطاعم', style: TextStyle(color: Color(0xFFD5DDFF))),
               ]),
             ),
           ),
@@ -196,7 +196,7 @@ class Figure extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Column(children: [
           Rolling(value, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFBE3D9), fontSize: 12.5)),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFD5DDFF), fontSize: 12.5)),
         ]),
       );
 }

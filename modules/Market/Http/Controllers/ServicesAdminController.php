@@ -6,20 +6,26 @@ use App\Core\Audit\Audit;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Channels\Contracts\ChannelOrders;
+use Modules\Market\Actions\AnswerProblem;
 use Modules\Market\Models\Application;
+use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Point;
 use Modules\Market\Models\Prize;
+use Modules\Market\Models\Problem;
 use Modules\Market\Models\Spin;
 use Modules\Market\Models\Worker;
 use Modules\Market\Services\AppServices;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Back office of the app's services: who wants to join, who looks for work, and the wheel's prizes. */
 class ServicesAdminController extends Controller
 {
-    public function index(AppServices $services): Response
+    public function index(AppServices $services, ChannelOrders $orders): Response
     {
         return Inertia::render('Market::Services', [
             'applications' => Application::orderByRaw("case state when 'new' then 0 when 'contacted' then 1 else 2 end")->latest('id')->limit(200)->get()
@@ -27,6 +33,7 @@ class ServicesAdminController extends Controller
             'workers' => Worker::withCount('reports')->orderByRaw("case state when 'pending' then 0 else 1 end")->orderByDesc('reports_count')->latest('id')->limit(300)->get()
                 ->map(fn (Worker $w) => $w->toOwner() + ['reports' => $w->reports_count, 'date' => $this->date($w->updated_at)]),
             'prizes' => Prize::orderBy('sort')->orderBy('id')->get()->map->only(['id', 'label', 'kind', 'fee', 'min_order', 'points', 'weight', 'is_active', 'sort']),
+            'problems' => $this->problems($orders),
             'shown' => $services->shown(),
             'stats' => [
                 'spins' => Spin::where('day', now((string) config('pos.timezone'))->toDateString())->count(),
@@ -86,6 +93,46 @@ class ServicesAdminController extends Controller
         $prize->delete();
 
         return back()->with('success', __('Prize deleted.'));
+    }
+
+    public function answerProblem(Request $request, Problem $problem, AnswerProblem $answer): RedirectResponse
+    {
+        $data = $request->validate(['state' => ['required', Rule::in(['seen', 'solved'])], 'answer' => ['nullable', 'required_if:state,solved', 'string', 'max:300'], 'amount' => ['nullable', 'integer', 'min:0', 'max:1000000']]);
+        if ($data['state'] === 'seen') {
+            $problem->update(['state' => 'seen']);
+
+            return back();
+        }
+        $answer($problem, $data['answer'], (int) ($data['amount'] ?? 0));
+
+        return back()->with('success', __('The answer was sent to the customer.'));
+    }
+
+    public function problemPhoto(Problem $problem): StreamedResponse
+    {
+        abort_unless($problem->photo_path && Storage::disk('local')->exists($problem->photo_path), 404);
+
+        return Storage::disk('local')->response($problem->photo_path, null, ['Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    /** @return list<array> the ones waiting first, each with its order */
+    private function problems(ChannelOrders $orders): array
+    {
+        $rows = Problem::with(['account', 'coupon'])->orderByRaw("case state when 'new' then 0 when 'seen' then 1 else 2 end")->latest('id')->limit(200)->get();
+        $data = $orders->findMany($rows->pluck('order_uuid')->all());
+        $own = MarketOrder::with('store:id,name,phone')->whereIn('uuid', $rows->pluck('order_uuid'))->get()->keyBy('uuid');
+
+        return $rows->map(function (Problem $p) use ($data, $own) {
+            $order = $data[$p->order_uuid] ?? null;
+            $store = $own->get($p->order_uuid)?->store;
+
+            return $p->only(['id', 'kind', 'note', 'state', 'answer']) + [
+                'photo' => $p->photo_path ? route('admin.market.problems.photo', $p) : null, 'amount' => $p->coupon?->amount, 'date' => $this->date($p->created_at),
+                'name' => $order?->customerName ?? $p->account?->name, 'phone' => $order?->customerPhone ?? $p->account?->localPhone(), 'courier' => $order?->courier,
+                'number' => $order?->number, 'total' => $order?->total, 'store' => $store?->name, 'store_phone' => $store?->phone,
+                'lines' => $order ? array_values(array_map(fn ($l) => (float) $l['quantity'].' × '.$l['name'], array_filter($order->lines, fn ($l) => empty($l['fee'])))) : [],
+            ];
+        })->all();
     }
 
     private function date(mixed $at): ?string

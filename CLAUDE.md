@@ -92,6 +92,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
 - The app's services (`Market`: `ServiceController`, `/admin/market/services`): points (`market_points` ledger, earned on the
   `delivered`/`paid` event once per order), wheel of luck (`SpinWheel`: drawn on the server, once a day per phone number), own codes
   (`market_coupons.account_id`), job seekers (approved first, phone only through `workers/{id}/contact`), join requests. Each has a `market.*` switch.
+- After the order (`Market`: `CareController`): problems with a private photo, notices, invitations, weekly orders (`market:repeats`), a store's
+  offer and food codes (better one counts; `AgreedPrices::discountsForOrder` at the register). The apps are named "وميض" (Wameed); the channel
+  code `qalaa`, package ids and signing key keep the old name on purpose.
 
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
