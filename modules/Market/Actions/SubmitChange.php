@@ -50,10 +50,25 @@ class SubmitChange
         return $this->save($store, $userId, 'section', $categoryId, ['name' => $name], null, ($sections[$name] ?? null) === $categoryId);
     }
 
-    /** @param  array<string, mixed>  $data  only what changed */
-    public function details(Store $store, int $userId, array $data): ?Change
+    /**
+     * @param  array<string, mixed>  $data  only what differs from what customers see
+     * @param  list<string>  $back  what was put back to what customers see
+     */
+    public function details(Store $store, int $userId, array $data, array $back = []): ?Change
     {
-        return $data === [] ? null : $this->save($store, $userId, 'store', null, $data, $store->changes()->open()->where('kind', 'store')->value('id'));
+        $open = $store->changes()->open()->where('kind', 'store')->first();
+        if ($open && array_intersect_key($open->data, array_flip($back)) !== []) {
+            $open->update(['data' => array_diff_key($open->data, array_flip($back))]);
+        }
+        if ($data === []) {
+            if ($open && $open->data === []) {
+                $open->discard();
+            }
+
+            return null;
+        }
+
+        return $this->save($store, $userId, 'store', null, $data, $open?->id);
     }
 
     private function save(Store $store, int $userId, string $kind, ?int $target, array $data, ?int $changeId, bool $same = false, bool $approved = false): ?Change

@@ -200,11 +200,11 @@ const add = () => added.put(route('admin.market.sellers.update', added.store), {
                             <div class="rounded-control bg-ink/5 p-3"><p class="text-muted">{{ t('Paid to the store') }}</p><p class="num text-lg font-semibold">{{ money(account.paid) }}</p></div>
                             <div class="rounded-control bg-primary/10 p-3 text-primary"><p>{{ account.balance < 0 ? t('The store owes you') : t('You owe the store') }}</p><p class="num text-lg font-semibold">{{ money(Math.abs(account.balance)) }}</p></div>
                         </div>
-                        <form class="mt-4 grid items-end gap-3 sm:grid-cols-4" @submit.prevent="record">
+                        <form class="mt-4 grid items-start gap-3 sm:grid-cols-4" @submit.prevent="record">
                             <UiSelect v-model="money_.kind" :label="t('Write in the account')" :options="[{ value: 'payment', label: t('Paid to the store') }, { value: 'correction', label: t('Correction') }]" />
                             <UiInput v-model="money_.amount" type="number" :label="t('Amount')" :hint="t('Minus when the store pays you')" :error="money_.errors.amount" required />
                             <UiInput v-model="money_.note" :label="t('Notes')" maxlength="200" :error="money_.errors.note" />
-                            <UiButton type="submit" icon="check" :loading="money_.processing" data-test="record">{{ t('Record') }}</UiButton>
+                            <UiButton class="sm:mt-6" type="submit" icon="check" :loading="money_.processing" data-test="record">{{ t('Record') }}</UiButton>
                         </form>
                         <ul class="mt-4 max-h-72 divide-y divide-line overflow-y-auto rounded-control border border-line">
                             <li v-for="r in account.rows" :key="r.id" class="flex items-center gap-3 px-4 py-2.5">

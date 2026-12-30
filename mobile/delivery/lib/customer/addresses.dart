@@ -192,9 +192,15 @@ class _AddressPageState extends State<AddressPage> {
 
 /// The map moves under a fixed pin, which lifts while the hand is down.
 class MapPickerPage extends StatefulWidget {
-  const MapPickerPage({super.key, this.start, this.title = 'حدد المكان'});
+  const MapPickerPage({super.key, this.start, this.title = 'حدد المكان', this.tiles, this.find});
   final LatLng? start;
   final String title;
+
+  /// Given where there is no shop to ask (the partners' app).
+  final String? tiles;
+
+  /// Go to where the phone is when it opens; by itself only without a [start].
+  final bool? find;
   @override
   State<MapPickerPage> createState() => _MapPickerPageState();
 }
@@ -207,7 +213,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.start == null) WidgetsBinding.instance.addPostFrameCallback((_) => _find(quiet: true));
+    if (widget.find ?? widget.start == null) WidgetsBinding.instance.addPostFrameCallback((_) => _find(quiet: true));
   }
 
   @override
@@ -240,7 +246,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
             onPointerDown: (_) => setState(() => _held = true),
             onPointerUp: (_) => setState(() => _held = false),
             onPointerCancel: (_) => setState(() => _held = false),
-            child: StreetMap(tiles: context.shop.mapTiles, controller: _map, center: _at, zoom: 16, onMove: (at, _) => _at = at),
+            child: StreetMap(tiles: widget.tiles ?? context.shop.mapTiles, controller: _map, center: _at, zoom: 16, onMove: (at, _) => _at = at),
           ),
         ),
         IgnorePointer(

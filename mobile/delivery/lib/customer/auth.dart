@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format.dart';
 import '../core/api.dart';
 import '../core/brand.dart';
 import '../core/theme.dart';
@@ -15,12 +16,6 @@ Future<bool> needAccount(BuildContext context) async {
   if (context.readShop.signedIn) return true;
   return await go<bool>(context, const AuthPage()) ?? false;
 }
-
-/// ٠٧٧ or 077: both are typed. Letters and spaces go.
-String latinDigits(String s) => String.fromCharCodes([
-      for (final u in s.runes)
-        if (u >= 0x660 && u <= 0x669) u - 0x660 + 48 else if (u >= 0x6F0 && u <= 0x6F9) u - 0x6F0 + 48 else u,
-    ]).replaceAll(RegExp(r'[^0-9+]'), '');
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});

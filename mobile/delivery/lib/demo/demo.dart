@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/api.dart';
+import 'seller.dart';
 
 /// Answers the API inside the app, so both apps can be tried with no server: `--dart-define=DEMO=true`.
 /// Orders move by themselves with the clock; nothing leaves the phone.
@@ -98,7 +99,7 @@ class DemoServer implements Transport {
     await Future<void>.delayed(delay);
     try {
       final uri = Uri.parse(path);
-      final answer = _answer(method, uri.pathSegments, uri.queryParameters, file == null ? body ?? const {} : {...?body, 'photo': true});
+      final answer = _answer(method, uri.pathSegments, uri.queryParameters, file == null ? body ?? const {} : {...?body, 'photo': true, file.field: uri.pathSegments.first == 'partner' ? file.bytes : true});
       // Through JSON, like a real answer: no screen can touch the demo's own data.
       return (status: 200, body: jsonDecode(jsonEncode(answer)) as Json);
     } on _No catch (e) {
@@ -110,10 +111,10 @@ class DemoServer implements Transport {
     final way = p.join('/');
     if (p.first == 'market') return _market(method, p.sublist(1), q, b);
     if (p.first == 'driver') return _driver(p.sublist(1), b);
-    if (p.first == 'partner') return _partner(p.sublist(1), b);
+    if (p.first == 'partner') return _partner(method, p.sublist(1), {...q, ...b});
     return switch (way) {
       'auth/token' => method == 'POST' ? {'token': 'demo'} : {'ok': true},
-      'me' => {'name': _role == 'driver' ? 'علي السايق' : 'برغر القلعة', 'role': _role},
+      'me' => {'name': const {'driver': 'علي السايق', 'seller': 'أبو علي'}[_role] ?? 'برغر القلعة', 'role': _role},
       _ => throw const _No('ما موجود', 404),
     };
   }
@@ -596,7 +597,24 @@ class DemoServer implements Transport {
     });
   }
 
-  Object _partner(List<String> p, Json b) {
+  late final _seller = DemoSeller(now);
+
+  Object _partner(String method, List<String> p, Json b) {
+    if (p case ['auth', final way]) {
+      if (way == 'activate') _role = 'seller';
+      return {'token': 'demo'};
+    }
+    if (_role == 'seller') {
+      switch (p) {
+        case ['stores', _, 'products', final id, 'availability']:
+          return {'id': int.parse(id), 'available': _seller.available(id, b['available'] == true)};
+        case ['stores', _, 'pause']:
+          break;
+        case ['stores', _, ...final way]:
+          return _seller.answer(method, way, b) ?? (throw const _No('ما موجود', 404));
+      }
+      return {'stores': [_seller.listed], 'orders': <Json>[], 'stats': {'orders': 0, 'delivered': 0, 'sales': 0}};
+    }
     if (_nextOrder != null && now().isAfter(_nextOrder!) && _board.where((o) => o['state'] == 'new').length < 3) {
       _newOrder();
       _nextOrder = now().add(const Duration(seconds: 50));

@@ -34,9 +34,9 @@
 		<string>https</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>حتى تصور المشكلة اللي بطلبك وترسلها النا.</string>
+	<string>حتى تصور مشكلة بطلبك أو أصناف محلك.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>حتى تختار صورة للمشكلة اللي بطلبك.</string>
+	<string>حتى تختار صورة لمشكلة بطلبك أو لأصناف محلك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>حتى نحدد مكان التوصيل على الخريطة بدون ما تدور عليه.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

@@ -43,6 +43,11 @@ class Store {
         at = place(json['lat'], json['lng']),
         open = json['open'] == true,
         paused = json['paused'] == true,
+        partner = json['partner'] == true,
+        active = json['active'] != false,
+        openRequested = json['open_requested'] == true,
+        pending = _int((json['review'] as Map?)?['pending']),
+        rejected = _int((json['review'] as Map?)?['rejected']),
         opensAt = json['opens_at'] as String?,
         hours = json['hours'] as List?,
         featured = json['featured'] == true,
@@ -58,6 +63,10 @@ class Store {
 
   final Json json;
   final int id, minOrder, fee, ratingCount;
+
+  /// For the partners' app: a seller of their own menu, and what of it waits for the management.
+  final bool partner, active, openRequested;
+  final int pending, rejected;
   final String name, kind, art;
   final List<String> tags;
   final String? description, logo, cover, phone, address, opensAt;

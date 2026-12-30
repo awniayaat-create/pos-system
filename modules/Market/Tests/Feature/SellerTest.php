@@ -179,6 +179,9 @@ class SellerTest extends TestCase
         $hours = array_fill(0, 7, ['10:00', '23:00']);
         $hours[5] = null;
         $this->as($auth)->post(route('api.v1.partner.seller.details', $store), ['hours' => json_encode($hours), 'phone' => '07709998877', 'lat' => '35.47', 'lng' => '44.39', 'description' => 'Charcoal', 'logo' => UploadedFile::fake()->image('l.png', 900, 900)], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('store.change.wants.description', 'Charcoal');
+        // Putting a word back takes it out of what waits; the rest still waits.
+        $this->as($auth)->postJson(route('api.v1.partner.seller.details', $store), ['description' => ''])->assertOk()->assertJsonMissingPath('store.change.wants.description')->assertJsonPath('store.change.wants.lat', 35.47);
+        $this->as($auth)->postJson(route('api.v1.partner.seller.details', $store), ['description' => 'Charcoal'])->assertOk();
         $store->refresh();
         $this->assertNull($store->hours[5]);
         $this->assertSame(['10:00', '23:00'], $store->hours[6]);

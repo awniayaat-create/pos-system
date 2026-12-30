@@ -117,6 +117,7 @@ class SellerController extends Controller
                 $later[$key] = (float) $later[$key];
             }
         }
+        $said = array_keys($later);
         $later = array_filter($later, fn ($v, $k) => $v != $row->{$k}, ARRAY_FILTER_USE_BOTH);
         if (isset($later['lat']) || isset($later['lng'])) {
             $later += ['lat' => (float) $request->input('lat'), 'lng' => (float) $request->input('lng')];
@@ -124,7 +125,7 @@ class SellerController extends Controller
         foreach ($files as $key => $file) {
             $later[$key] = $this->photos->put($file, 'market', $row->name.' · '.$key, $key === 'cover' ? 1600 : 600);
         }
-        $this->submit->details($row, $request->user()->id, $later);
+        $this->submit->details($row, $request->user()->id, $later, array_values(array_diff($said, array_keys($later))));
 
         return $this->answer($row->refresh());
     }

@@ -50,7 +50,7 @@ class _StartState extends State<_Start> {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 420),
       child: !_opened
-          ? Opening(subtitle: 'شركاء، للسواق والمطاعم', onDone: () => setState(() => _opened = true))
+          ? Opening(subtitle: 'شركاء، للسواق والمطاعم والمحلات', onDone: () => setState(() => _opened = true))
           : !work.signedIn
               ? const SignIn()
               : work.isDriver
@@ -118,7 +118,7 @@ class _SignInState extends State<SignIn> {
                 WameedMark(size: 104),
                 SizedBox(height: 10),
                 Text(partnerName, style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-                Text('للسواق والمطاعم', style: TextStyle(color: Color(0xFFD5DDFF))),
+                Text('للسواق والمطاعم والمحلات', style: TextStyle(color: Color(0xFFD5DDFF))),
               ]),
             ),
           ),
@@ -132,13 +132,15 @@ class _SignInState extends State<SignIn> {
                     MainButton('جرب شاشة السايق', icon: Icons.delivery_dining_rounded, busy: _busy, onTap: () => _try('driver')),
                     const SizedBox(height: 12),
                     QuietButton('جرب شاشة المطعم', icon: Icons.storefront_rounded, height: 56, onTap: _busy ? null : () => _try('cashier')),
+                    const SizedBox(height: 12),
+                    QuietButton('جرب محل جديد يجهز قائمته', icon: Icons.edit_note_rounded, height: 56, onTap: _busy ? null : () => _try('seller')),
                   ])
                 : AutofillGroup(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const Text('دخول الشركاء', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                       Text('بنفس الحساب اللي سواه إلك مدير النظام.', style: TextStyle(color: c.muted)),
                       const SizedBox(height: 20),
-                      TextField(controller: _email, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'الإيميل', prefixIcon: Icon(Icons.alternate_email_rounded))),
+                      TextField(controller: _email, keyboardType: TextInputType.emailAddress, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'رقم الموبايل أو الإيميل', prefixIcon: Icon(Icons.person_outline_rounded))),
                       const SizedBox(height: 14),
                       TextField(
                         controller: _password,
@@ -149,6 +151,8 @@ class _SignInState extends State<SignIn> {
                       ),
                       const SizedBox(height: 22),
                       MainButton('دخول', busy: _busy, onTap: _go),
+                      const SizedBox(height: 12),
+                      QuietButton('أول مرة هنا؟ عندي رمز', icon: Icons.key_rounded, height: 56, onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const ActivatePage()))),
                     ]),
                   ),
           ),
@@ -156,6 +160,71 @@ class _SignInState extends State<SignIn> {
       ),
     );
   }
+}
+
+/// "First time here": the number, the code the management sent, and a password nobody else knows.
+class ActivatePage extends StatefulWidget {
+  const ActivatePage({super.key});
+  @override
+  State<ActivatePage> createState() => _ActivatePageState();
+}
+
+class _ActivatePageState extends State<ActivatePage> {
+  final _phone = TextEditingController(), _code = TextEditingController(), _password = TextEditingController();
+  bool _busy = false, _hidden = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    for (final t in [_phone, _code, _password]) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    FocusScope.of(context).unfocus();
+    if (_password.text.length < 8) return setState(() => _error = 'كلمة السر لازم 8 حروف أو أكثر.');
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.readWork.activate(_phone.text.trim(), _code.text.trim(), _password.text);
+      TextInput.finishAutofillContext();
+      if (mounted) Navigator.pop(context);
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('أول مرة هنا')),
+        body: AutofillGroup(
+          child: ListView(padding: const EdgeInsets.all(24), children: [
+            const Center(child: Floating(child: Art('store', size: 92))),
+            const SizedBox(height: 14),
+            Text('اكتب رقمك والرمز اللي وصلك من الإدارة، واختار كلمة سر خاصة بيك.', textAlign: TextAlign.center, style: TextStyle(color: context.c.muted, height: 1.6)),
+            const SizedBox(height: 22),
+            TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'رقم الموبايل', prefixIcon: Icon(Icons.phone_rounded))),
+            const SizedBox(height: 14),
+            TextField(controller: _code, keyboardType: TextInputType.number, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, maxLength: 8, decoration: const InputDecoration(labelText: 'الرمز', counterText: '', prefixIcon: Icon(Icons.key_rounded))),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _password,
+              obscureText: _hidden,
+              autofillHints: const [AutofillHints.newPassword],
+              onSubmitted: (_) => _go(),
+              decoration: InputDecoration(labelText: 'كلمة سر جديدة', helperText: '8 حروف أو أكثر', prefixIcon: const Icon(Icons.lock_outline_rounded), errorText: _error, errorMaxLines: 3, suffixIcon: IconButton(tooltip: _hidden ? 'أظهر كلمة السر' : 'أخفي كلمة السر', icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => _hidden = !_hidden))),
+            ),
+            const SizedBox(height: 22),
+            MainButton('افتح حسابي', busy: _busy, onTap: _go),
+          ]),
+        ),
+      );
 }
 
 /// The settings behind the person's name: look, and sign out.

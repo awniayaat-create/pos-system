@@ -1,9 +1,9 @@
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/pick.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'cart.dart';
@@ -43,23 +43,8 @@ class _ProblemPageState extends State<ProblemPage> {
   }
 
   Future<void> _pick() async {
-    final from = await sheet<ImageSource>(
-      context,
-      (context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final (source, label, icon) in const [(ImageSource.camera, 'صور هسه', Icons.photo_camera_outlined), (ImageSource.gallery, 'اختار من الصور', Icons.photo_library_outlined)])
-          ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 24), leading: Icon(icon, color: context.c.brand), title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), onTap: () => Navigator.pop(context, source)),
-        const SizedBox(height: 16),
-      ]),
-    );
-    if (from == null) return;
-    try {
-      // Small enough for a slow network, clear enough to see what is wrong.
-      final file = await ImagePicker().pickImage(source: from, maxWidth: 1400, maxHeight: 1400, imageQuality: 78);
-      final bytes = await file?.readAsBytes();
-      if (bytes != null && mounted) setState(() => _photo = bytes);
-    } on PlatformException {
-      if (mounted) toast(context, 'ما كدرنا نفتح الكاميرا أو الصور. اسمح للتطبيق من إعدادات الموبايل.', bad: true);
-    }
+    final bytes = await pickPhoto(context);
+    if (bytes != null && mounted) setState(() => _photo = bytes);
   }
 
   Future<void> _send() async {
@@ -69,7 +54,7 @@ class _ProblemPageState extends State<ProblemPage> {
     }
     setState(() => _busy = true);
     try {
-      final o = await context.readShop.report(widget.order.uuid, _kind!, _note.text.trim(), _photo == null ? null : (field: 'photo', name: _photo!.length > 3 && _photo![0] == 0x89 ? 'photo.png' : 'photo.jpg', bytes: _photo!));
+      final o = await context.readShop.report(widget.order.uuid, _kind!, _note.text.trim(), _photo == null ? null : photoUpload('photo', _photo!));
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       Navigator.pop(context, o);

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config.dart';
+import '../core/format.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -180,11 +182,14 @@ class _Sent extends StatelessWidget {
     final (label, color) = switch (a['state']) { 'accepted' => ('مقبول', c.success), 'rejected' => ('مو هالمرة', c.muted), 'contacted' => ('تواصلنا وياك', c.goldInk), _ => ('قيد المراجعة', c.goldInk) };
     return Panel(
       padding: const EdgeInsets.all(14),
-      child: Row(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
         Art(a['kind'] == 'driver' ? 'scooter' : 'store', size: 36),
         const SizedBox(width: 12),
         Expanded(child: Text(a['kind'] == 'driver' ? 'طلبك كسايق' : 'طلب ${a['business']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
         Tag(label, color: color),
+      ]),
+        if (a['state'] == 'accepted') Padding(padding: const EdgeInsets.only(top: 10), child: Text('نزل تطبيق $partnerName وادخل برقمك. الرمز يوصلك من الإدارة، ومن هناك ${a['kind'] == 'driver' ? 'تستلم التوصيلات' : 'تضيف قائمتك'}.', style: TextStyle(color: c.muted, height: 1.6))),
       ]),
     );
   }

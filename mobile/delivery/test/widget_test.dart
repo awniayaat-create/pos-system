@@ -9,7 +9,6 @@ import 'package:qalaa/core/ride.dart';
 import 'package:qalaa/core/theme.dart';
 import 'package:qalaa/core/widgets.dart';
 import 'package:qalaa/customer/app.dart';
-import 'package:qalaa/customer/auth.dart';
 import 'package:qalaa/customer/help.dart';
 import 'package:qalaa/customer/home.dart';
 import 'package:qalaa/customer/invite.dart';
@@ -407,6 +406,98 @@ void main() {
         await settle(t, 40);
         work.dispose();
       }
+    });
+  }
+
+  for (final (dark, scale) in const [(false, 1.0), (true, 1.35)]) {
+    testWidgets('a new seller fills in the store and asks to open (${dark ? 'dark' : 'light'} ×$scale)', (t) async {
+      phone(t, text: scale);
+      clockNow = DateTime(2026, 5, 1, 12);
+      final work = (await t.runAsync(() async {
+        SharedPreferences.setMockInitialValues({'theme': dark ? 'dark' : 'light'});
+        final w = Work(Api(server()..role = 'seller'), await SharedPreferences.getInstance(), bell: Silent());
+        await w.activate('٠٧٧٠١٢٣٤٥٦٧', '12345678', 'secret-1');
+        await w.refresh();
+        return w;
+      }))!;
+      await t.pumpWidget(PartnerApp(work, opening: false));
+      await settle(t);
+      Future<void> reveal(Finder f) async {
+        for (final by in [-300.0, 300.0]) {
+          for (var i = 0; i < 8 && f.evaluate().isEmpty; i++) {
+            await t.drag(find.byType(ListView).last, Offset(0, by));
+            await settle(t, 3);
+          }
+        }
+        expect(f, findsWidgets);
+      }
+
+      Future<void> tap(Finder f) async {
+        await reveal(f);
+        await t.ensureVisible(f.first);
+        await settle(t, 3);
+        await t.tap(f.first);
+        await settle(t);
+        expect(t.takeException(), isNull);
+      }
+
+      expect(find.text('يستقبل'), findsNothing); // closed until the management opens it
+      await tap(find.text('قائمتي'));
+      await reveal(find.textContaining('رجع: الصورة'));
+
+      // A new item, in a new section, with two sizes.
+      await tap(find.text('صنف جديد'));
+      await tap(find.textContaining('احفظ وأرسل'));
+      expect(find.text('اكتب اسم الصنف'), findsOneWidget);
+      await t.enterText(find.byType(TextField).first, 'شاورما');
+      await tap(find.text('قسم جديد'));
+      await t.enterText(find.byType(TextField).last, 'السندويچ');
+      await tap(find.text('ضيف'));
+      await tap(find.text('أكثر من حجم'));
+      for (final (name, price) in [('صغير', '٣٠٠٠'), ('كبير', '5000')]) {
+        final fields = find.descendant(of: find.ancestor(of: find.byWidgetPredicate((w) => w is TextField && w.decoration?.hintText == name), matching: find.byType(Row)).first, matching: find.byType(TextField));
+        await tap(fields);
+        await t.enterText(fields.first, name);
+        await t.enterText(fields.last, price);
+      }
+      await tap(find.textContaining('احفظ وأرسل'));
+      expect(find.text('قائمتي'), findsOneWidget);
+      await reveal(find.text('شاورما'));
+      expect(find.text('من 3,000 د.ع'), findsOneWidget);
+
+      await tap(find.text('معلومات المحل'));
+      await t.enterText(find.byType(TextField).at(1), 'مشويات على الفحم');
+      await tap(find.text('احفظ'));
+      await tap(find.text('الدوام'));
+      await tap(find.byType(Switch));
+      expect(find.text('مغلق'), findsOneWidget);
+      await tap(find.text('احفظ'));
+      await tap(find.text('من ملف Excel'));
+      await tap(find.text('اختار الملف'));
+      await reveal(find.text('السعر ناقص أو مو رقم.'));
+      await tap(find.textContaining('ضيف 4'));
+      await tap(find.text('مستحقاتي'));
+      expect(find.text('إلك عند الإدارة'), findsOneWidget);
+      await tap(find.byTooltip('الشهر السابق'));
+      expect(find.text('ماكو حركة بهذا الشهر'), findsOneWidget);
+      await tap(find.byType(BackButton).last);
+
+      // With a logo and a place it can open; the management answers a little later.
+      await t.runAsync(() => work.seller(90, 'details', {'lat': 35.4, 'lng': 44.4}, (field: 'logo', name: 'l.jpg', bytes: Uint8List(3))));
+      await t.runAsync(() => work.seller(90, 'open'));
+      clockNow = clockNow.add(const Duration(seconds: 20));
+      await tap(find.byType(BackButton).last);
+      await t.runAsync(work.refresh);
+      await settle(t);
+      expect(find.text('يستقبل'), findsOneWidget);
+      expect(work.stores.single.pending, 0);
+      await tap(find.text('قائمتي'));
+      expect(find.text('جهز محلك للافتتاح'), findsNothing);
+      await tap(find.byType(Switch));
+      expect(find.text('خلص'), findsWidgets);
+      await t.pumpWidget(const SizedBox());
+      await settle(t, 40);
+      work.dispose();
     });
   }
 

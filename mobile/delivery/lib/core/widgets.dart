@@ -64,6 +64,8 @@ class Photo extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url == null
           ? drawing
+          : url!.startsWith('data:') // a photo taken in the demo
+          ? Image.memory(UriData.parse(url!).contentAsBytes(), fit: BoxFit.cover, errorBuilder: (_, _, _) => drawing)
           : Image.network(
               url!,
               fit: BoxFit.cover,

@@ -60,3 +60,9 @@ String minutesCount(int n) => count(n, 'دقيقة', 'دقيقتين', 'دقاي
 
 /// 2026-05-07 → 7/5/2026, kept in its order inside Arabic text.
 String dateOf(String ymd) => '\u2066${ymd.split('-').reversed.map((p) => p.length > 2 ? p : '${int.parse(p)}').join('/')}\u2069';
+
+/// ٠٧٧ or 077: both are typed. Letters and spaces go.
+String latinDigits(String s) => String.fromCharCodes([
+      for (final u in s.runes)
+        if (u >= 0x660 && u <= 0x669) u - 0x660 + 48 else if (u >= 0x6F0 && u <= 0x6F9) u - 0x6F0 + 48 else u,
+    ]).replaceAll(RegExp(r'[^0-9+]'), '');

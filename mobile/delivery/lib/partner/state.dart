@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/bell.dart';
+import '../core/format.dart';
 import '../core/models.dart';
 
 /// The partners' app: a driver's trips, or a restaurant's orders. One person, one of the two.
@@ -45,7 +46,15 @@ class Work extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> signIn(String email, String password) async {
-    final answer = await api.post('auth/token', {'email': email, 'password': password, 'device_name': 'وميض شركاء'});
+    // Staff have an email; sellers and drivers from the app sign in with their number.
+    final answer = email.contains('@') ? await api.post('auth/token', {'email': email, 'password': password, 'device_name': partnerName}) : await api.post('partner/auth/login', {'phone': latinDigits(email), 'password': password, 'device_name': partnerName});
+    await _enter(answer);
+  }
+
+  /// The first time: the code from the management, and a password of their own.
+  Future<void> activate(String phone, String code, String password) async => _enter(await api.post('partner/auth/activate', {'phone': latinDigits(phone), 'code': latinDigits(code), 'password': password, 'device_name': partnerName}));
+
+  Future<void> _enter(Json answer) async {
     api.token = '${answer['token']}';
     try {
       final me = await api.get('me');
@@ -251,6 +260,10 @@ class Work extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> move(Order o, String action, [Json body = const {}]) => _do('partner/orders/${o.uuid}/$action', body);
   Future<void> pause(Store s, int minutes) => _do('partner/stores/${s.id}/pause', {'minutes': minutes});
   Future<List<MenuSection>> menu(int store) async => [for (final s in (await api.get('partner/stores/$store/menu'))['sections'] as List) MenuSection(s as Json)];
+  /// An outside seller's own store (partner/stores/{id}/…): everything answers with the whole of it.
+  Future<Json> seller(int store, String path, [Json body = const {}, Upload? file]) => api.post('partner/stores/$store/$path', body, file);
+  Future<Json> sellerGet(int store, String path, [Map<String, Object?> query = const {}]) => api.get('partner/stores/$store/$path', query);
+  Future<Json> sellerDelete(int store, String path) => api.call('DELETE', 'partner/stores/$store/$path');
   Future<void> setAvailable(int store, int product, bool on) => api.post('partner/stores/$store/products/$product/availability', {'available': on});
 
   @override
