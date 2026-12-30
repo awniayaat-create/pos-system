@@ -7,7 +7,8 @@ use Carbon\CarbonImmutable;
 /** A delivery or phone order as other modules (call center, drivers) see it. */
 final class ChannelOrderData
 {
-    /** @param  list<array{key: string, product_id: int, name: string, quantity: string, unit_price: int, note: string}>  $lines */
+    /** @param  list<array{key: string, product_id: int, name: string, quantity: string, unit_price: int, note: string, options?: list<array{id: int, name: string, price: int}>, fee?: bool}>  $lines
+     * @param  array<string, ?string>  $times  when it was accepted, ready, out, delivered and cancelled (ISO 8601) */
     public function __construct(
         public readonly string $uuid,
         public readonly string $number,
@@ -29,7 +30,16 @@ final class ChannelOrderData
         public readonly ?string $externalId,
         public readonly CarbonImmutable $placedAt,
         public readonly ?CarbonImmutable $dueAt = null,
+        public readonly string $channelKind = 'app',
+        public readonly ?string $cancelReason = null,
+        public readonly array $times = [],
     ) {}
+
+    /** What is paid for the delivery itself. */
+    public function fee(): int
+    {
+        return (int) array_sum(array_map(fn ($l) => ! empty($l['fee']) ? (int) $l['unit_price'] : 0, $this->lines));
+    }
 
     public function toArray(): array
     {

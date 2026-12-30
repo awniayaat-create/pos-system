@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\TaxData;
+use Modules\Orders\Contracts\AgreedPrices;
 use Modules\Orders\Contracts\ComboMenus;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Contracts\OrderPricing;
@@ -48,6 +49,7 @@ class RecordOrder
         private CustomerAccounts $customers,
         private PromotionPolicy $promotions,
         private ProductOptions $options,
+        private AgreedPrices $agreed,
         private StoredValue $storedValue,
         private OrderPricing $orderPricing,
         private ComboMenus $combos,
@@ -100,6 +102,7 @@ class RecordOrder
             $orderType = $refundOf->order_type_id ? ['id' => $refundOf->order_type_id, 'name' => $refundOf->order_type] : null;
         }
         $combos = [];
+        $agreed = $isRefund || ! isset($input['channel']) ? [] : $this->agreed->forOrder((string) $input['client_uuid']);
 
         $lineDiscounts = [];
         $lineOptions = [];
@@ -132,6 +135,9 @@ class RecordOrder
             $catalogPrice = ($listPrice ?? $product->price) + $picked['extra'];
 
             $unitPrice = (int) $line['unit_price'];
+            if (in_array($unitPrice, $agreed[$product->id] ?? [], true)) {
+                $catalogPrice = $unitPrice; // what the customer was promised when ordering
+            }
             if (isset($line['combo']) && ! $isRefund) {
                 // A combo's items share its price: checked together below.
                 $key = (string) $line['combo']['key'];

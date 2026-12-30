@@ -15,6 +15,7 @@ use Modules\Channels\Models\Channel;
 use Modules\Channels\Models\ChannelOrder;
 use Modules\Channels\Support\ChannelOrderRejected;
 use Modules\Orders\Contracts\KitchenQueue;
+use Modules\Orders\Contracts\ProductOptions;
 use Modules\Pricing\Contracts\PriceCalculator;
 use Modules\Pricing\Data\PriceLine;
 
@@ -37,7 +38,7 @@ class ChannelOrderBook implements ChannelOrders
         'cancelled' => [],
     ];
 
-    public function __construct(private ProductCatalog $catalog, private PriceCalculator $prices, private KitchenQueue $kitchen) {}
+    public function __construct(private ProductCatalog $catalog, private PriceCalculator $prices, private KitchenQueue $kitchen, private ProductOptions $options) {}
 
     public function ensureChannel(string $code, string $name, string $kind = 'web', ?string $color = null): void
     {
@@ -55,10 +56,17 @@ class ChannelOrderBook implements ChannelOrders
         }
         $this->throttle($ch);
 
-        $lines = $this->lines($order['lines'] ?? []);
-        $fee = ! empty($order['delivery_fee']) ? $this->feeLine() : null;
+        $feeAmount = isset($order['delivery_fee_amount']) ? max(0, (int) $order['delivery_fee_amount']) : null;
+        $lines = ! empty($order['service_only']) && $feeAmount ? [] : $this->lines($order['lines'] ?? []);
+        $fee = ! empty($order['delivery_fee']) || $feeAmount ? $this->feeLine($feeAmount) : null;
+        if ($feeAmount && ! $fee) {
+            throw new ChannelOrderRejected('fee_product', __('The delivery fee product is missing: check its SKU in the settings.'), [], 503);
+        }
         if ($fee) {
             $lines[] = $fee;
+        }
+        if (! $lines) {
+            throw new ChannelOrderRejected('empty', __('The order has no items.'));
         }
         $priced = $this->prices->price(array_map(fn ($l) => PriceLine::fromArray($l), $lines));
 
@@ -131,6 +139,39 @@ class ChannelOrderBook implements ChannelOrders
         return ChannelOrder::where('uuid', $uuid)->first()?->toData();
     }
 
+    public function findMany(array $uuids): array
+    {
+        return ChannelOrder::with('channel')->whereIn('uuid', $uuids)->get()->mapWithKeys(fn (ChannelOrder $o) => [$o->uuid => $o->toData()])->all();
+    }
+
+    public function acceptOrder(string $uuid, ?string $by = null): ChannelOrderData
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->firstOrFail();
+        if ($order->state !== 'accepted') {
+            $this->accept($order, $by);
+        }
+
+        return $order->toData();
+    }
+
+    public function markReady(string $uuid): ChannelOrderData
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->firstOrFail();
+        $this->move($order, 'ready', ['ready_at' => now()]);
+
+        return $order->toData();
+    }
+
+    public function cancelOrder(string $uuid, string $reason, ?int $userId = null): ChannelOrderData
+    {
+        $order = ChannelOrder::where('uuid', $uuid)->firstOrFail();
+        if ($order->state !== 'cancelled') {
+            $this->cancel($order, $reason, $userId);
+        }
+
+        return $order->toData();
+    }
+
     public function open(?string $channel = null): array
     {
         return ChannelOrder::open()->with('channel')
@@ -163,7 +204,7 @@ class ChannelOrderBook implements ChannelOrders
         $label = trim($order->number.' · '.$order->channel->name);
 
         return $this->kitchen->send($label, array_map(fn ($l) => [
-            'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => $l['quantity'], 'note' => $l['note'] ?? '', 'options' => [],
+            'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => $l['quantity'], 'note' => $l['note'] ?? '', 'options' => array_column($l['options'] ?? [], 'name'),
         ], array_filter($order->lines, fn ($l) => empty($l['fee']))), $order->uuid, $by);
     }
 
@@ -200,7 +241,7 @@ class ChannelOrderBook implements ChannelOrders
         if ($order->accepted_at) {
             // The kitchen hears that it can stop.
             $this->kitchen->send(trim($order->number.' · '.__('CANCELLED')), array_map(fn ($l) => [
-                'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => -(float) $l['quantity'],
+                'product_id' => $l['product_id'], 'name' => $l['name'], 'quantity' => -(float) $l['quantity'], 'options' => array_column($l['options'] ?? [], 'name'),
             ], array_filter($order->lines, fn ($l) => empty($l['fee']))), $order->uuid);
         }
     }
@@ -258,7 +299,13 @@ class ChannelOrderBook implements ChannelOrders
 
                 continue;
             }
-            $lines[] = $this->line($product, $qty, (string) ($l['note'] ?? ''));
+            $picked = $this->options->resolve($product->id, array_values(array_unique(array_map('intval', $l['option_ids'] ?? []))));
+            if ($picked === null) {
+                $unknown[] = $product->id;
+
+                continue;
+            }
+            $lines[] = $this->line($product, $qty, (string) ($l['note'] ?? ''), options: $picked);
         }
         if ($unknown) {
             throw new ChannelOrderRejected('unknown_items', __('Some items are not on the menu.'), ['items' => $unknown]);
@@ -270,25 +317,25 @@ class ChannelOrderBook implements ChannelOrders
         return $lines;
     }
 
-    private function line(ProductData $product, float $qty, string $note = '', bool $fee = false): array
+    private function line(ProductData $product, float $qty, string $note = '', bool $fee = false, ?int $price = null, array $options = ['extra' => 0, 'options' => []]): array
     {
         return [
             'key' => (string) Str::uuid(),
             'product_id' => $product->id,
             'name' => $product->name,
             'quantity' => rtrim(rtrim(number_format($qty, 3, '.', ''), '0'), '.'),
-            'unit_price' => $product->price,
+            'unit_price' => ($price ?? $product->price) + $options['extra'],
             'note' => mb_substr($note, 0, 255),
             'taxes' => array_map(fn ($t) => $t->toArray(), $product->taxes),
-        ] + ($fee ? ['fee' => true] : []);
+        ] + ($options['options'] ? ['options' => $options['options']] : []) + ($fee ? ['fee' => true] : []);
     }
 
     /** The delivery fee is a product (a service), so it is priced and reported like any other line. */
-    private function feeLine(): ?array
+    private function feeLine(?int $amount = null): ?array
     {
         $sku = (string) Setting::get('channels.delivery_fee_sku', 'DELIVERY');
         $hit = $this->catalog->findBySkus([$sku])[$sku] ?? null;
 
-        return $hit && $hit->price > 0 ? $this->line($hit, 1, '', true) : null;
+        return $hit && ($amount ?? $hit->price) > 0 ? $this->line($hit, 1, '', true, $amount) : null;
     }
 }

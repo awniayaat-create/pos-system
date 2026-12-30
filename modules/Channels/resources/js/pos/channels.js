@@ -144,7 +144,9 @@ export const useChannels = defineStore('channels', {
                 const product = pos.productsById.get(l.product_id);
                 return {
                     key: l.key, product_id: l.product_id, name: l.name, quantity: String(l.quantity), unit_price: l.unit_price,
-                    options: [], discount_percent: '0', note: l.note ?? '', uom: product?.uom ?? 'unit', taxes: product?.taxes ?? [], price_overridden: false,
+                    options: l.options ?? [], discount_percent: '0', note: l.note ?? '', uom: product?.uom ?? 'unit', taxes: product?.taxes ?? [],
+                    // The delivery fee was agreed with the order (by distance), whatever the fee product costs today.
+                    price_overridden: !!l.fee,
                 };
             });
             tab.channel = order.channel;

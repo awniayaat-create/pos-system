@@ -52,5 +52,7 @@
     "Your own delivery drivers. Link a user with the Driver role so they can use the driver app on their phone.": "شۆفێرانی گەیاندنی خۆت. بەکارهێنەرێک بە ڕۆڵی شۆفێر ببەستەوە تا ئەپی شۆفێر لە مۆبایلەکەیدا بەکاربهێنێت.",
     "delivered": "گەیەندرا",
     "Signs in": "دەچێتە ژوورەوە",
-    "Order summary": "پوختەی داواکاری"
+    "Order summary": "پوختەی داواکاری",
+    "Another driver took this order.": "شۆفێرێکی تر ئەم داواکارییەی برد.",
+    "Drivers take ready orders themselves in the driver app": "شۆفێرەکان خۆیان داواکارییە ئامادەکان لە ئەپی شۆفێر دەبەن"
 }

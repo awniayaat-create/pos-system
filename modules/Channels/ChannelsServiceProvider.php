@@ -15,7 +15,9 @@ use Modules\Channels\Listeners\KitchenFinished;
 use Modules\Channels\Listeners\NotifyChannels;
 use Modules\Channels\Models\Channel;
 use Modules\Channels\Models\ChannelOrder;
+use Modules\Channels\Services\ChannelAgreedPrices;
 use Modules\Channels\Services\ChannelOrderBook;
+use Modules\Orders\Contracts\AgreedPrices;
 use Modules\Orders\Events\KitchenOrderReady;
 use Modules\Orders\Events\OrderPaid;
 
@@ -28,6 +30,7 @@ class ChannelsServiceProvider extends ModuleServiceProvider
 
     public function register(): void
     {
+        $this->app->singleton(AgreedPrices::class, ChannelAgreedPrices::class);
         $this->app->singleton(ChannelOrderBook::class);
         $this->app->singleton(ChannelOrders::class, fn ($app) => $app->make(ChannelOrderBook::class));
     }

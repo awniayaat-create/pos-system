@@ -17,7 +17,7 @@ class LoadDemo extends Command
 
     protected $description = 'Load the demo shop (products, registers, demo accounts) with random passwords.';
 
-    public const ACCOUNTS = ['cashier@nuqta.test', 'manager@nuqta.test', 'waiter@nuqta.test', 'owner@nuqta.test'];
+    public const ACCOUNTS = ['cashier@nuqta.test', 'manager@nuqta.test', 'waiter@nuqta.test', 'owner@nuqta.test', 'driver@nuqta.test', 'restaurant@nuqta.test'];
 
     public function handle(): int
     {
