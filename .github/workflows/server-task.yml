@@ -3,7 +3,7 @@ name: Server task
 # One-off jobs on the live server (pos.azoclinic.duckdns.org), started by hand from the Actions tab.
 #   demo:   load the demo shop (products, registers, cashier / manager / waiter accounts with random passwords,
 #           printed in this run's log and saved on the server in ~/nuqta-demo-accounts.txt)
-#   sample: sample stores, menus with photos and orders for the delivery app (market:sample);
+#   sample: sample stores, menus with photos, orders and two sellers for the delivery app (market:sample);
 #           password_hash is the bcrypt hash of the sample accounts' password
 #   sample-remove: take that sample away again
 #   status: containers, memory, disk and the app's last log lines

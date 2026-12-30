@@ -329,15 +329,39 @@ class MarketTest extends TestCase
         Setting::put(MarketSeeder::MADE, array_diff_key(Setting::get(MarketSeeder::MADE), ['workers' => 1]));
         $this->artisan('market:sample')->assertSuccessful();
         $this->assertSame([6, 6], [Worker::count(), ChannelOrder::count()]);
+        // Two sellers come with an empty store that customers do not see, and sign in with their phone.
+        $this->assertSame(2, Store::where('is_partner', true)->where('is_active', false)->count());
+        foreach (['07700000002', '07700000003'] as $phone) {
+            $this->postJson(route('api.v1.partner.auth.login'), ['phone' => $phone, 'password' => 'try-it-out', 'device_name' => 'test'])->assertCreated();
+        }
 
         $this->artisan('market:sample', ['--remove' => true])->assertSuccessful();
         $this->assertSame(0, Worker::count());
+        $this->postJson(route('api.v1.partner.auth.login'), ['phone' => '07700000002', 'password' => 'try-it-out', 'device_name' => 'test'])->assertUnprocessable();
         $this->assertSame([$own->id], Store::pluck('id')->all());
         $this->assertSame(0, ChannelOrder::count());
         $this->assertSame(0, MarketOrder::count());
         $this->assertFalse(password_verify('try-it-out', $driver->refresh()->password));
         $this->assertSame([], Storage::disk('public')->allFiles('market/sample'));
         $this->artisan('market:sample')->assertSuccessful(); // and it can come back
-        $this->assertSame(9, Store::count());
+        $this->assertSame(11, Store::count());
+    }
+
+    public function test_a_server_with_the_sample_gets_the_two_sellers_alone(): void
+    {
+        Storage::fake('public');
+        $this->artisan('market:sample')->assertSuccessful();
+        $this->artisan('market:sample', ['--remove' => true])->assertSuccessful();
+        $this->seed(MarketSeeder::class);
+        Setting::put(MarketSeeder::MADE, Setting::get(MarketSeeder::MADE) + ['workers' => []]);
+
+        $this->artisan('market:sample', ['--password-hash' => password_hash('sellers-only', PASSWORD_BCRYPT, ['cost' => 4])])->assertSuccessful();
+        $this->artisan('market:sample')->assertSuccessful();
+        $this->assertSame(10, Store::count());
+        $this->assertSame(0, ChannelOrder::count());
+        $token = $this->postJson(route('api.v1.partner.auth.login'), ['phone' => '07700000003', 'password' => 'sellers-only', 'device_name' => 'test'])->assertCreated()->json('token');
+        $store = Store::where('name', 'محل التجربة')->value('id');
+        $this->getJson("/api/v1/partner/stores/$store/menu", ['Authorization' => "Bearer $token"])->assertOk();
+        $this->assertFalse(password_verify('sellers-only', User::where('email', 'restaurant@nuqta.test')->value('password')));
     }
 }
