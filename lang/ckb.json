@@ -284,5 +284,7 @@
     "Turn it on": "کارای بکە",
     "Turn on the Google Drive API.": "Google Drive API کارا بکە.",
     "Waiting": "چاوەڕوان",
-    "role.seller": "خاوەن دوکان (ئەپ)"
+    "role.seller": "خاوەن دوکان (ئەپ)",
+    "Open in the browser": "لە وێبگەڕ بیکەرەوە",
+    "On iPhone: open it in Safari, tap Share, then “Add to Home Screen”. It then opens like any app.": "لە ئایفۆن: لە Safari بیکەرەوە، دەست لە هاوبەشکردن بدە، پاشان «زیادکردن بۆ شاشەی سەرەکی». وەک هەر ئەپێک دەکرێتەوە."
 }

@@ -372,5 +372,5 @@
     "Your commission": "عمولتك",
     "Your request was accepted": "انقبل طلبك",
     "waiting": "بالانتظار",
-    "Hello :name, your account in Wameed Partners is ready.\n1. Get the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "هلا :name، حسابك بتطبيق وميض شركاء جاهز.\n1. نزل التطبيق: :link\n2. اضغط \"أول مرة هنا\" واكتب رقم موبايلك وهذا الرمز: :code\n3. اختار كلمة سر خاصة بيك.\nالرمز يشتغل :days أيام. لا تنطيه لأحد."
+    "Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "هلا :name، حسابك بتطبيق وميض شركاء جاهز.\n1. افتح التطبيق: :link\n2. اضغط \"أول مرة هنا\" واكتب رقم موبايلك وهذا الرمز: :code\n3. اختار كلمة سر خاصة بيك.\nالرمز يشتغل :days أيام. لا تنطيه لأحد."
 }

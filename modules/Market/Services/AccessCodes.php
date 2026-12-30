@@ -5,6 +5,7 @@ namespace Modules\Market\Services;
 use App\Core\Audit\Audit;
 use App\Core\Permissions\Roles;
 use App\Models\User;
+use App\Support\AppReleases;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -75,7 +76,7 @@ class AccessCodes
     {
         $code = $this->issue($user);
         $phone = self::phoneOf($user);
-        $text = __("Hello :name, your account in Wameed Partners is ready.\n1. Get the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.", ['name' => $user->name, 'link' => url('/download'), 'code' => $code, 'days' => self::DAYS]);
+        $text = __("Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.", ['name' => $user->name, 'link' => AppReleases::web()['partner'] ?? url('/download'), 'code' => $code, 'days' => self::DAYS]);
 
         return ['name' => $user->name, 'phone' => $phone, 'code' => $code, 'link' => WhatsApp::link($phone, $text), 'days' => self::DAYS];
     }

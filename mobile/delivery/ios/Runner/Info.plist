@@ -33,6 +33,10 @@
 		<string>tel</string>
 		<string>https</string>
 	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>حتى نطبع على الطابعة الحرارية مال محلك.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>حتى نطبع على طابعة المحل بالواي فاي.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>حتى تصور مشكلة بطلبك أو أصناف محلك.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

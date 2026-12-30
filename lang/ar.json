@@ -284,5 +284,7 @@
     "Turn it on": "شغلها",
     "Turn on the Google Drive API.": "فعل Google Drive API.",
     "Waiting": "بالانتظار",
-    "role.seller": "صاحب محل (التطبيق)"
+    "role.seller": "صاحب محل (التطبيق)",
+    "Open in the browser": "افتحه بالمتصفح",
+    "On iPhone: open it in Safari, tap Share, then “Add to Home Screen”. It then opens like any app.": "بالآيفون: افتحه بـ Safari، اضغط زر المشاركة، بعدها \"إضافة إلى الشاشة الرئيسية\". يصير يفتح مثل أي تطبيق."
 }

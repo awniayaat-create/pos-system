@@ -8,6 +8,7 @@ import '../core/config.dart';
 import '../core/brand.dart';
 import '../core/ride.dart';
 import '../core/theme.dart';
+import '../core/wide.dart';
 import '../core/widgets.dart';
 import 'account.dart';
 import 'cart.dart';
@@ -28,6 +29,8 @@ class CustomerApp extends StatelessWidget {
           builder: (context) => MaterialApp(
             title: appName,
             debugShowCheckedModeBanner: false,
+            scrollBehavior: const AnyPointer(),
+            builder: (_, child) => Wide(name: appName, line: 'اللي تشتهيه يوصل لباب بيتك', child: child!),
             locale: const Locale('ar'),
             supportedLocales: const [Locale('ar')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -11,6 +11,8 @@ import '../core/config.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../core/pick.dart';
+import '../core/print/printer_page.dart';
+import '../core/print/slips.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../customer/addresses.dart';
@@ -951,7 +953,7 @@ class _DuesPageState extends State<DuesPage> {
     int n(String k) => (d![k] as num).round();
     final month = d == null ? null : '${d['month']}'.split('-').map(int.parse).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('مستحقاتي')),
+      appBar: AppBar(title: const Text('مستحقاتي'), actions: [if (d != null) IconButton(tooltip: 'اطبع الكشف', icon: const Icon(Icons.print_outlined), onPressed: () => printSlips(context, context.readWork.prefs, (p) => [duesSlip(context.readWork.stores.where((s) => s.id == widget.store).firstOrNull?.name ?? '', d, '${_months[month![1] - 1]} ${month[0]}', wide: !p.paper.roll)]))]),
       body: _error != null && d == null
           ? Blank(art: 'money', title: 'ما انفتح الحساب', text: _error!.message, action: 'حاول مرة ثانية', onAction: _load)
           : d == null

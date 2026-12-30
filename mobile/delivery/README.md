@@ -24,6 +24,8 @@ flutter build apk --release --flavor customer -t lib/main.dart --dart-define=DEM
 | `lib/customer`, `lib/partner` | the two apps; `state.dart` of each keeps what it knows |
 | `lib/demo` | the API answered inside the app from `assets/demo/demo.json` (a copy of the Market seeder's): orders move by themselves |
 | `tool/render_icons.dart` | draws all launcher icons from the mark: `flutter test tool/render_icons.dart` |
+| `lib/core/print` | receipts, kitchen slips and statements, drawn once for rolls and A4; the printer page |
+| `tool/web.sh` | both apps for the browser, as `/wameed/` and `/partners/` serve them |
 | `tool/ios_partner.sh` | turns the iPhone project into the partners' app before its build (CI) |
 
 Things to keep:

@@ -27,6 +27,8 @@ services:
       # The apps and the offline edition offered on /download (uploaded by .github/workflows/apps.yml
       # and offline-windows.yml to /home/ubuntu/nuqta/downloads).
       - ../../downloads:/var/www/html/public/downloads:ro
+      # The delivery apps for the browser (uploaded by .github/workflows/delivery-apps.yml).
+      - ../../webapps:/var/www/html/webapps:ro
   worker:
     <<: *app
     container_name: nuqta-worker

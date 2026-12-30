@@ -48,6 +48,18 @@ class DownloadsPageTest extends TestCase
             ->missing('releases.offline_server'));
     }
 
+    public function test_the_delivery_apps_open_in_the_browser_once_uploaded(): void
+    {
+        $this->get('/download')->assertInertia(fn (AssertableInertia $page) => $page->where('web', []));
+        File::ensureDirectoryExists(base_path('webapps/partners'));
+        File::put(base_path('webapps/partners/index.html'), 'x');
+        try {
+            $this->get('/download')->assertInertia(fn (AssertableInertia $page) => $page->where('web', ['partner' => url('partners').'/']));
+        } finally {
+            File::deleteDirectory(base_path('webapps'));
+        }
+    }
+
     public function test_nothing_published_yet_is_an_empty_list(): void
     {
         File::delete($this->dir.'/releases.json');

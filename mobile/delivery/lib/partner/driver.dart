@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/brand.dart';
 import '../core/format.dart';
 import '../core/models.dart';
+import '../core/print/printer_page.dart';
+import '../core/print/slips.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'app.dart';
@@ -262,7 +264,7 @@ class RunPage extends StatelessWidget {
     if (r == null) return Scaffold(appBar: AppBar(), body: const Blank(art: 'package', title: 'هذه التوصيلة مو عندك'));
     final done = r.deliveredAt != null;
     return Scaffold(
-      appBar: AppBar(title: Text('توصيلة ${r.number}')),
+      appBar: AppBar(title: Text('توصيلة ${r.number}'), actions: [IconButton(tooltip: 'اطبع الوصل', icon: const Icon(Icons.print_outlined), onPressed: () => printSlips(context, context.readWork.prefs, (_) => [runSlip(r)], restaurant: false))]),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 24), children: [
         Panel(
           color: r.toCollect == 0 ? c.success.withValues(alpha: .12) : c.brandSoft,

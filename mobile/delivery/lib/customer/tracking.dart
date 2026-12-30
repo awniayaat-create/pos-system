@@ -10,6 +10,8 @@ import '../core/api.dart';
 import '../core/format.dart';
 import '../core/map.dart';
 import '../core/models.dart';
+import '../core/print/printer_page.dart';
+import '../core/print/slips.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'cart.dart';
@@ -168,6 +170,7 @@ class _TrackingPageState extends State<TrackingPage> with WidgetsBindingObserver
                     _Details(o),
                     const SizedBox(height: 14),
                     if (phone != null) QuietButton(o.errand ? 'اتصل بينا' : 'اتصل بالمحل', icon: Icons.call_outlined, onTap: () => dial(context, phone)),
+                    if (o.stage != Stage.cancelled) ...[const SizedBox(height: 10), QuietButton('اطبع الوصل أو احفظه PDF', icon: Icons.print_outlined, onTap: () => printReceipt(context, context.readShop.prefs, orderSlip(o)))],
                     if (!o.active && o.storeId != null) ...[const SizedBox(height: 10), ReorderButton(o)],
                     if (o.storeId != null && o.stage != Stage.cancelled && shop.services.contains('repeat')) ...[const SizedBox(height: 10), QuietButton('كرره كل أسبوع', icon: Icons.event_repeat_rounded, onTap: () => go<void>(context, RepeatPage(o)))],
                     if (o.problem?['state'] != 'solved' && DateTime.now().difference(o.placedAt).inDays < 14) ...[const SizedBox(height: 10), QuietButton(o.problem == null ? 'عندي مشكلة' : 'ضيف على المشكلة', icon: Icons.report_gmailerrorred_rounded, onTap: _problem)],
