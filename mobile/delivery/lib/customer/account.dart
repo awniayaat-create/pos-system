@@ -9,6 +9,7 @@ import 'addresses.dart';
 import 'auth.dart';
 import 'cart.dart';
 import 'home.dart';
+import 'points.dart';
 import 'state.dart';
 
 class AccountPage extends StatelessWidget {
@@ -50,6 +51,7 @@ class AccountPage extends StatelessWidget {
           if (shop.signedIn)
             _Group([
               _Row('pin', 'عناويني', value: shop.addresses.isEmpty ? null : '${shop.addresses.length}', onTap: () => go<void>(context, const AddressesPage())),
+              if (shop.services.contains('points')) _Row('medal', 'نقاطي وأكوادي', value: shop.codes.isEmpty ? null : '${shop.codes.length}', onTap: () => go<void>(context, const PointsPage())),
               _Row('heart', 'المفضلة', value: shop.favorites.isEmpty ? null : '${shop.favorites.length}', onTap: () => go<void>(context, const FavoritesPage())),
             ]),
           _Group([

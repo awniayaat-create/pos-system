@@ -57,3 +57,6 @@ String count(int n, String one, String two, String few, String many) => switch (
 
 String itemsCount(int n) => count(n, 'صنف واحد', 'صنفين', 'أصناف', 'صنف');
 String minutesCount(int n) => count(n, 'دقيقة', 'دقيقتين', 'دقايق', 'دقيقة');
+
+/// 2026-05-07 → 7/5/2026, kept in its order inside Arabic text.
+String dateOf(String ymd) => '\u2066${ymd.split('-').reversed.map((p) => p.length > 2 ? p : '${int.parse(p)}').join('/')}\u2069';

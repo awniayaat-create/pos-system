@@ -10,6 +10,7 @@ use Modules\Channels\Data\ChannelOrderData;
 use Modules\Channels\Events\ChannelOrderChanged;
 use Modules\Market\Console\SampleMarket;
 use Modules\Market\Models\MarketOrder;
+use Modules\Market\Services\AppServices;
 use Modules\Market\Services\MarketChannel;
 use Modules\Market\Services\OrderView;
 
@@ -37,10 +38,22 @@ class MarketServiceProvider extends ModuleServiceProvider
         $settings->register('market.center_lng', 'Qalaa delivery app', 'number', 44.3922, 'Where the map opens: longitude');
         $settings->register('market.map_tiles', 'Qalaa delivery app', 'text', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'Map tiles address');
 
+        $settings->register('market.points', 'Qalaa delivery app', 'boolean', true, 'Points: each delivered order earns some, and they buy a free delivery');
+        $settings->register('market.points_per_order', 'Qalaa delivery app', 'number', 10, 'Points for each delivered order');
+        $settings->register('market.points_goal', 'Qalaa delivery app', 'number', 100, 'Points a free delivery costs');
+        $settings->register('market.wheel', 'Qalaa delivery app', 'boolean', true, 'Wheel of luck: one free turn a day');
+        $settings->register('market.code_days', 'Qalaa delivery app', 'number', 7, 'Days a won code works');
+        $settings->register('market.jobs', 'Qalaa delivery app', 'boolean', true, 'Job seekers: people offer their work, once you approve them');
+        $settings->register('market.join', 'Qalaa delivery app', 'boolean', true, 'Join us: drivers and shops apply from the app');
+
         // A cancelled order gives its code back.
         Event::listen(ChannelOrderChanged::class, function (ChannelOrderChanged $event) {
             if ($event->state === 'cancelled' && $event->channel === MarketChannel::CODE) {
                 MarketOrder::where('uuid', $event->uuid)->update(['coupon_id' => null]);
+            }
+            // Delivered, or paid at the register when the customer picks it up: whichever comes first counts, once.
+            if (in_array($event->state, ['delivered', 'paid'], true) && $event->channel === MarketChannel::CODE) {
+                $this->app->make(AppServices::class)->earn($event->uuid);
             }
         });
 

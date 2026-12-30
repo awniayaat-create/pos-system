@@ -18,6 +18,7 @@ use Modules\Market\Models\Banner;
 use Modules\Market\Models\Coupon;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Store;
+use Modules\Market\Models\Worker;
 use Modules\Market\Services\MarketChannel;
 
 /**
@@ -44,12 +45,29 @@ class SampleMarket extends Command
         ['حلويات القلعة', 'delivered', 70, [['كيكة شوكولاتة', 1]], null],
     ];
 
+    /** name, trade, city, age, years of experience, about */
+    private const WORKERS = [
+        ['سيف (نموذج)', 'electrician', 'كركوك، رحيم آوه', 34, 12, 'تأسيس كهرباء بيوت ومحلات، وتصليح أعطال ومولدات.'],
+        ['مروة (نموذج)', 'designer', 'كركوك، حي الواسطي', 26, 4, 'تصميم شعارات وإعلانات ومنشورات لصفحات المحلات.'],
+        ['حسين (نموذج)', 'cooling', 'كركوك، طريق بغداد', 41, 18, 'تصليح سبالت وثلاجات وتعبئة غاز، أجي للبيت.'],
+        ['نور (نموذج)', 'teacher', 'كركوك، حي القادسية', 29, 6, 'دروس رياضيات وفيزياء للمتوسطة والإعدادية.'],
+        ['ياسر (نموذج)', 'chauffeur', 'كركوك، شوراو', 38, 10, 'سايق خصوصي، عندي إجازة عمومي وأعرف كل المناطق.'],
+        ['زينب (نموذج)', 'cook', 'كركوك، حي النصر', 45, 20, 'أكلات بيتية وعزايم، دولمة وكبة وقوزي حسب الطلب.'],
+    ];
+
     public function handle(ChannelOrders $orders, ProductCatalog $catalog, CatalogExchange $exchange, MarketChannel $channel): int
     {
         if ($this->option('remove')) {
             return $this->remove($orders, $exchange);
         }
-        if (Setting::get(MarketSeeder::MADE)) {
+        if ($made = Setting::get(MarketSeeder::MADE)) {
+            // Loaded before the app had job seekers.
+            if (! isset($made['workers'])) {
+                DB::transaction(fn () => Setting::put(MarketSeeder::MADE, $made + ['workers' => $this->workers()]));
+                $this->info(count(self::WORKERS).' job seekers added.');
+
+                return self::SUCCESS;
+            }
             $this->info('The sample is already loaded.');
 
             return self::SUCCESS;
@@ -68,12 +86,18 @@ class SampleMarket extends Command
             $account = Account::firstOrCreate(['phone' => self::PHONE], ['name' => 'زبون تجريبي', 'password' => $password, 'verified_at' => now()]);
             $account->addresses()->firstOrCreate(['label' => 'البيت'], ['area' => 'حي الواسطي', 'details' => 'زقاق 12، دار 8', 'lat' => 35.4662, 'lng' => 44.3868, 'is_default' => true]);
             $uuids = $this->orders($account, $orders, $catalog, $channel);
-            Setting::put(MarketSeeder::MADE, Setting::get(MarketSeeder::MADE) + ['account' => $account->id, 'orders' => $uuids]);
+            Setting::put(MarketSeeder::MADE, Setting::get(MarketSeeder::MADE) + ['account' => $account->id, 'orders' => $uuids, 'workers' => $this->workers()]);
         });
         Audit::log('market.sample_loaded', null, ['by' => 'console']);
         $this->info(Store::count().' stores, '.count(self::ORDERS).' orders.');
 
         return self::SUCCESS;
+    }
+
+    /** Without phone numbers: nobody real is called about these. @return list<int> */
+    private function workers(): array
+    {
+        return array_map(fn ($w) => Worker::create(array_combine(['name', 'trade', 'city', 'age', 'experience', 'about'], $w) + ['state' => 'approved'])->id, self::WORKERS);
     }
 
     /** @return list<string> */
@@ -129,6 +153,7 @@ class SampleMarket extends Command
             Banner::whereIn('id', $made['banners'])->delete();
             Coupon::whereKey($made['coupon'] ?? 0)->delete();
             Store::whereIn('id', $made['stores'])->delete();
+            Worker::whereIn('id', $made['workers'] ?? [])->delete();
             Account::whereKey($made['account'] ?? 0)->delete();
             // Products stay switched off (a paid receipt may name them); the categories leave the register.
             [$categories, $products] = MarketSeeder::catalog();

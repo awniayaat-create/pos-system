@@ -138,7 +138,7 @@ class DemoServer implements Transport {
           'banners': _banners,
           'tags': {for (final s in _stores) ...(s['tags'] as List)}.toList(),
           'popular': _mixed([for (final s in _stores) _itemsOf(s).where((i) => i['popular'] == true).take(3).toList()]),
-          'config': {'currency': 'IQD', 'decimals': 0, 'support_phone': '07700000000', 'errands': true, 'map_tiles': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'center': [35.4681, 44.3922]},
+          'config': {'currency': 'IQD', 'decimals': 0, 'support_phone': '07700000000', 'errands': true, 'services': {'jobs': true, 'join': true, 'wheel': true, 'points': true}, 'map_tiles': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', 'center': [35.4681, 44.3922]},
         };
       case ['search']:
         final needle = _plain(q['q'] ?? '');
@@ -161,7 +161,7 @@ class DemoServer implements Transport {
           _orders.clear();
           _addresses.clear();
         }
-        return {'account': _account, 'addresses': _addresses, 'favorites': _favorites.toList()};
+        return {'account': _account, 'addresses': _addresses, 'favorites': _favorites.toList(), 'codes': _own};
       case ['logout']:
         return {'ok': true};
       case ['addresses', ...final rest]:
@@ -182,11 +182,91 @@ class DemoServer implements Transport {
         o['cancelled'] = now().toIso8601String();
         o['cancel_reason'] = b['reason'];
         return {'order': _live(o)};
+      case ['wheel']:
+        return {'prizes': _prizes, 'today': _spun, 'next_at': DateTime(now().year, now().month, now().day + 1).toUtc().toIso8601String(), 'code_days': 7};
+      case ['wheel', 'spin']:
+        if (_spun == null) {
+          final prize = _prizes[math.Random().nextInt(4) * 2 + 1]; // the demo is generous
+          final points = prize['points'] as int? ?? 0;
+          if (points > 0) _points.add({'points': points, 'reason': 'wheel', 'at': now().toUtc().toIso8601String()});
+          _spun = {'prize_id': prize['id'], 'label': prize['label'], 'kind': prize['kind'], 'points': points, 'code': prize['kind'] == 'code' ? _issue('توصيل مجاني') : null};
+        }
+        return {'spin': _spun, 'codes': _own};
+      case ['points']:
+        return _pointsNow();
+      case ['points', 'redeem']:
+        if ((_pointsNow()['balance'] as int) < 100) throw const _No('نقاطك بعدها ما تكفي.', 422, 'points');
+        _points.add({'points': -100, 'reason': 'reward', 'at': now().toUtc().toIso8601String()});
+        return {'code': _issue('توصيل مجاني بنقاطك'), ..._pointsNow()};
+      case ['workers']:
+        final needle = _plain(q['q'] ?? '');
+        return {
+          'workers': [for (final w in _workers) if ((q['trade'] == null || q['trade'] == w['trade']) && _plain('${w['name']} ${w['trade_label']} ${w['city']}').contains(needle)) w],
+          'more': false,
+          'trades': _trades(),
+          'offered': [for (final w in _workers) w['trade']],
+        };
+      case ['workers', _, 'contact']:
+        throw const _No('هذا ملف تجريبي وما بيه رقم هاتف.', 409);
+      case ['workers', _, 'report']:
+        return {'ok': true};
+      case ['worker']:
+        if (method == 'DELETE') _worker = null;
+        if (method == 'PUT') {
+          if (b['trade'] == null) throw const _No('اختار مهنتك', 422, 'trade');
+          if ((b['age'] as int? ?? 0) < 18) throw const _No('العمر لازم 18 أو أكثر', 422, 'age');
+          _worker = {...b, 'state': 'pending'};
+        }
+        return {'worker': _worker, 'trades': _trades()};
+      case ['applications']:
+        if (method == 'POST') {
+          if (b['kind'] == 'driver' && b['vehicle'] == null) throw const _No('اختار وسيلة النقل', 422, 'vehicle');
+          if (b['kind'] == 'store' && '${b['business'] ?? ''}'.isEmpty) throw const _No('اكتب اسم المحل', 422, 'business');
+          _joins
+            ..removeWhere((a) => a['kind'] == b['kind'])
+            ..insert(0, {...b, 'state': 'new'});
+        }
+        return {'applications': _joins};
       case ['orders', final uuid, 'rate']:
         final o = _order(uuid)..['stars'] = b['stars']..['driver_stars'] = b['driver_stars'];
         return {'order': _live(o)};
     }
     throw const _No('ما موجود', 404);
+  }
+
+  // ---- Services
+  static const _prizes = <Json>[
+    {'id': 1, 'label': 'حظ أوفر', 'kind': 'none'},
+    {'id': 2, 'label': '5 نقاط', 'kind': 'points', 'points': 5},
+    {'id': 3, 'label': 'حظ أوفر', 'kind': 'none'},
+    {'id': 4, 'label': 'توصيل مجاني', 'kind': 'code'},
+    {'id': 5, 'label': 'حظ أوفر', 'kind': 'none'},
+    {'id': 6, 'label': '10 نقاط', 'kind': 'points', 'points': 10},
+    {'id': 7, 'label': 'حظ أوفر', 'kind': 'none'},
+    {'id': 8, 'label': '20 نقطة', 'kind': 'points', 'points': 20},
+  ];
+  static const _workers = <Json>[
+    {'id': 1, 'name': 'سيف (نموذج)', 'trade': 'electrician', 'trade_label': 'كهربائي', 'city': 'كركوك، رحيم آوه', 'age': 34, 'experience': 12, 'about': 'تأسيس كهرباء بيوت ومحلات، وتصليح أعطال ومولدات.'},
+    {'id': 2, 'name': 'مروة (نموذج)', 'trade': 'designer', 'trade_label': 'مصمم گرافيك', 'city': 'كركوك، حي الواسطي', 'age': 26, 'experience': 4, 'about': 'تصميم شعارات وإعلانات ومنشورات لصفحات المحلات.'},
+    {'id': 3, 'name': 'حسين (نموذج)', 'trade': 'cooling', 'trade_label': 'فني تبريد وتكييف', 'city': 'كركوك، طريق بغداد', 'age': 41, 'experience': 18, 'about': 'تصليح سبالت وثلاجات وتعبئة غاز، أجي للبيت.'},
+    {'id': 4, 'name': 'نور (نموذج)', 'trade': 'teacher', 'trade_label': 'مدرس خصوصي', 'city': 'كركوك، حي القادسية', 'age': 29, 'experience': 6, 'about': 'دروس رياضيات وفيزياء للمتوسطة والإعدادية.'},
+  ];
+  Json? _spun, _worker;
+  final _joins = <Json>[];
+  final _own = <Json>[];
+  late final _points = <Json>[for (final d in const [2, 3, 5, 8, 9, 12, 15]) {'points': 10, 'reason': 'order', 'at': now().subtract(Duration(days: d)).toUtc().toIso8601String()}];
+
+  static List<Json> _trades() => [for (final w in _workers) {'key': w['trade'], 'label': w['trade_label']}, {'key': 'plumber', 'label': 'سباك'}, {'key': 'cook', 'label': 'طباخ'}, {'key': 'other', 'label': 'مهنة ثانية'}];
+
+  Json _issue(String title) {
+    final code = {'code': 'Q${1000 + _own.length}KRK', 'title': title, 'min_order': 0, 'ends_on': now().add(const Duration(days: 7)).toIso8601String().substring(0, 10)};
+    _own.add(code);
+    return code;
+  }
+
+  Json _pointsNow() {
+    final all = [for (final o in _orders) if (_live(o)['state'] == 'delivered') {'points': 10, 'reason': 'order', 'at': o['placed']}, ..._points]..sort((a, b) => '${b['at']}'.compareTo('${a['at']}'));
+    return {'balance': all.fold<int>(0, (s, p) => s + (p['points'] as int)), 'per_order': 10, 'goal': 100, 'code_days': 7, 'codes': _own, 'history': all};
   }
 
   Json _store(String id) => _stores.firstWhere((s) => '${s['id']}' == id, orElse: () => throw const _No('ما موجود', 404));
@@ -232,7 +312,11 @@ class DemoServer implements Transport {
     Json? coupon;
     String? wrong;
     if (code.isNotEmpty && !pickup) {
-      if (code != 'QALAA') {
+      final own = _own.where((c) => c['code'] == code).firstOrNull;
+      if (own != null) {
+        coupon = {'code': code, 'title': own['title']};
+        fee = 0;
+      } else if (code != 'QALAA') {
         wrong = 'هذا الكود غلط أو انتهى.';
       } else if (_codes.contains(code)) {
         wrong = 'استخدمت هذا الكود من قبل.';
@@ -266,7 +350,9 @@ class DemoServer implements Transport {
     if (!pickup && to == null) throw const _No('اختار عنوان التوصيل', 422);
     final quote = _quote(s, {...b, 'lat': to?['lat'], 'lng': to?['lng']});
     if (quote['problem'] case final Json problem) throw _No('${problem['message']}', 422, '${problem['reason']}');
-    if (quote['coupon'] != null) _codes.add('QALAA');
+    if (quote['coupon'] case final Json used) {
+      _own.any((c) => c['code'] == used['code']) ? _own.removeWhere((c) => c['code'] == used['code']) : _codes.add('QALAA');
+    }
     return _add({
       'kind': 'store',
       'store': {for (final k in ['id', 'name', 'art', 'color', 'phone', 'lat', 'lng']) k: s[k], 'logo': null},

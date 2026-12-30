@@ -1,0 +1,159 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import AdminLayout from '@/ui/layouts/AdminLayout.vue';
+import { UiBadge, UiButton, UiCard, UiEmptyState, UiIcon, UiInput, UiModal, UiPageHeader, UiSelect, UiStatCard, UiTable, UiToggle } from '@/ui/components';
+import { useTrans } from '@/Composables/useTrans';
+import { useMoney } from '@/Composables/useMoney';
+
+/** The app's services: who wants to join, who looks for work, and what the wheel of luck gives. */
+const props = defineProps({ applications: Array, workers: Array, prizes: Array, shown: Object, stats: Object });
+const { t } = useTrans();
+const { money } = useMoney();
+
+const waiting = computed(() => ({ join: props.applications.filter((a) => a.state === 'new').length, jobs: props.workers.filter((w) => w.state === 'pending').length }));
+const tab = ref(!waiting.value.join && waiting.value.jobs ? 'jobs' : 'join');
+const tabs = computed(() => [
+    { key: 'join', label: t('Join requests'), icon: 'handshake', count: waiting.value.join },
+    { key: 'jobs', label: t('Job seekers'), icon: 'briefcase', count: waiting.value.jobs },
+    { key: 'wheel', label: t('Wheel of luck'), icon: 'gift', count: 0 },
+]);
+const vehicles = computed(() => ({ motorcycle: t('Motorcycle'), car: t('Car'), tuktuk: t('Tuk-tuk'), bicycle: t('Bicycle') }));
+const kindLabels = computed(() => ({ restaurant: t('Restaurant'), market: t('Supermarket'), sweets: t('Sweets shop'), cafe: t('Café'), pharmacy: t('Pharmacy'), shop: t('Shop') }));
+const joinStates = computed(() => ({ new: [t('Waiting for a look'), 'warning'], contacted: [t('Contacted'), 'info'], accepted: [t('Accepted'), 'success'], rejected: [t('Refused'), 'neutral'] }));
+const workerStates = computed(() => ({ pending: [t('Waiting for a look'), 'warning'], approved: [t('Shown in the app'), 'success'], rejected: [t('Refused'), 'neutral'] }));
+
+const open = ref(null); // { type, row }
+const move = (name, row, state) => router.post(route(name, row.id), { state }, { preserveScroll: true, onSuccess: () => (open.value = null) });
+function destroy(name, row, question) {
+    if (confirm(question)) router.delete(route(name, row.id), { preserveScroll: true, onSuccess: () => (open.value = prize.value = null) });
+}
+
+// ---- the wheel ----
+const prize = ref(null);
+const blank = { label: '', kind: 'none', fee: 0, min_order: 0, points: 0, weight: 10, sort: 0, is_active: true };
+const form = useForm({ ...blank });
+const prizeKinds = computed(() => ({ none: t('Nothing (better luck next time)'), code: t('A delivery code'), points: t('Points') }));
+const total = computed(() => props.prizes.reduce((s, p) => s + (p.is_active ? p.weight : 0), 0));
+const chance = (p) => (p.is_active && total.value ? `${Math.round((p.weight / total.value) * 1000) / 10}%` : '—');
+function edit(row = null) {
+    prize.value = row ?? {};
+    form.clearErrors();
+    form.defaults(row ? Object.fromEntries(Object.keys(blank).map((k) => [k, row[k]])) : { ...blank, sort: props.prizes.length });
+    form.reset();
+}
+const save = () => form.post(route('admin.market.prizes.save', prize.value.id ?? undefined), { preserveScroll: true, onSuccess: () => (prize.value = null) });
+</script>
+
+<template>
+    <Head :title="t('App services')" />
+    <AdminLayout :title="t('App services')">
+        <UiPageHeader :title="t('App services')" :description="t('Requests to join, people looking for work, the wheel and points. Switch a service off in the settings.')">
+            <Link :href="route('admin.market.index')" class="inline-flex h-10 items-center rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">{{ t('Back') }}</Link>
+            <UiButton v-if="tab === 'wheel'" icon="plus" @click="edit()">{{ t('New prize') }}</UiButton>
+        </UiPageHeader>
+
+        <div class="mb-4 grid gap-3 sm:grid-cols-3">
+            <UiStatCard :label="t('Waiting for you')" :value="String(waiting.join + waiting.jobs)" icon="handshake" />
+            <UiStatCard :label="t('Turns of the wheel today')" :value="String(stats.spins)" icon="gift" />
+            <UiStatCard :label="t('Points customers hold')" :value="String(stats.points)" icon="star" />
+        </div>
+
+        <div class="mb-4 flex gap-2 overflow-x-auto">
+            <button v-for="x in tabs" :key="x.key" type="button" class="flex shrink-0 items-center gap-2 rounded-control px-4 py-2 text-sm font-medium" :class="tab === x.key ? 'bg-primary text-primary-fg' : 'bg-surface text-muted'" @click="tab = x.key">
+                <UiIcon :name="x.icon" :size="16" /> {{ x.label }} <span v-if="x.count" class="num opacity-70">{{ x.count }}</span>
+            </button>
+        </div>
+        <p v-if="!shown[tab]" class="mb-4 rounded-control bg-warning/10 px-4 py-3 text-sm text-warning">{{ t('Customers do not see this service now.') }}</p>
+
+        <UiCard v-if="tab === 'join'" :padded="false">
+            <UiTable :rows="applications" :columns="[{ key: 'name', label: t('Name') }, { key: 'what', label: t('Wants to join as') }, { key: 'date', label: t('Date') }, { key: 'state', label: t('Status') }]" @row-click="(row) => (open = { type: 'join', row })">
+                <template #cell-name="{ row }"><p class="font-medium">{{ row.name }}</p><p class="text-xs text-muted"><span class="num" dir="ltr">{{ row.phone }}</span> · {{ row.city }}</p></template>
+                <template #cell-what="{ row }">{{ row.kind === 'driver' ? `${t('Driver')} · ${vehicles[row.vehicle] ?? ''}` : `${row.business} · ${kindLabels[row.business_kind] ?? ''}` }}</template>
+                <template #cell-date="{ row }"><span class="num text-sm">{{ row.date }}</span></template>
+                <template #cell-state="{ row }"><UiBadge :tone="joinStates[row.state][1]">{{ joinStates[row.state][0] }}</UiBadge></template>
+                <template #empty><UiEmptyState icon="handshake" :title="t('No requests yet')" :description="t('Drivers and shops apply from “Join us” in the app.')" /></template>
+            </UiTable>
+        </UiCard>
+
+        <UiCard v-else-if="tab === 'jobs'" :padded="false">
+            <UiTable :rows="workers" :columns="[{ key: 'name', label: t('Name') }, { key: 'trade_label', label: t('Trade') }, { key: 'date', label: t('Date') }, { key: 'state', label: t('Status') }]" @row-click="(row) => (open = { type: 'jobs', row })">
+                <template #cell-name="{ row }"><p class="font-medium">{{ row.name }}</p><p class="text-xs text-muted">{{ row.city }}</p></template>
+                <template #cell-date="{ row }"><span class="num text-sm">{{ row.date }}</span></template>
+                <template #cell-state="{ row }"><div class="flex gap-1"><UiBadge :tone="workerStates[row.state][1]">{{ workerStates[row.state][0] }}</UiBadge><UiBadge v-if="row.reports" tone="danger">{{ t('Complaints') }} <span class="num">{{ row.reports }}</span></UiBadge></div></template>
+                <template #empty><UiEmptyState icon="briefcase" :title="t('Nobody has offered their work yet')" :description="t('People write their profile in the app; it shows once you approve it.')" /></template>
+            </UiTable>
+        </UiCard>
+
+        <UiCard v-else :padded="false">
+            <UiTable :rows="prizes" :columns="[{ key: 'label', label: t('Prize') }, { key: 'gives', label: t('Gives') }, { key: 'chance', label: t('Chance') }, { key: 'state', label: t('Status') }]" @row-click="edit">
+                <template #cell-label="{ row }"><p class="font-medium">{{ row.label }}</p></template>
+                <template #cell-gives="{ row }">
+                    <template v-if="row.kind === 'code'">{{ t('Delivery costs') }}: <span class="num">{{ row.fee ? money(row.fee) : t('Free') }}</span></template>
+                    <template v-else-if="row.kind === 'points'"><span class="num">{{ row.points }}</span> {{ t('Points') }}</template>
+                    <span v-else class="text-muted">—</span>
+                </template>
+                <template #cell-chance="{ row }"><span class="num">{{ chance(row) }}</span></template>
+                <template #cell-state="{ row }"><UiBadge :tone="row.is_active ? 'success' : 'neutral'">{{ row.is_active ? t('Active') : t('Off') }}</UiBadge></template>
+                <template #empty><UiEmptyState icon="gift" :title="t('The wheel has no prizes')" :description="t('It shows in the app once it has two slices or more.')" /></template>
+            </UiTable>
+        </UiCard>
+
+        <!-- one request or profile -->
+        <UiModal :model-value="!!open" :title="open?.row.name ?? ''" @update:model-value="open = null">
+            <dl v-if="open" class="grid grid-cols-2 gap-4 text-sm">
+                <div><dt class="text-muted">{{ t('Phone') }}</dt><dd><a v-if="open.row.phone" :href="`tel:${open.row.phone}`" class="num font-medium text-primary" dir="ltr">{{ open.row.phone }}</a><span v-else>—</span></dd></div>
+                <div><dt class="text-muted">{{ t('City') }}</dt><dd>{{ open.row.city }}</dd></div>
+                <div v-if="open.row.age"><dt class="text-muted">{{ t('Age') }}</dt><dd class="num">{{ open.row.age }}</dd></div>
+                <template v-if="open.type === 'jobs'">
+                    <div><dt class="text-muted">{{ t('Trade') }}</dt><dd>{{ open.row.trade_label }}</dd></div>
+                    <div><dt class="text-muted">{{ t('Years of experience') }}</dt><dd class="num">{{ open.row.experience }}</dd></div>
+                </template>
+                <template v-else-if="open.row.kind === 'driver'">
+                    <div><dt class="text-muted">{{ t('Vehicle') }}</dt><dd>{{ vehicles[open.row.vehicle] }}</dd></div>
+                    <div><dt class="text-muted">{{ t('Has delivered before') }}</dt><dd>{{ open.row.experienced ? t('Yes') : t('No') }}</dd></div>
+                </template>
+                <template v-else>
+                    <div><dt class="text-muted">{{ t('Store') }}</dt><dd>{{ open.row.business }}</dd></div>
+                    <div><dt class="text-muted">{{ t('Kind') }}</dt><dd>{{ kindLabels[open.row.business_kind] }}</dd></div>
+                </template>
+                <div v-if="open.row.about || open.row.note" class="col-span-2"><dt class="text-muted">{{ t('Notes') }}</dt><dd class="whitespace-pre-line">{{ open.row.about || open.row.note }}</dd></div>
+                <p v-if="open.type === 'join' && open.row.state === 'accepted'" class="col-span-2 rounded-control bg-success/10 px-4 py-3 text-success">{{ open.row.kind === 'driver' ? t('Now add them with the drivers, with a user account of their own.') : t('Now add their store and its menu in the delivery app page.') }}</p>
+            </dl>
+            <template #footer>
+                <template v-if="open?.type === 'join'">
+                    <UiButton v-if="open.row.state !== 'rejected'" variant="ghost" class="me-auto" @click="move('admin.market.applications.move', open.row, 'rejected')">{{ t('Refuse') }}</UiButton>
+                    <UiButton v-if="open.row.state === 'new'" variant="ghost" icon="phone" @click="move('admin.market.applications.move', open.row, 'contacted')">{{ t('Contacted') }}</UiButton>
+                    <UiButton v-if="open.row.state !== 'accepted'" icon="check" data-test="accept" @click="move('admin.market.applications.move', open.row, 'accepted')">{{ t('Accept') }}</UiButton>
+                </template>
+                <template v-else-if="open">
+                    <UiButton variant="ghost" icon="trash-2" class="me-auto" @click="destroy('admin.market.workers.destroy', open.row, t('Delete this profile?'))">{{ t('Delete') }}</UiButton>
+                    <UiButton v-if="open.row.state !== 'rejected'" variant="ghost" @click="move('admin.market.workers.move', open.row, 'rejected')">{{ t('Refuse') }}</UiButton>
+                    <UiButton v-if="open.row.state !== 'approved' || open.row.reports" icon="check" data-test="approve" @click="move('admin.market.workers.move', open.row, 'approved')">{{ t('Approve') }}</UiButton>
+                </template>
+            </template>
+        </UiModal>
+
+        <!-- prize -->
+        <UiModal :model-value="!!prize" :title="prize?.id ? prize.label : t('New prize')" @update:model-value="prize = null">
+            <form id="prize-form" class="space-y-4" @submit.prevent="save">
+                <UiInput v-model="form.label" :label="t('Words on the slice')" :error="form.errors.label" maxlength="40" required />
+                <UiSelect v-model="form.kind" :label="t('Gives')" :options="Object.entries(prizeKinds).map(([value, label]) => ({ value, label }))" />
+                <div v-if="form.kind === 'code'" class="grid grid-cols-2 gap-4">
+                    <UiInput v-model="form.fee" type="number" :label="t('Delivery costs')" :hint="t('0 = free delivery')" :error="form.errors.fee" />
+                    <UiInput v-model="form.min_order" type="number" :label="t('Smallest order')" :error="form.errors.min_order" />
+                </div>
+                <UiInput v-if="form.kind === 'points'" v-model="form.points" type="number" :label="t('Points')" :error="form.errors.points" />
+                <div class="grid grid-cols-2 gap-4">
+                    <UiInput v-model="form.weight" type="number" :label="t('Weight')" :hint="t('Against the other slices: twice the weight comes twice as often.')" :error="form.errors.weight" />
+                    <UiInput v-model="form.sort" type="number" :label="t('Place on the wheel')" :error="form.errors.sort" />
+                </div>
+                <UiToggle v-model="form.is_active" :label="t('Active')" />
+            </form>
+            <template #footer>
+                <UiButton v-if="prize?.id" variant="ghost" icon="trash-2" class="me-auto" @click="destroy('admin.market.prizes.destroy', prize, t('Delete this prize?'))">{{ t('Delete') }}</UiButton>
+                <UiButton type="submit" form="prize-form" icon="save" :loading="form.processing">{{ t('Save') }}</UiButton>
+            </template>
+        </UiModal>
+    </AdminLayout>
+</template>

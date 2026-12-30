@@ -36,6 +36,22 @@ class Account extends Model
         return $this->belongsToMany(Store::class, 'market_favorites', 'account_id', 'store_id');
     }
 
+    public function points(): HasMany
+    {
+        return $this->hasMany(Point::class);
+    }
+
+    public function balance(): int
+    {
+        return (int) $this->points()->sum('points');
+    }
+
+    /** Codes of their own that still work. @return list<array> */
+    public function codes(): array
+    {
+        return Coupon::where('account_id', $this->id)->whereDoesntHave('orders')->orderBy('ends_on')->get()->reject->isOver()->map->toApp()->values()->all();
+    }
+
     public function tokens(): HasMany
     {
         return $this->hasMany(AccountToken::class);

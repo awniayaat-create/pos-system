@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Modules\Market\Database\Seeders\MarketSeeder;
 use Modules\Market\Models\Banner;
 use Modules\Market\Models\Store;
+use Modules\Market\Services\AppServices;
 use Modules\Market\Services\Errands;
 use Modules\Market\Services\StoreMenu;
 
@@ -18,7 +19,7 @@ class BrowseController extends Controller
 {
     public function __construct(private StoreMenu $menu) {}
 
-    public function home(Request $request, Errands $errands): JsonResponse
+    public function home(Request $request, Errands $errands, AppServices $services): JsonResponse
     {
         [$lat, $lng] = $this->place($request);
         $stores = $this->stores($lat, $lng);
@@ -38,7 +39,7 @@ class BrowseController extends Controller
             'popular' => array_slice(array_merge(...$popular), 0, 16),
             'config' => [
                 'currency' => Money::currency(), 'decimals' => Money::decimals(), 'support_phone' => Setting::get('market.support_phone') ?: Setting::get('company.phone'),
-                'errands' => $errands->enabled(), 'photo_credits' => Setting::get(MarketSeeder::MADE) ? route('market.photos') : null, 'map_tiles' => Setting::get('market.map_tiles', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+                'errands' => $errands->enabled(), 'services' => $services->shown(), 'photo_credits' => Setting::get(MarketSeeder::MADE) ? route('market.photos') : null, 'map_tiles' => Setting::get('market.map_tiles', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
                 'center' => [(float) Setting::get('market.center_lat', 35.4681), (float) Setting::get('market.center_lng', 44.3922)],
             ],
         ]);

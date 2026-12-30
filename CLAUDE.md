@@ -89,6 +89,10 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   customer agreed to hold at the register (`Orders\Contracts\AgreedPrices`). Drivers' pool and place: `modules/Delivery`
   (`DriverTracking`). `flutter analyze && flutter test`; builds in `delivery-apps.yml`. See `docs/adr/0021-delivery-apps.md`.
 
+- The app's services (`Market`: `ServiceController`, `/admin/market/services`): points (`market_points` ledger, earned on the
+  `delivered`/`paid` event once per order), wheel of luck (`SpinWheel`: drawn on the server, once a day per phone number), own codes
+  (`market_coupons.account_id`), job seekers (approved first, phone only through `workers/{id}/contact`), join requests. Each has a `market.*` switch.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.

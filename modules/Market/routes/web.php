@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Market\Http\Controllers\AdminController;
 use Modules\Market\Http\Controllers\PhotoCreditsController;
+use Modules\Market\Http\Controllers\ServicesAdminController;
 
 Route::get('photo-credits', PhotoCreditsController::class)->name('market.photos');
 
@@ -17,4 +18,10 @@ Route::middleware(['auth', 'permission:market.manage'])->prefix('admin/market')-
     Route::delete('banners/{banner}', [AdminController::class, 'destroyBanner'])->name('banners.destroy');
     Route::post('coupons/{coupon?}', [AdminController::class, 'saveCoupon'])->whereNumber('coupon')->name('coupons.save');
     Route::delete('coupons/{coupon}', [AdminController::class, 'destroyCoupon'])->name('coupons.destroy');
+    Route::get('services', [ServicesAdminController::class, 'index'])->name('services');
+    Route::post('services/applications/{application}', [ServicesAdminController::class, 'application'])->name('applications.move');
+    Route::post('services/workers/{worker}', [ServicesAdminController::class, 'worker'])->name('workers.move');
+    Route::delete('services/workers/{worker}', [ServicesAdminController::class, 'destroyWorker'])->name('workers.destroy');
+    Route::post('services/prizes/{prize?}', [ServicesAdminController::class, 'savePrize'])->whereNumber('prize')->name('prizes.save');
+    Route::delete('services/prizes/{prize}', [ServicesAdminController::class, 'destroyPrize'])->name('prizes.destroy');
 });

@@ -5,7 +5,7 @@ namespace Modules\Market\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A code that lowers the delivery fee. */
+/** A code that lowers the delivery fee: anyone's, or one customer's own (won on the wheel, or bought with points). */
 class Coupon extends Model
 {
     protected $table = 'market_coupons';
@@ -25,5 +25,23 @@ class Coupon extends Model
     public function isOver(): bool
     {
         return ! $this->is_active || ($this->ends_on && $this->ends_on->toDateString() < now((string) config('pos.timezone'))->toDateString());
+    }
+
+    /** A code for one customer, used once. */
+    public static function issue(Account $account, string $title, int $fee, int $minOrder, int $days): self
+    {
+        do {
+            $code = 'Q'.substr(str_shuffle(str_repeat('ABCDEFGHJKMNPRSTUVWXYZ23456789', 3)), 0, 7);
+        } while (self::where('code', $code)->exists());
+
+        return self::create([
+            'code' => $code, 'title' => $title, 'fee' => $fee, 'min_order' => $minOrder, 'max_uses' => 1, 'per_account' => 1, 'account_id' => $account->id,
+            'ends_on' => now((string) config('pos.timezone'))->addDays($days)->toDateString(), 'is_active' => true,
+        ]);
+    }
+
+    public function toApp(): array
+    {
+        return ['code' => $this->code, 'title' => $this->title, 'min_order' => $this->min_order, 'ends_on' => $this->ends_on?->toDateString()];
     }
 }
