@@ -75,7 +75,7 @@ class AuthController extends Controller
     {
         $account = AuthenticateAccount::account($request);
 
-        return response()->json(['account' => $account->toApp(), 'addresses' => $account->addresses()->orderByDesc('is_default')->orderByDesc('id')->get()->map->toApp(), 'favorites' => $account->favorites()->pluck('market_stores.id')]);
+        return response()->json(['account' => $account->toApp(), 'addresses' => $account->addresses()->orderByDesc('is_default')->orderByDesc('id')->get()->map->toApp(), 'favorites' => $account->favorites()->pluck('market_stores.id'), 'codes' => $account->codes()]);
     }
 
     public function update(Request $request): JsonResponse

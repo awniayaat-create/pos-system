@@ -93,7 +93,7 @@ class Basket
     private function coupon(string $code, Store $store, int $subtotal, ?Account $account): array
     {
         $coupon = Coupon::where('code', mb_strtoupper(trim($code)))->lockForUpdate()->first();
-        if (! $coupon || $coupon->isOver()) {
+        if (! $coupon || $coupon->isOver() || ($coupon->account_id && $coupon->account_id !== $account?->id)) {
             return [null, __('This code is not valid or has ended.')];
         }
         if ($coupon->store_id && $coupon->store_id !== $store->id) {

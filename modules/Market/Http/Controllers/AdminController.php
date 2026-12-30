@@ -15,10 +15,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Market\Models\Account;
+use Modules\Market\Models\Application;
 use Modules\Market\Models\Banner;
 use Modules\Market\Models\Coupon;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Store;
+use Modules\Market\Models\Worker;
 use Modules\Market\Services\StoreMenu;
 
 /** Back office of the delivery app: its stores, banners and codes. */
@@ -35,11 +37,12 @@ class AdminController extends Controller
                 'min_order', 'delivery_fee', 'base_km', 'fee_per_km', 'max_km', 'free_over', 'prep_min', 'prep_max', 'sort',
             ]) + ['logo' => $s->logoUrl(), 'cover' => $s->coverUrl(), 'open' => $s->isOpen(), 'rating' => $s->rating(), 'rating_count' => $s->rating_count, 'user_ids' => $s->users->pluck('id')]),
             'banners' => Banner::orderBy('sort')->orderBy('id')->get()->map(fn (Banner $b) => $b->only(['id', 'title', 'subtitle', 'art', 'color', 'store_id', 'is_active', 'sort']) + ['image' => $b->imageUrl(), 'ends_on' => $b->ends_on?->toDateString()]),
-            'coupons' => Coupon::withCount('orders')->latest('id')->get()->map(fn (Coupon $c) => $c->only(['id', 'code', 'title', 'fee', 'min_order', 'store_id', 'max_uses', 'per_account', 'is_active', 'orders_count']) + ['ends_on' => $c->ends_on?->toDateString()]),
+            'coupons' => Coupon::whereNull('account_id')->withCount('orders')->latest('id')->get()->map(fn (Coupon $c) => $c->only(['id', 'code', 'title', 'fee', 'min_order', 'store_id', 'max_uses', 'per_account', 'is_active', 'orders_count']) + ['ends_on' => $c->ends_on?->toDateString()]),
             'categories' => array_map(fn ($c) => ['id' => $c['id'], 'name' => $c['name']], $catalog->posCatalog()['categories']),
             'users' => User::where('is_active', true)->orderBy('name')->get(['id', 'name', 'role'])->filter(fn (User $u) => $u->hasPermission('market.store'))->values(),
             'art' => self::ART,
             'kinds' => Store::KINDS,
+            'waiting' => Application::where('state', 'new')->count() + Worker::where('state', 'pending')->count(),
             'stats' => ['customers' => Account::count(), 'orders' => MarketOrder::where('created_at', '>=', now((string) config('pos.timezone'))->startOfDay()->utc())->count()],
         ]);
     }

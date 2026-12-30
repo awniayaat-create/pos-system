@@ -19,6 +19,7 @@ use Modules\Market\Models\Account;
 use Modules\Market\Models\Coupon;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Models\Store;
+use Modules\Market\Models\Worker;
 use Modules\Messaging\Contracts\MessageSender;
 use Modules\Orders\Models\Order;
 use Tests\Support\PosFixtures;
@@ -322,7 +323,15 @@ class MarketTest extends TestCase
         $this->assertTrue(password_verify('try-it-out', $driver->password));
         $this->assertNull($driver->pin);
 
+        $this->assertCount(6, $this->getJson(route('api.v1.market.workers.index'))->json('workers'));
+        // A server that loaded the sample before the app had job seekers gets them alone.
+        Worker::query()->delete();
+        Setting::put(MarketSeeder::MADE, array_diff_key(Setting::get(MarketSeeder::MADE), ['workers' => 1]));
+        $this->artisan('market:sample')->assertSuccessful();
+        $this->assertSame([6, 6], [Worker::count(), ChannelOrder::count()]);
+
         $this->artisan('market:sample', ['--remove' => true])->assertSuccessful();
+        $this->assertSame(0, Worker::count());
         $this->assertSame([$own->id], Store::pluck('id')->all());
         $this->assertSame(0, ChannelOrder::count());
         $this->assertSame(0, MarketOrder::count());

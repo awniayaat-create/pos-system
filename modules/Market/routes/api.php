@@ -7,6 +7,7 @@ use Modules\Market\Http\Controllers\AuthController;
 use Modules\Market\Http\Controllers\BrowseController;
 use Modules\Market\Http\Controllers\OrderController;
 use Modules\Market\Http\Controllers\PartnerController;
+use Modules\Market\Http\Controllers\ServiceController;
 use Modules\Market\Http\Middleware\AuthenticateAccount;
 use Modules\Market\Http\Middleware\MarketOpen;
 
@@ -26,6 +27,9 @@ Route::prefix('market')->name('market.')->middleware([MarketOpen::class, 'thrott
         Route::get('search', [BrowseController::class, 'search'])->name('search');
         Route::get('stores/{store}', [BrowseController::class, 'show'])->whereNumber('store')->name('stores.show');
         Route::post('stores/{store}/quote', [OrderController::class, 'quote'])->whereNumber('store')->name('quote');
+        Route::get('wheel', [ServiceController::class, 'wheel'])->name('wheel');
+        Route::get('points', [ServiceController::class, 'points'])->name('points');
+        Route::get('workers', [ServiceController::class, 'workers'])->name('workers.index');
         Route::post('errands/quote', [OrderController::class, 'errandQuote'])->name('errands.quote');
     });
 
@@ -34,6 +38,16 @@ Route::prefix('market')->name('market.')->middleware([MarketOpen::class, 'thrott
         Route::put('me', [AuthController::class, 'update'])->name('me.update');
         Route::delete('me', [AuthController::class, 'destroy'])->name('me.destroy');
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+        Route::post('wheel/spin', [ServiceController::class, 'spin'])->name('wheel.spin');
+        Route::post('points/redeem', [ServiceController::class, 'redeem'])->name('points.redeem');
+        // A number at a time, so the list cannot be copied off.
+        Route::post('workers/{worker}/contact', [ServiceController::class, 'contact'])->whereNumber('worker')->middleware('throttle:40,60,market-contact')->name('workers.contact');
+        Route::post('workers/{worker}/report', [ServiceController::class, 'report'])->whereNumber('worker')->name('workers.report');
+        Route::get('worker', [ServiceController::class, 'profile'])->name('worker.show');
+        Route::put('worker', [ServiceController::class, 'saveProfile'])->name('worker.save');
+        Route::delete('worker', [ServiceController::class, 'destroyProfile'])->name('worker.destroy');
+        Route::get('applications', [ServiceController::class, 'applications'])->name('applications.index');
+        Route::post('applications', [ServiceController::class, 'apply'])->middleware('throttle:20,60,market-apply')->name('applications.store');
         Route::post('addresses', [AccountController::class, 'storeAddress'])->name('addresses.store');
         Route::put('addresses/{address}', [AccountController::class, 'updateAddress'])->whereNumber('address')->name('addresses.update');
         Route::post('addresses/{address}/default', [AccountController::class, 'defaultAddress'])->whereNumber('address')->name('addresses.default');

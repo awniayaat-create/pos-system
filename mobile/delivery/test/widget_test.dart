@@ -9,6 +9,10 @@ import 'package:qalaa/core/widgets.dart';
 import 'package:qalaa/customer/app.dart';
 import 'package:qalaa/customer/auth.dart';
 import 'package:qalaa/customer/home.dart';
+import 'package:qalaa/customer/jobs.dart';
+import 'package:qalaa/customer/join.dart';
+import 'package:qalaa/customer/points.dart';
+import 'package:qalaa/customer/wheel.dart';
 import 'package:qalaa/customer/state.dart';
 import 'package:qalaa/demo/demo.dart';
 import 'package:qalaa/partner/app.dart';
@@ -124,6 +128,23 @@ void main() {
     });
   });
 
+  test('a code of their own lowers the delivery once, and an older server shows no services', () async {
+    final s = await shop(null, {'token': 'demo'});
+    await s.loadHome();
+    await s.loadMe();
+    await s.points();
+    for (var i = 0; i < 3 && s.codes.isEmpty; i++) {
+      final spin = await s.spin();
+      if ((spin['spin'] as Json)['kind'] != 'code') break;
+    }
+    expect(s.codes.length, lessThan(2)); // one turn a day, however often it is asked
+    final old = await shop(Fake((_, _, _) => (status: 200, body: {'stores': [], 'banners': [], 'popular': [], 'tags': [], 'config': {'center': [35.4, 44.3]}})));
+    await old.loadHome();
+    expect(old.loaded, isTrue);
+    expect(old.services, isEmpty);
+    expect(dateOf('2026-05-07'), contains('7/5/2026'));
+  });
+
   test('a token the server forgot signs the person out', () async {
     final s = await shop(Fake((_, _, _) => (status: 401, body: {'message': 'no'})), {'token': 'old'});
     expect(s.signedIn, isTrue);
@@ -185,12 +206,81 @@ void main() {
       await settle(t, 16);
       expect(find.text('أقل طلب'), findsOneWidget);
       final (store, menu) = (await t.runAsync(() => s.menu(3)))!;
-      s.setItemQuantity(store, menu.first.items.first, 2);
+      s
+        ..codes = [{'code': 'QWON2345', 'title': 'توصيل مجاني'}]
+        ..setItemQuantity(store, menu.first.items.first, 2);
       await settle(t);
       await t.tap(find.text('شوف السلة'));
       await settle(t, 16);
       expect(find.text('المجموع'), findsOneWidget);
       expect(find.text('كمل الطلب'), findsOneWidget);
+      await t.scrollUntilVisible(find.text('طبق توصيل مجاني'), 100, scrollable: find.byType(Scrollable).last);
+      await t.tap(find.text('طبق توصيل مجاني'));
+      await settle(t);
+      expect(s.code, 'QWON2345'); // one tap on a code they won
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await settle(t, 40);
+    });
+
+    testWidgets('services: the wheel, points, jobs, joining (text ×$scale)', (t) async {
+      phone(t, text: scale);
+      final s = (await t.runAsync(() async {
+        final s = await shop(null, {'welcomed': true, 'token': 'demo', 'theme': dark ? 'dark' : 'light'});
+        await s.loadHome();
+        await s.loadMe();
+        return s;
+      }))!;
+      expect(s.services, {'jobs', 'join', 'wheel', 'points'});
+      await t.pumpWidget(CustomerApp(s, opening: false));
+      await settle(t);
+      Future<void> open(String label, Type page) async {
+        await t.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
+        await settle(t);
+        await t.tap(find.text(label));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await settle(t, 16);
+        expect(find.byType(page), findsOneWidget);
+        expect(t.takeException(), isNull);
+      }
+
+      Future<void> back() async {
+        await t.tap(find.byType(BackButton).last);
+        await settle(t, 16);
+      }
+
+      await open('عجلة الحظ', WheelPage);
+      await t.tap(find.text('لف العجلة'));
+      await settle(t, 80);
+      expect(find.textContaining('مبروك'), findsOneWidget);
+      await t.tap(find.text('تمام'));
+      await settle(t, 16);
+      expect(find.text('لف العجلة'), findsNothing);
+      expect(find.textContaining('ربحت اليوم'), findsOneWidget);
+      await back();
+
+      await open('نقاطي', PointsPage);
+      expect(find.textContaining('نقطة برصيدك'), findsOneWidget);
+      await back();
+
+      await open('باحثون عن العمل', JobsPage);
+      await t.tap(find.text('كهربائي').last);
+      await settle(t, 16);
+      expect(find.text('اتصل'), findsOneWidget);
+      await t.tapAt(const Offset(180, 20));
+      await settle(t, 16);
+      await t.tap(find.text('اعرض شغلك هنا'));
+      await settle(t, 16);
+      await t.tap(find.text('أرسل الملف'));
+      await settle(t, 8);
+      expect(find.text('اختار مهنتك'), findsWidgets); // it says what is missing, in place
+      await back();
+      await back();
+
+      await open('انضم معنا', JoinPage);
+      await t.tap(find.text('مطعم أو محل'));
+      await settle(t);
+      expect(find.text('اسم المحل'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await settle(t, 40);

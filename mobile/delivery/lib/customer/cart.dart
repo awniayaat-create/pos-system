@@ -319,7 +319,7 @@ class _CodeBoxState extends State<_CodeBox> {
         ]),
       );
     }
-    return TextField(
+    final field = TextField(
       controller: _text,
       textInputAction: TextInputAction.done,
       onSubmitted: (v) => shop.setCode(v.trim()),
@@ -336,6 +336,24 @@ class _CodeBoxState extends State<_CodeBox> {
         ),
       ),
     );
+    if (shop.codes.isEmpty) return field;
+    // Codes won or bought with points: one tap instead of typing.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      field,
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final own in shop.codes)
+          Pressable(
+            haptic: true,
+            onTap: () {
+              FocusScope.of(context).unfocus();
+              _text.text = '${own['code']}';
+              shop.setCode('${own['code']}');
+            },
+            child: Tag('طبق ${own['title']}', icon: Icons.redeem_rounded, color: c.success),
+          ),
+      ]),
+    ]);
   }
 }
 

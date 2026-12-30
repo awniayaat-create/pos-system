@@ -7,7 +7,7 @@ import { useTrans } from '@/Composables/useTrans';
 import { useMoney } from '@/Composables/useMoney';
 
 /** The customers' delivery app: its stores (each sells some categories of the catalog), banners and codes. */
-const props = defineProps({ stores: Array, banners: Array, coupons: Array, categories: Array, users: Array, art: Array, kinds: Array, stats: Object });
+const props = defineProps({ stores: Array, banners: Array, coupons: Array, categories: Array, users: Array, art: Array, kinds: Array, stats: Object, waiting: Number });
 const { t } = useTrans();
 const { money } = useMoney();
 const tab = ref('stores');
@@ -92,6 +92,9 @@ function saveCoupon() {
     <Head :title="t('Qalaa delivery app')" />
     <AdminLayout :title="t('Qalaa delivery app')">
         <UiPageHeader :title="t('Qalaa delivery app')" :description="t('What customers see in the delivery app. Orders reach the cashier’s delivery board, the kitchen and the drivers like any delivery order.')">
+            <Link :href="route('admin.market.services')" class="inline-flex h-10 items-center gap-2 rounded-control border border-line px-4 text-sm font-medium hover:bg-ink/5">
+                <UiIcon name="handshake" :size="16" /> {{ t('App services') }} <UiBadge v-if="waiting" tone="warning"><span class="num">{{ waiting }}</span></UiBadge>
+            </Link>
             <UiButton v-if="tab === 'stores'" icon="plus" data-test="new-store" @click="editStore()">{{ t('New store') }}</UiButton>
             <UiButton v-else-if="tab === 'banners'" icon="plus" @click="editBanner()">{{ t('New banner') }}</UiButton>
             <UiButton v-else icon="plus" @click="editCoupon()">{{ t('New code') }}</UiButton>

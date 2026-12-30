@@ -10,6 +10,7 @@ import '../core/widgets.dart';
 import 'addresses.dart';
 import 'auth.dart';
 import 'errand.dart';
+import 'services.dart';
 import 'state.dart';
 import 'store_page.dart';
 import 'tracking.dart';
@@ -84,6 +85,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
+            if (!filtering && shop.services.isNotEmpty) const SliverToBoxAdapter(child: ServicesRow()),
             if (!filtering && shop.popular.isNotEmpty) ...[
               const SliverToBoxAdapter(child: Heading('الناس تطلب هسه')),
               SliverToBoxAdapter(

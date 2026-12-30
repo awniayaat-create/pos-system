@@ -57,11 +57,16 @@ class Shop extends ChangeNotifier {
   List<Address> addresses = [];
   Set<int> favorites = {};
 
+  /// Delivery codes of their own: won on the wheel, or bought with points.
+  List<Json> codes = [];
+  void _setCodes(Object? rows) => codes = [for (final c in (rows as List?) ?? const []) c as Json];
+
   Future<void> loadMe() async {
     if (!signedIn) return;
     final me = await api.get('market/me');
     _setAccount(me['account'] as Json);
     favorites = {for (final f in me['favorites'] as List) f as int};
+    _setCodes(me['codes']);
     _setAddresses(me['addresses']);
   }
 
@@ -114,6 +119,7 @@ class Shop extends ChangeNotifier {
     name = phone = '';
     addresses = [];
     favorites = {};
+    codes = [];
     orders = null;
     _addressId = null;
     notifyListeners();
@@ -177,6 +183,9 @@ class Shop extends ChangeNotifier {
   bool loaded = false;
   ApiError? homeError;
   bool errands = true;
+
+  /// The services the shop has switched on: jobs, join, wheel, points.
+  Set<String> services = {};
   String mapTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   /// Where the sample photos are credited, while the shop shows them.
   String? photoCredits;
@@ -195,6 +204,7 @@ class Shop extends ChangeNotifier {
       final config = h['config'] as Json;
       moneyDecimals = config['decimals'] as int? ?? 0;
       errands = config['errands'] == true;
+      services = {for (final e in ((config['services'] as Json?) ?? const {}).entries) if (e.value == true) e.key};
       mapTiles = '${config['map_tiles']}';
       supportPhone = config['support_phone'] as String?;
       photoCredits = config['photo_credits'] as String?;
@@ -297,6 +307,8 @@ class Shop extends ChangeNotifier {
       'total': total,
     };
     final order = Order((await api.post('market/stores/${cartStore!.id}/orders', body))['order'] as Json);
+    final used = code.toUpperCase();
+    codes = [for (final c in codes) if (c['code'] != used) c];
     clearCart();
     _keep(order);
     return order;
@@ -368,7 +380,12 @@ class Shop extends ChangeNotifier {
     return o;
   }
 
-  Future<Order> cancel(String uuid, String reason) async => _kept(await api.post('market/orders/$uuid/cancel', {'reason': reason}));
+  Future<Order> cancel(String uuid, String reason) async {
+    final order = _kept(await api.post('market/orders/$uuid/cancel', {'reason': reason}));
+    unawaited(loadMe().catchError((_) {})); // its code comes back
+    return order;
+  }
+
   Future<Order> rate(String uuid, int stars, int? driver, String comment) async => _kept(await api.post('market/orders/$uuid/rate', {'stars': stars, 'driver_stars': driver, 'comment': comment.isEmpty ? null : comment}));
   Order _kept(Json answer) {
     final o = Order(answer['order'] as Json);
@@ -377,6 +394,16 @@ class Shop extends ChangeNotifier {
   }
 
   Future<Order> sendErrand(Json body) async => _kept(await api.post('market/errands', body));
+
+  // ---- Services
+  Future<Json> spin() async => _withCodes(await api.post('market/wheel/spin'));
+  Future<Json> points() async => _withCodes(await api.get('market/points'));
+  Future<Json> redeem() async => _withCodes(await api.post('market/points/redeem'));
+  Json _withCodes(Json answer) {
+    _setCodes(answer['codes']);
+    notifyListeners();
+    return answer;
+  }
 }
 
 class ShopScope extends InheritedNotifier<Shop> {

@@ -23,3 +23,15 @@ menus come from the catalog, and an order from the app reaches the kitchen, the 
 - The apps poll (5 to 15 seconds). Push notifications need the owner's Firebase project; the stores need Play and Apple accounts.
 - A promotion added at the register can lower a total below what the app said, never raise it.
 - Cash only for now. Wallets (`modules/Wallets`) can be added at checkout later.
+
+## Addition: the app's services (2026-12-30)
+
+- **Points** are a ledger (`market_points`); the balance is its sum. An order earns once, when it is delivered or paid at the register,
+  whichever comes first (unique `order_uuid`). Enough points buy a free delivery code. They are apart from `modules/Loyalty`, whose
+  points are money off at the register for customers the cashier knows.
+- **Wheel of luck**: the server draws by weight and the phone only shows it. One turn a day per phone number (its hash), so remaking
+  an account does not give another. Prizes are delivery codes or points: food prices stay as the register knows them. No purchase is needed.
+- **Codes of one customer** are ordinary coupons with `account_id`, used once; a cancelled order gives them back.
+- **Job seekers** are 18 or older and show only once a manager approves; every change is looked at again. The phone number is not in the
+  list: a signed-in customer asks for one at a time, with a limit per hour. Customers can report a profile.
+- **Join us** collects requests from drivers and shops. Accepting one does not make an account: a manager adds the driver or the store.
