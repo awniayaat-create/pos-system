@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/format.dart';
+import '../core/ride.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'home.dart';
@@ -98,7 +99,7 @@ class Loaded extends StatelessWidget {
   Widget build(BuildContext context) {
     if (data case final data?) return builder(data);
     if (error case final e?) return Blank(art: 'offline', title: 'ما وصلنا للخادم', text: e.message, action: 'حاول مرة ثانية', onAction: retry);
-    return Shimmer(child: ListView(physics: const NeverScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [for (final h in const [70.0, 120.0, 120.0, 120.0, 120.0]) Padding(padding: const EdgeInsets.only(bottom: 14), child: Bone(height: h, radius: 20))]));
+    return const Center(child: RideLoader());
   }
 }
 

@@ -49,3 +49,5 @@ menus come from the catalog, and an order from the app reaches the kitchen, the 
 - **Weekly orders** (`market_repeats`, `market:repeats` every 5 minutes): placed one hour ahead. A higher total than agreed is
   never ordered: the customer is told and agrees to the new one first.
 - **Notices** (`market_notices`) are kept on the server and shown in the app while it is open. They are what a push would carry later.
+- **The courier and the letter** (`mobile/delivery/lib/core/ride.dart`): one drawing in code, used by the opening (3 seconds, a tap skips it), the
+  waiting page (`RideLoader`) and the cover while an order is sent (`RideCover`). With reduced motion it stands still.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/brand.dart';
+import '../core/ride.dart';
 import '../core/config.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -49,7 +50,7 @@ class _StartState extends State<_Start> {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 420),
       child: !_opened
-          ? Opening(name: partnerName, subtitle: 'للسواق والمطاعم', onDone: () => setState(() => _opened = true))
+          ? Opening(subtitle: 'شركاء، للسواق والمطاعم', onDone: () => setState(() => _opened = true))
           : !work.signedIn
               ? const SignIn()
               : work.isDriver

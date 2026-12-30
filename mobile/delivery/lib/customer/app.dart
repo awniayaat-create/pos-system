@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/config.dart';
 import '../core/brand.dart';
+import '../core/ride.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'account.dart';

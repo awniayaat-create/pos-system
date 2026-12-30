@@ -5,6 +5,7 @@ import 'package:qalaa/core/api.dart';
 import 'package:qalaa/core/bell.dart';
 import 'package:qalaa/core/format.dart';
 import 'package:qalaa/core/models.dart';
+import 'package:qalaa/core/ride.dart';
 import 'package:qalaa/core/theme.dart';
 import 'package:qalaa/core/widgets.dart';
 import 'package:qalaa/customer/app.dart';
@@ -408,6 +409,29 @@ void main() {
       }
     });
   }
+
+  testWidgets('the opening ends by itself, at once on a tap, and stands still when asked to', (t) async {
+    phone(t);
+    var done = 0;
+    Future<void> open({bool still = false}) => t.pumpWidget(MaterialApp(key: UniqueKey(), theme: appTheme(Brightness.light), home: MediaQuery(data: MediaQueryData(disableAnimations: still), child: Opening(onDone: () => done++))));
+    await open();
+    for (var i = 0; i < 25; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+    }
+    expect(done, 0);
+    await settle(t, 6);
+    expect(done, 1);
+    await open();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byType(Opening));
+    expect(done, 2);
+    await settle(t, 30);
+    expect(done, 2); // once each time
+    await open(still: true);
+    await t.pump(const Duration(milliseconds: 800));
+    expect(done, 3);
+  });
 
   testWidgets('sliding halfway does nothing, all the way does it', (t) async {
     var done = 0;

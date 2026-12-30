@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/brand.dart';
 import '../core/api.dart';
 import '../core/format.dart';
+import '../core/ride.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'auth.dart';
@@ -154,7 +155,7 @@ class _WheelPageState extends State<WheelPage> with SingleTickerProviderStateMix
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.1), radius: 1.05, colors: [Color(0xFF2B46D8), Color(0xFF17256F), Color(0xFF0A0F2B)], stops: [0, .55, 1])),
         child: _data == null
-            ? (_error == null ? const Center(child: CircularProgressIndicator(color: Colors.white)) : ColoredBox(color: context.c.bg, child: Loaded(data: null, error: _error, retry: _load, builder: (_) => const SizedBox())))
+            ? (_error == null ? const Center(child: RideLoader(onBrand: true)) : ColoredBox(color: context.c.bg, child: Loaded(data: null, error: _error, retry: _load, builder: (_) => const SizedBox())))
             : Stack(fit: StackFit.expand, children: [
                 SafeArea(
                   child: Column(children: [

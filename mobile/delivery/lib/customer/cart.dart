@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/models.dart';
+import '../core/ride.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'addresses.dart';
@@ -517,7 +518,10 @@ class _CheckoutPageState extends State<CheckoutPage> with _Quoting {
     final q = quote;
     final address = shop.addresses.isEmpty ? null : shop.address;
     final waiting = !_pickup && address == null;
-    return Scaffold(
+    return RideCover(
+      on: _sending,
+      text: 'نوصل طلبك للمحل',
+      child: Scaffold(
       appBar: AppBar(title: const Text('تأكيد الطلب')),
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 6, 20, 24), children: [
         Segments(labels: const ['توصيل', 'أستلمه من المحل'], value: _pickup ? 1 : 0, onChanged: (v) {
@@ -575,6 +579,7 @@ class _CheckoutPageState extends State<CheckoutPage> with _Quoting {
           onTap: waiting ? () => go<void>(context, AddressPage(address: shop.guestSpot)) : quoteError != null || q?.problem != null || quoting ? null : _send,
         ),
       ),
+    ),
     );
   }
 }
