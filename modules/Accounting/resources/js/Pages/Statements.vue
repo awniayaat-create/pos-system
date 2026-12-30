@@ -29,7 +29,7 @@ const print = () => window.print();
             <UiButton type="submit">{{ t('Show') }}</UiButton>
         </form>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Income')" :value="money(pnl.total_income)" icon="trending-up" tone="success" />
             <UiStatCard :label="t('Expenses')" :value="money(pnl.total_expense)" icon="receipt-text" tone="warning" />
             <UiStatCard :label="pnl.net >= 0 ? t('Net profit') : t('Net loss')" :value="money(pnl.net)" icon="scale" :tone="pnl.net >= 0 ? 'primary' : 'danger'" />

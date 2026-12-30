@@ -9,6 +9,6 @@
         { "key": "serials.manage", "defaults": ["manager", "stock_keeper"] }
     ],
     "menu": [
-        { "key": "serials", "route": "admin.serials.index", "label": "Serial numbers & warranty", "icon": "scan-line", "group": "catalog", "permission": "serials.manage", "order": 45 }
+        { "key": "serials", "route": "admin.serials.index", "label": "Serial numbers & warranty", "icon": "scan-line", "group": "inventory", "permission": "serials.manage", "order": 30 }
     ]
 }

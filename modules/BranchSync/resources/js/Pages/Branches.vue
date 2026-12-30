@@ -77,7 +77,7 @@ async function copy(text) {
         <UiPageHeader :title="t('Branches')" :description="t('Shops that send their sales and stock to this server, and take its products and prices.')">
             <UiButton v-if="canManage" icon="plus" @click="adding = true">{{ t('Add a branch') }}</UiButton>
         </UiPageHeader>
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Sales today, all branches')" :value="money(totals.today)" icon="banknote" tone="primary" />
             <UiStatCard :label="t('Last 7 days')" :value="money(totals.week)" icon="chart-column" tone="info" />
             <UiStatCard :label="t('Not heard from')" :value="String(totals.offline)" icon="wifi-off" :tone="totals.offline ? 'danger' : 'success'" :hint="t('No contact for 15 minutes')" />

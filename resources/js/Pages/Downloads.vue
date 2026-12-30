@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { UiIcon } from '@/ui/components';
+import { UiIcon, UiMark } from '@/ui/components';
 import { useTrans } from '@/Composables/useTrans';
 
 const props = defineProps({ releases: Object, web: { type: Object, default: () => ({}) } });
@@ -33,7 +33,7 @@ const setLocale = (locale) => router.post(route('locale.update'), { locale }, { 
     <div class="min-h-screen bg-bg">
         <header class="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
             <Link href="/" class="flex items-center gap-2 font-semibold">
-                <span class="flex h-9 w-9 items-center justify-center rounded-card bg-primary text-primary-fg"><UiIcon name="store" :size="18" /></span>
+                <span class="flex h-10 w-10 items-center justify-center rounded-control bg-wall text-wall-fg"><UiMark :size="28" /></span>
                 {{ page.props.app?.name || 'Nuqta POS' }}
             </Link>
             <div class="flex gap-1 text-sm">

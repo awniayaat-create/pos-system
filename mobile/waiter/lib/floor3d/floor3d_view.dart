@@ -344,7 +344,7 @@ IconData markerIcon(String type) => switch (type) {
 
 /// Draws the floor: planks and grid, state rings, then every visible face far to near.
 class FloorPainter extends CustomPainter {
-  FloorPainter(this.scene, this.camera, {this.pulse = 0, this.primary = const Color(0xFF4F46E5)});
+  FloorPainter(this.scene, this.camera, {this.pulse = 0, this.primary = const Color(0xFF2340D9)});
   final FloorScene scene;
   final OrbitCamera camera;
   final double pulse;

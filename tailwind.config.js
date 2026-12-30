@@ -26,7 +26,13 @@ export default {
                 line: token('border'),
                 ink: token('text'),
                 muted: token('muted'),
+                gold: { DEFAULT: token('gold'), fg: token('gold-fg') },
+                wall: { DEFAULT: token('wall'), 2: token('wall-2'), fg: token('wall-fg'), muted: token('wall-muted') },
+                spark: token('spark'),
+                hue: Object.fromEntries(['blue', 'orange', 'green', 'violet', 'teal', 'rose', 'slate'].map((h) => [h, token(`hue-${h}`)])),
             },
+            // Fills under white text; as text these colours are lighter at night.
+            backgroundColor: { success: token('success-fill'), danger: token('danger-fill'), warning: token('warning-fill') },
             borderRadius: {
                 control: 'var(--radius-control)',
                 card: 'var(--radius-card)',
@@ -37,8 +43,13 @@ export default {
             },
             minHeight: { touch: 'var(--touch-target)' },
             minWidth: { touch: 'var(--touch-target)' },
+            keyframes: {
+                rise: { from: { opacity: 0, transform: 'translateY(10px)' } },
+                pop: { from: { opacity: 0, transform: 'scale(.8)' } },
+            },
+            animation: { rise: 'rise .35s cubic-bezier(.2,.7,.2,1) backwards', pop: 'pop .3s cubic-bezier(.3,1.5,.5,1) backwards' },
             fontFamily: {
-                sans: ['Inter', '"IBM Plex Sans Arabic"', ...defaultTheme.fontFamily.sans],
+                sans: ['"IBM Plex Sans Arabic"', 'Inter', ...defaultTheme.fontFamily.sans],
             },
         },
     },

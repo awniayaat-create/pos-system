@@ -5,7 +5,7 @@ defineProps({ title: String, description: String });
 <template>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold tracking-tight text-ink">{{ title }}</h1>
+            <h1 class="text-2xl font-bold text-ink">{{ title }}</h1>
             <p v-if="description" class="mt-1 text-sm text-muted">{{ description }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2"><slot /></div>

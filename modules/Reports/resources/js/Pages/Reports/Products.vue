@@ -48,7 +48,7 @@ const columns = computed(() => [
             <UiSelect v-model="extra.category" :options="categories" :placeholder="t('All categories')" :label="t('Category')" class="w-48" />
         </ReportFilters>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Net sales')" :value="f.money(totals.net)" icon="banknote" :hint="t('Before tax')" />
             <UiStatCard :label="t('Products sold')" :value="String(rows.length)" icon="package" tone="info" />
             <UiStatCard v-if="canProfit" :label="t('Gross profit')" :value="f.money(totals.profit)" icon="trending-up" tone="success" />

@@ -49,7 +49,7 @@ const monthColumns = computed(() => [
 
         <ReportFilters ref="filterBar" :filters="filters" :registers="registers" route-name="admin.reports.taxes" class="mb-6" />
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Net before tax')" :value="f.money(summary.net)" icon="banknote" />
             <UiStatCard :label="t('Tax')" :value="f.money(summary.tax)" icon="landmark" tone="info" />
             <UiStatCard :label="t('Sales')" :value="f.money(summary.total)" icon="receipt" tone="success" :hint="t('After refunds, tax included')" />

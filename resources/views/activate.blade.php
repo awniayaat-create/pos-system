@@ -6,7 +6,7 @@
     <title>{{ __('Activate the system') }} - {{ \App\Models\Setting::get('company.name', config('app.name')) }}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
-        :root { color-scheme: light dark; --bg: #f3f4fb; --card: #fff; --text: #1f2937; --muted: #6b7280; --border: #d1d5db; --accent: #4f46e5; --red: #dc2626; }
+        :root { color-scheme: light dark; --bg: #f3f4fb; --card: #fff; --text: #1f2937; --muted: #6b7280; --border: #d1d5db; --accent: #2340d9; --red: #dc2626; }
         @media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --card: #1e293b; --text: #e5e7eb; --muted: #94a3b8; --border: #334155; --accent: #818cf8; } }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--text); font-family: Tahoma, "Segoe UI", sans-serif; }

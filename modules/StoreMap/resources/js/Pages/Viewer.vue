@@ -67,7 +67,7 @@ const steps = computed(() => [
 <template>
     <Head :title="t('Store map')" />
     <div class="flex h-screen flex-col bg-bg text-ink">
-        <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
+        <header class="on-wall flex shrink-0 flex-wrap items-center gap-2 bg-wall px-3 py-2">
             <Link :href="route('dashboard')" class="rounded-control p-2 hover:bg-ink/5" :title="t('Back office')"><UiIcon name="arrow-left" class="rtl:rotate-180" /></Link>
             <h1 class="me-2 font-semibold">{{ t('Store map') }}</h1>
             <div v-if="map.areas.length > 1" class="flex gap-1">
@@ -78,7 +78,7 @@ const steps = computed(() => [
                     @click="areaId = a.id"
                 >{{ a.name }}</button>
             </div>
-            <StoreFinder :map="map" :find-url="route('storemap.find')" class="order-last w-full sm:order-none sm:ms-auto sm:w-96" @show="show" />
+            <StoreFinder :map="map" :find-url="route('storemap.find')" class="on-surface order-last w-full text-ink sm:order-none sm:ms-auto sm:w-96" @show="show" />
             <button v-if="area" type="button" class="flex items-center gap-1 rounded-control px-2 py-1.5 text-xs font-medium text-muted hover:bg-ink/5" @click="touring = true">
                 <UiIcon name="circle-help" :size="15" />{{ t('How it works') }}
             </button>

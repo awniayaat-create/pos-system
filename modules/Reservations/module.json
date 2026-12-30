@@ -9,6 +9,6 @@
         { "key": "reservations.manage", "defaults": ["manager", "cashier", "waiter"] }
     ],
     "menu": [
-        { "key": "reservations", "route": "admin.reservations.index", "label": "Reservations", "icon": "calendar-check", "group": "restaurant", "permission": "reservations.manage", "order": 5 }
+        { "key": "reservations", "route": "admin.reservations.index", "label": "Reservations", "icon": "calendar-check", "group": "restaurant", "permission": "reservations.manage", "order": 10 }
     ]
 }

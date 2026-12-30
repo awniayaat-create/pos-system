@@ -42,7 +42,7 @@ const groupColumns = computed(() => [
 
         <ReportFilters ref="filterBar" :filters="filters" :registers="registers" route-name="admin.reports.sales" class="mb-6" />
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="ui-stats mb-6 sm:grid-cols-2 xl:grid-cols-4">
             <UiStatCard :label="t('Sales')" :value="f.money(summary.total)" icon="banknote" :hint="t('After refunds, tax included')" />
             <UiStatCard :label="t('Orders')" :value="String(summary.orders)" icon="receipt" tone="info" :hint="t('Average ticket') + ': ' + f.money(summary.average)" />
             <UiStatCard :label="t('Refunds')" :value="f.money(summary.refunded)" icon="undo-2" tone="warning" :hint="ordersText(summary.refunds)" />

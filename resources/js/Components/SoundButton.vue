@@ -45,7 +45,7 @@ function set(change) {
             <UiIcon :name="prefs.enabled && prefs.volume > 0 ? 'volume-2' : 'volume-x'" />
         </button>
         <div v-if="open" class="fixed inset-0 z-30" @click="open = false" />
-        <div v-if="open" role="dialog" class="absolute end-0 top-11 z-40 w-72 space-y-4 rounded-card border border-line bg-surface p-4 shadow-pop">
+        <div v-if="open" role="dialog" class="on-surface absolute end-0 top-11 z-40 w-72 space-y-4 text-ink rounded-card border border-line bg-surface p-4 shadow-pop">
             <div class="flex items-center justify-between">
                 <h3 class="font-semibold">{{ t('Sounds') }}</h3>
                 <button v-if="custom" type="button" class="text-xs font-medium text-primary hover:underline" @click="sound.setDevice(null)">{{ t('Shop defaults') }}</button>

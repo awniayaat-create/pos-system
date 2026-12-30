@@ -10,7 +10,7 @@
         { "key": "messaging.configure", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "debt-reminders", "route": "admin.messaging.debtors", "label": "Debt reminders", "icon": "message-circle", "group": "customers", "permission": "messaging.send", "order": 40 },
-        { "key": "whatsapp-settings", "route": "admin.messaging.settings", "label": "WhatsApp", "icon": "message-circle", "group": "system", "permission": "messaging.configure", "order": 70 }
+        { "key": "debt-reminders", "route": "admin.messaging.debtors", "label": "Debt reminders", "icon": "message-circle", "group": "customers", "permission": "messaging.send", "order": 30 },
+        { "key": "whatsapp-settings", "route": "admin.messaging.settings", "label": "WhatsApp", "icon": "message-circle", "group": "system", "permission": "messaging.configure", "order": 30 }
     ]
 }

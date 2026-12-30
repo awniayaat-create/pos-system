@@ -5,12 +5,12 @@ const tones = { primary: 'bg-primary/10 text-primary', success: 'bg-success/10 t
 </script>
 
 <template>
-    <div class="rounded-card border border-line bg-surface p-5 shadow-card">
-        <div class="flex items-center justify-between">
+    <div class="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+        <div class="flex items-center justify-between gap-2">
             <p class="text-sm text-muted">{{ label }}</p>
-            <span v-if="icon" class="rounded-control p-2" :class="tones[tone]"><UiIcon :name="icon" :size="18" /></span>
+            <span v-if="icon" class="rounded-control p-2.5" :class="tones[tone]"><UiIcon :name="icon" :size="18" /></span>
         </div>
-        <p class="num mt-2 text-2xl font-semibold text-ink">{{ value }}</p>
+        <p class="num mt-2 text-xl font-bold sm:text-2xl text-ink">{{ value }}</p>
         <p v-if="hint" class="mt-1 text-xs text-muted">{{ hint }}</p>
     </div>
 </template>

@@ -59,21 +59,21 @@ class CoreServiceProvider extends ServiceProvider
 
         $menu = $this->app->make(MenuRegistry::class);
         $menu->add(['key' => 'dashboard', 'route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'layout-dashboard', 'group' => 'main', 'order' => 0]);
-        $menu->add(['key' => 'manager-app', 'route' => 'manager', 'label' => 'Manager app', 'icon' => 'gauge', 'group' => 'main', 'permission' => 'manager.app', 'order' => 1]);
-        $menu->add(['key' => 'users', 'route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'users', 'group' => 'system', 'permission' => 'users.manage', 'order' => 10]);
-        $menu->add(['key' => 'roles', 'route' => 'admin.roles.index', 'label' => 'Roles & permissions', 'icon' => 'shield-check', 'group' => 'system', 'permission' => 'roles.manage', 'order' => 20]);
-        $menu->add(['key' => 'modules', 'route' => 'admin.modules.index', 'label' => 'Modules', 'icon' => 'blocks', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 30]);
-        $menu->add(['key' => 'settings', 'route' => 'admin.settings.index', 'label' => 'Settings', 'icon' => 'settings', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 40]);
-        $menu->add(['key' => 'photos', 'route' => 'admin.photos.index', 'label' => 'Product photos', 'icon' => 'image', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 45]);
-        $menu->add(['key' => 'activity', 'route' => 'admin.activity.index', 'label' => 'Activity log', 'icon' => 'history', 'group' => 'system', 'permission' => 'activity.view', 'order' => 50]);
+        $menu->add(['key' => 'manager-app', 'route' => 'manager', 'label' => 'Manager app', 'icon' => 'gauge', 'group' => 'reports', 'permission' => 'manager.app', 'order' => 5]);
+        $menu->add(['key' => 'users', 'route' => 'admin.users.index', 'label' => 'Users', 'icon' => 'users', 'group' => 'team', 'permission' => 'users.manage', 'order' => 30]);
+        $menu->add(['key' => 'roles', 'route' => 'admin.roles.index', 'label' => 'Roles & permissions', 'icon' => 'shield-check', 'group' => 'team', 'permission' => 'roles.manage', 'order' => 35]);
+        $menu->add(['key' => 'modules', 'route' => 'admin.modules.index', 'label' => 'Modules', 'icon' => 'blocks', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 10]);
+        $menu->add(['key' => 'settings', 'route' => 'admin.settings.index', 'label' => 'Settings', 'icon' => 'settings', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 5]);
+        $menu->add(['key' => 'photos', 'route' => 'admin.photos.index', 'label' => 'Product photos', 'icon' => 'image', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 25]);
+        $menu->add(['key' => 'activity', 'route' => 'admin.activity.index', 'label' => 'Activity log', 'icon' => 'history', 'group' => 'team', 'permission' => 'activity.view', 'order' => 40]);
         if (config('subscription.enabled')) {
-            $menu->add(['key' => 'subscription', 'route' => 'subscription', 'label' => 'Subscription', 'icon' => 'key-round', 'group' => 'system', 'permission' => 'subscription.manage', 'order' => 5]);
+            $menu->add(['key' => 'subscription', 'route' => 'subscription', 'label' => 'Subscription', 'icon' => 'key-round', 'group' => 'system', 'permission' => 'subscription.manage', 'order' => 40]);
         }
         if (config('subscription.vendor')) {
-            $menu->add(['key' => 'shops', 'route' => 'admin.shops.index', 'label' => 'Shops & sign-ups', 'icon' => 'store', 'group' => 'system', 'permission' => 'subscription.vendor', 'order' => 6]);
+            $menu->add(['key' => 'shops', 'route' => 'admin.shops.index', 'label' => 'Shops & sign-ups', 'icon' => 'store', 'group' => 'system', 'permission' => 'subscription.vendor', 'order' => 42]);
         }
-        $menu->add(['key' => 'help', 'route' => 'help', 'label' => 'User guide', 'icon' => 'book-open', 'group' => 'system', 'order' => 95]);
-        $menu->add(['key' => 'ui-kit', 'route' => 'ui-kit', 'label' => 'UI kit', 'icon' => 'palette', 'group' => 'system', 'permission' => 'settings.manage', 'order' => 90]);
+        $menu->add(['key' => 'help', 'route' => 'help', 'label' => 'User guide', 'icon' => 'book-open', 'group' => 'system', 'section' => 'Help', 'order' => 90]);
+        $menu->add(['key' => 'ui-kit', 'route' => 'ui-kit', 'label' => 'UI kit', 'icon' => 'palette', 'group' => 'system', 'section' => 'Help', 'permission' => 'settings.manage', 'order' => 95]);
     }
 
     private function registerCorePermissions(): void
@@ -96,7 +96,7 @@ class CoreServiceProvider extends ServiceProvider
         $settings->register('company.phone', 'Company', 'text', null, 'Phone');
         $settings->register('company.address', 'Company', 'text', null, 'Address');
         $settings->register('company.tax_id', 'Company', 'text', null, 'Tax number');
-        $settings->register('appearance.primary_color', 'Appearance', 'color', '#4f46e5', 'Brand colour');
+        $settings->register('appearance.primary_color', 'Appearance', 'color', '#2340d9', 'Brand colour');
         // Cashier sounds: the shop's defaults; each device can still change its own.
         $settings->register('sound.enabled', 'Sound', 'boolean', true, 'Play sounds on the cashier screen');
         $settings->register('sound.volume', 'Sound', 'number', 60, 'Sound volume (0 to 100)');

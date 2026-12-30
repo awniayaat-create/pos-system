@@ -94,8 +94,8 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 v-for="(line, i) in current?.lines ?? []"
                 :key="line.key"
                 type="button"
-                class="block w-full border-b border-line/70 px-4 py-2.5 text-start transition"
-                :class="line.key === selectedKey ? 'bg-primary/10' : 'hover:bg-surface-2'"
+                class="relative block w-full border-b border-line/70 px-4 py-3 text-start transition"
+                :class="line.key === selectedKey ? 'bg-primary/10 before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-e-full before:bg-primary' : 'hover:bg-surface-2'"
                 @click="pos.selectedKey = line.key"
             >
                 <div class="flex items-start justify-between gap-3">
@@ -116,7 +116,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 </p>
             </button>
             <div v-if="!current?.lines.length" class="flex h-full flex-col items-center justify-center gap-2 p-8 text-center text-muted">
-                <UiIcon name="scan-barcode" :size="40" />
+                <span class="rounded-card bg-primary/10 p-5 text-primary"><UiIcon name="scan-barcode" :size="36" /></span>
                 <p>{{ t('Scan a barcode or tap a product') }}</p>
             </div>
         </div>
@@ -158,7 +158,7 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
                 <UiIcon name="keyboard" :size="16" /> {{ padOpen ? t('Hide keypad') : t('Keypad') }}
             </button>
             <div class="col-span-3 grid-cols-3 gap-2" :class="padOpen ? 'grid' : 'hidden sm:grid'">
-                <button v-for="k in keys" :key="k" type="button" class="num min-h-touch rounded-control border border-line bg-surface text-xl font-medium hover:bg-bg active:scale-95 disabled:opacity-40" :disabled="!pos.selectedLine" @click="key(k)">
+                <button v-for="k in keys" :key="k" type="button" class="num min-h-touch rounded-control border border-line bg-surface text-xl font-semibold hover:bg-bg active:scale-95 disabled:opacity-40" :disabled="!pos.selectedLine" @click="key(k)">
                     <UiIcon v-if="k === 'back'" name="delete" class="mx-auto" /><template v-else>{{ k }}</template>
                 </button>
             </div>
@@ -174,8 +174,8 @@ const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', 'back'];
             </div>
             <button
                 type="button"
-                class="col-span-4 flex min-h-[3.75rem] items-center justify-between rounded-control px-5 text-lg font-bold shadow-sm transition active:scale-[0.99] disabled:opacity-50"
-                :class="isRefund ? 'bg-danger text-white' : 'bg-success text-white'"
+                class="col-span-4 flex min-h-[3.75rem] items-center justify-between rounded-control px-5 text-lg font-bold transition active:scale-[0.99] disabled:opacity-40"
+                :class="isRefund ? 'bg-danger text-white' : 'bg-primary text-primary-fg'"
                 :disabled="!current?.lines.length"
                 @click="emit('pay')"
             >

@@ -89,7 +89,7 @@ const save = () => form.post(route('admin.market.prizes.save', prize.value.id ??
             <UiButton v-if="tab === 'wheel'" icon="plus" @click="edit()">{{ t('New prize') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-4 grid gap-3 sm:grid-cols-3">
+        <div class="ui-stats mb-4 sm:grid-cols-3">
             <UiStatCard :label="t('Waiting for you')" :value="String(waiting.join + waiting.jobs + waiting.problems)" icon="handshake" />
             <UiStatCard :label="t('Turns of the wheel today')" :value="String(stats.spins)" icon="gift" />
             <UiStatCard :label="t('Points customers hold')" :value="String(stats.points)" icon="star" />

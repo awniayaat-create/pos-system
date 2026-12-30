@@ -36,7 +36,7 @@ function pickWaste(p) {
     <AdminLayout :title="t('Production & waste')">
         <UiPageHeader :title="t('Production & waste')" :description="t('Make sauces, dough and prepared meat ahead from their recipes: the ingredients leave the shelf and the batch arrives at its real cost. Send batches to branches with a transfer.')" />
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="ui-stats mb-6 sm:grid-cols-2">
             <UiStatCard :label="t('Made in 30 days')" :value="money(made30)" icon="flask-conical" />
             <UiStatCard :label="t('Thrown away in 30 days')" :value="money(waste30)" icon="trash-2" :tone="waste30 ? 'danger' : 'success'" />
         </div>

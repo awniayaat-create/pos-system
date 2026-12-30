@@ -10,9 +10,9 @@
         { "key": "accounting.manage", "defaults": ["manager", "accountant"] }
     ],
     "menu": [
-        { "key": "accounting.statements", "route": "admin.accounting.statements", "label": "Financial statements", "icon": "scale", "group": "reports", "permission": "accounting.view", "order": 40 },
-        { "key": "accounting.journal", "route": "admin.accounting.journal", "label": "Journal entries", "icon": "book-text", "group": "reports", "permission": "accounting.view", "order": 41 },
-        { "key": "accounting.accounts", "route": "admin.accounting.accounts", "label": "Chart of accounts", "icon": "list-checks", "group": "reports", "permission": "accounting.view", "order": 42 },
-        { "key": "accounting.bank", "route": "admin.accounting.bank", "label": "Bank reconciliation", "icon": "landmark", "group": "reports", "permission": "accounting.manage", "order": 43 }
+        { "key": "accounting.statements", "route": "admin.accounting.statements", "label": "Financial statements", "icon": "scale", "group": "reports", "section": "Accounting", "permission": "accounting.view", "order": 50 },
+        { "key": "accounting.journal", "route": "admin.accounting.journal", "label": "Journal entries", "icon": "book-text", "group": "reports", "section": "Accounting", "permission": "accounting.view", "order": 52 },
+        { "key": "accounting.accounts", "route": "admin.accounting.accounts", "label": "Chart of accounts", "icon": "list-checks", "group": "reports", "section": "Accounting", "permission": "accounting.view", "order": 54 },
+        { "key": "accounting.bank", "route": "admin.accounting.bank", "label": "Bank reconciliation", "icon": "landmark", "group": "reports", "section": "Accounting", "permission": "accounting.manage", "order": 56 }
     ]
 }

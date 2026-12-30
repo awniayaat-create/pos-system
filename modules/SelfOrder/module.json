@@ -9,6 +9,6 @@
         { "key": "self_order.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "self-order", "route": "admin.self-order.index", "label": "QR menu and kiosk", "icon": "qr-code", "group": "restaurant", "permission": "self_order.manage", "order": 60 }
+        { "key": "self-order", "route": "admin.self-order.index", "label": "QR menu and kiosk", "icon": "qr-code", "group": "restaurant", "section": "Setup", "permission": "self_order.manage", "order": 86 }
     ]
 }

@@ -16,7 +16,7 @@
     ],
     "menu": [
         { "key": "sessions", "route": "admin.sessions.index", "label": "Sessions", "icon": "calendar-clock", "group": "sales", "permission": "sessions.view", "order": 20 },
-        { "key": "devices", "route": "admin.devices.index", "label": "Devices", "icon": "tablet-smartphone", "group": "system", "permission": "devices.manage", "order": 40 },
-        { "key": "pos-configs", "route": "admin.pos-configs.index", "label": "Registers", "icon": "monitor-smartphone", "group": "sales", "permission": "pos_configs.manage", "order": 30 }
+        { "key": "devices", "route": "admin.devices.index", "label": "Devices", "icon": "tablet-smartphone", "group": "system", "permission": "devices.manage", "order": 20 },
+        { "key": "pos-configs", "route": "admin.pos-configs.index", "label": "Registers", "icon": "monitor-smartphone", "group": "sales", "section": "Setup", "permission": "pos_configs.manage", "order": 80 }
     ]
 }

@@ -50,7 +50,7 @@ const copy = (text) => navigator.clipboard?.writeText(text);
             <UiButton icon="plus" @click="edit()">{{ t('New channel') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Orders')" :value="String(totals.orders)" icon="receipt" />
             <UiStatCard :label="t('Sales')" :value="money(totals.sales)" icon="chart-line" tone="success" />
             <UiStatCard :label="t('App commissions')" :value="money(totals.commission)" icon="percent" tone="warning" />

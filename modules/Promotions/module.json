@@ -9,6 +9,6 @@
         { "key": "promotions.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "promotions", "route": "admin.promotions.index", "label": "Promotions", "icon": "ticket", "group": "catalog", "permission": "promotions.manage", "order": 40 }
+        { "key": "promotions", "route": "admin.promotions.index", "label": "Promotions", "icon": "ticket", "group": "catalog", "section": "Prices and offers", "permission": "promotions.manage", "order": 55 }
     ]
 }

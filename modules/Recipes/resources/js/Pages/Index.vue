@@ -84,7 +84,7 @@ const unitLabel = (uom) => t(uom);
             </div>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Dishes with a recipe')" :value="String(rows.length)" icon="chef-hat" />
             <UiStatCard :label="t('Average food cost')" :value="avg === null ? '—' : `${avg}%`" icon="percent" :tone="avg !== null && avg > target ? 'warning' : 'success'" :hint="t('Target: :n% or less', { n: target })" />
             <UiStatCard :label="t('Above the target')" :value="String(over)" icon="triangle-alert" :tone="over ? 'danger' : 'success'" />

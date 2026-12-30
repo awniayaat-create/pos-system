@@ -103,7 +103,7 @@ function saveCoupon() {
             <UiButton v-else icon="plus" @click="editCoupon()">{{ t('New code') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-4 grid gap-3 sm:grid-cols-3">
+        <div class="ui-stats mb-4 sm:grid-cols-3">
             <UiStatCard :label="t('App customers')" :value="String(stats.customers)" icon="users-round" />
             <UiStatCard :label="t('App orders today')" :value="String(stats.orders)" icon="shopping-bag" />
             <UiStatCard :label="t('Open now')" :value="String(stores.filter((s) => s.open).length)" icon="store" />

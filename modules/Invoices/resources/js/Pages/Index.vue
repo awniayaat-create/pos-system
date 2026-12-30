@@ -27,7 +27,7 @@ const statuses = computed(() => (isQuote.value ? ['draft', 'sent', 'accepted', '
             <UiButton v-if="can('invoices.manage')" :href="route('admin.invoices.create', { kind: filters.kind })" icon="plus">{{ isQuote ? t('New quotation') : t('New invoice') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Owed on invoices')" :value="money(summary.owed)" icon="file-text" />
             <UiStatCard :label="t('Overdue')" :value="money(summary.overdue)" icon="triangle-alert" :tone="summary.overdue ? 'danger' : 'success'" />
             <UiStatCard :label="t('Open quotations')" :value="summary.quotes_open" icon="file-check" />

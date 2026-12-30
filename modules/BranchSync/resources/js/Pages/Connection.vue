@@ -38,7 +38,7 @@ async function run() {
             <UiButton v-if="connected" icon="refresh-cw" :loading="running" @click="run">{{ t('Sync now') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Waiting to send')" :value="String(pending)" icon="cloud-upload" :tone="pending ? 'warning' : 'success'" />
             <UiStatCard :label="t('Last sent')" :value="when(state.last_push_at)" icon="send" tone="info" />
             <UiStatCard :label="t('Products taken')" :value="when(state.last_pull_at)" icon="package" tone="info" />

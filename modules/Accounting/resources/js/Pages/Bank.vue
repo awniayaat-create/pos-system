@@ -37,7 +37,7 @@ const remove = (line) => confirm(t('Delete this statement line?')) && router.del
         <div class="mb-4 flex items-end gap-3">
             <UiSelect v-model="account" class="w-80" :label="t('Account')" :options="banks.map((b) => ({ value: b.id, label: `${b.code} · ${b.name}` }))" @change="pick" />
         </div>
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Balance in the books')" :value="money(totals.book)" icon="book-text" />
             <UiStatCard :label="t('Balance on the statement')" :value="money(totals.statement)" icon="landmark" />
             <UiStatCard :label="t('Unmatched lines')" :value="totals.unmatched" icon="triangle-alert" :tone="totals.unmatched ? 'warning' : 'success'" />

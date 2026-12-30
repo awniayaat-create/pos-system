@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
 <template>
     <Head :title="t('Kitchen screen')" />
     <div class="flex min-h-screen flex-col bg-bg text-ink">
-        <header class="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-2">
+        <header class="on-wall flex flex-wrap items-center gap-2 bg-wall px-4 py-2">
             <Link :href="route('dashboard')" class="rounded-control p-2 hover:bg-ink/5" :aria-label="t('Back')"><UiIcon name="arrow-left" class="rtl:rotate-180" /></Link>
             <UiIcon name="chef-hat" class="text-primary" />
             <h1 class="me-2 text-lg font-semibold">{{ t('Kitchen screen') }}</h1>

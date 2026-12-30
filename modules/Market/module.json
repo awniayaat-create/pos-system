@@ -10,6 +10,6 @@
         { "key": "market.store", "defaults": ["manager", "cashier", "seller"] }
     ],
     "menu": [
-        { "key": "market", "route": "admin.market.index", "label": "Wameed delivery app", "icon": "bike", "group": "sales", "permission": "market.manage", "order": 71 }
+        { "key": "market", "route": "admin.market.index", "label": "Wameed delivery app", "icon": "bike", "group": "delivery", "permission": "market.manage", "order": 30 }
     ]
 }

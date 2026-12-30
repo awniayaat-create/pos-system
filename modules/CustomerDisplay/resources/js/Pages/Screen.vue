@@ -55,7 +55,7 @@ const count = computed(() => state.value.lines?.reduce((s, l) => s + parseFloat(
 <template>
     <Head :title="t('Customer display')" />
     <div class="flex h-screen flex-col overflow-hidden bg-bg text-ink">
-        <header class="flex items-center justify-between bg-primary px-8 py-4 text-primary-fg">
+        <header class="flex items-center justify-between bg-wall px-8 py-4 text-wall-fg">
             <div class="flex items-center gap-3 text-2xl font-bold"><UiIcon name="store" :size="28" /> {{ company.name }}</div>
             <span class="num text-xl opacity-90">{{ time }}</span>
         </header>

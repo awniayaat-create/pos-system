@@ -45,7 +45,7 @@ function filter(extra) {
             <UiButton v-if="can('purchases.manage')" variant="secondary" icon="plus" @click="adding = true">{{ t('Add a bill') }}</UiButton>
         </UiPageHeader>
 
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="ui-stats mb-6 sm:grid-cols-3">
             <UiStatCard :label="t('Owed to suppliers')" :value="money(totals.owed)" icon="receipt-text" />
             <UiStatCard :label="t('Overdue')" :value="money(totals.overdue)" icon="triangle-alert" :tone="totals.overdue ? 'danger' : 'success'" />
             <UiStatCard :label="t('Due in 7 days')" :value="money(totals.due_week)" icon="calendar" :tone="totals.due_week ? 'warning' : 'neutral'" />

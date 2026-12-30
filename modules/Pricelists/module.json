@@ -9,6 +9,6 @@
         { "key": "pricelists.manage", "defaults": ["manager"] }
     ],
     "menu": [
-        { "key": "pricelists", "route": "admin.pricelists.index", "label": "Price lists", "icon": "tags", "group": "catalog", "permission": "pricelists.manage", "order": 45 }
+        { "key": "pricelists", "route": "admin.pricelists.index", "label": "Price lists", "icon": "tags", "group": "catalog", "section": "Prices and offers", "permission": "pricelists.manage", "order": 50 }
     ]
 }
