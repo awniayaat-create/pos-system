@@ -1,0 +1,15 @@
+{
+    "name": "Market",
+    "title": { "ar": "القلعة للتوصيل (تطبيق الزبائن)", "en": "Qalaa delivery (customers' app)" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Orders", "Channels", "Delivery", "Customers", "Messaging"],
+    "provider": "Modules\\Market\\MarketServiceProvider",
+    "permissions": [
+        { "key": "market.manage", "defaults": ["manager"] },
+        { "key": "market.store", "defaults": ["manager", "cashier"] }
+    ],
+    "menu": [
+        { "key": "market", "route": "admin.market.index", "label": "Qalaa delivery app", "icon": "bike", "group": "sales", "permission": "market.manage", "order": 71 }
+    ]
+}

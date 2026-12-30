@@ -4,9 +4,12 @@ namespace Modules\Delivery;
 
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
+use App\Core\Settings\SettingsRegistry;
 use Illuminate\Support\Facades\Event;
 use Modules\Channels\Events\ChannelOrderChanged;
+use Modules\Delivery\Contracts\DriverTracking;
 use Modules\Delivery\Services\Dispatcher;
+use Modules\Delivery\Services\RunTracking;
 
 class DeliveryServiceProvider extends ModuleServiceProvider
 {
@@ -15,8 +18,15 @@ class DeliveryServiceProvider extends ModuleServiceProvider
         return 'Delivery';
     }
 
+    public function register(): void
+    {
+        $this->app->singleton(DriverTracking::class, RunTracking::class);
+    }
+
     protected function bootModule(): void
     {
+        $this->app->make(SettingsRegistry::class)->register('delivery.driver_pool', 'Delivery', 'boolean', true, 'Drivers take ready orders themselves in the driver app');
+
         // Marked delivered on the cashier's board: the driver's trip ends too.
         Event::listen(ChannelOrderChanged::class, function (ChannelOrderChanged $event) {
             if ($event->state === 'delivered') {

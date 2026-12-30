@@ -16,6 +16,14 @@ const apps = [
     { key: 'offline_server', icon: 'server', title: 'Offline edition', text: 'The whole system on one Windows computer in the shop, without internet. The apps connect to it at http://pos.lan.', file: 'ZIP' },
 ];
 
+// The delivery apps are offered once they are built: a shop without delivery never sees them.
+const delivery = computed(() =>
+    [
+        { key: 'delivery', icon: 'store', title: 'Delivery app for customers', text: 'Your customers order from the restaurants and follow the driver on the map.' },
+        { key: 'partner', icon: 'truck', title: 'Delivery app for drivers and restaurants', text: 'The driver takes orders and delivers; the restaurant accepts them and sets the time.' },
+    ].filter((a) => props.releases[a.key + '_android'] || props.releases[a.key + '_ios']),
+);
+
 const size = (bytes) => (bytes ? (bytes / 1048576).toFixed(bytes > 104857600 ? 0 : 1) + ' MB' : '');
 const setLocale = (locale) => router.post(route('locale.update'), { locale }, { preserveScroll: true });
 </script>
@@ -58,6 +66,30 @@ const setLocale = (locale) => router.post(route('locale.update'), { locale }, { 
                     <p v-else class="mt-4 rounded-control bg-surface-2 px-4 py-2.5 text-center text-sm text-muted">{{ t('Not published yet') }}</p>
                 </div>
             </div>
+
+            <section v-if="delivery.length" class="mt-10" data-test="delivery-apps">
+                <h2 class="text-xl font-semibold">{{ t('Delivery apps') }}</h2>
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div v-for="a in delivery" :key="a.key" class="flex flex-col rounded-card border border-line bg-surface p-5 shadow-card">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-card bg-primary/10 text-primary"><UiIcon :name="a.icon" :size="22" /></span>
+                            <p class="text-lg font-semibold">{{ t(a.title) }}</p>
+                        </div>
+                        <p class="mt-3 flex-1 text-sm text-muted">{{ t(a.text) }}</p>
+                        <div class="mt-4 flex gap-2">
+                            <a
+                                v-for="f in [{ os: 'android', label: 'Android' }, { os: 'ios', label: 'iPhone' }].filter((o) => releases[a.key + '_' + o.os])"
+                                :key="f.os"
+                                :href="releases[a.key + '_' + f.os].url"
+                                class="inline-flex flex-1 items-center justify-center gap-2 rounded-control bg-primary px-4 py-2.5 font-medium text-primary-fg hover:opacity-90"
+                                download
+                            >
+                                <UiIcon name="download" :size="18" />{{ f.label }} <span class="num text-xs opacity-80" dir="ltr">{{ size(releases[a.key + '_' + f.os].size) }}</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <section class="mt-10 rounded-card border border-line bg-surface p-6">
                 <h2 class="text-xl font-semibold">{{ t('After installing') }}</h2>

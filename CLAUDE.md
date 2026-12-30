@@ -80,6 +80,12 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `model = "xprinter-label"`). Sources: `?products=id:qty`, categories, `products.price_changed_at`, hook `labels.source`
   (Purchasing). See `docs/adr/0018-label-printing.md`.
 
+- `modules/Market` (app customers with their own tokens, stores, addresses, banners, codes, errands) is the server of
+  `mobile/delivery`: Flutter, two apps from one code (`lib/main.dart` customers, `lib/main_partner.dart` drivers and restaurants;
+  flavors `customer`/`partner`; `DEMO=true` answers itself from `lib/demo`). An app order is a channel order on `qalaa`; prices the
+  customer agreed to hold at the register (`Orders\Contracts\AgreedPrices`). Drivers' pool and place: `modules/Delivery`
+  (`DriverTracking`). `flutter analyze && flutter test`; builds in `delivery-apps.yml`. See `docs/adr/0021-delivery-apps.md`.
+
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).
   `sudo bash deploy/aws/install.sh <domain> --email=<owner>` installs or updates; guide in `deploy/aws/README.ar.md`.

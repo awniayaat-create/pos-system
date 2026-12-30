@@ -71,5 +71,6 @@
     "Switched off": "مطفية",
     "The kitchen is busy: try again later.": "المطبخ مشغول: حاول بعدين.",
     "Time slot for order limits (minutes)": "فترة حد الطلبات (دقيقة)",
-    "Too many orders right now: try again in a few minutes.": "الطلبات هواية هسه: حاول بعد دقايق."
+    "Too many orders right now: try again in a few minutes.": "الطلبات هواية هسه: حاول بعد دقايق.",
+    "The delivery fee product is missing: check its SKU in the settings.": "منتج أجور التوصيل ما موجود: راجع رمزه بالإعدادات."
 }

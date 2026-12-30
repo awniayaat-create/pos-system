@@ -5,6 +5,7 @@ namespace Modules\Orders;
 use App\Core\Hooks\Hooks;
 use App\Core\Modules\ModuleServiceProvider;
 use App\Core\Settings\SettingsRegistry;
+use Modules\Orders\Contracts\AgreedPrices;
 use Modules\Orders\Contracts\ComboMenus;
 use Modules\Orders\Contracts\CustomerAccounts;
 use Modules\Orders\Contracts\KitchenQueue;
@@ -16,6 +17,7 @@ use Modules\Orders\Contracts\PromotionPolicy;
 use Modules\Orders\Contracts\StoredValue;
 use Modules\Orders\Services\DashboardCards;
 use Modules\Orders\Services\EloquentOrderHistory;
+use Modules\Orders\Services\NoAgreedPrices;
 use Modules\Orders\Services\NoComboMenus;
 use Modules\Orders\Services\NoCustomerAccounts;
 use Modules\Orders\Services\NoKitchenQueue;
@@ -42,6 +44,7 @@ class OrdersServiceProvider extends ModuleServiceProvider
         // The Customers module replaces this with real accounts.
         $this->app->singletonIf(CustomerAccounts::class, NoCustomerAccounts::class);
         $this->app->singletonIf(PromotionPolicy::class, NoPromotions::class);
+        $this->app->singletonIf(AgreedPrices::class, NoAgreedPrices::class);
         $this->app->singletonIf(ProductOptions::class, NoProductOptions::class);
         $this->app->singletonIf(KitchenQueue::class, NoKitchenQueue::class);
         $this->app->singletonIf(StoredValue::class, NoStoredValue::class);

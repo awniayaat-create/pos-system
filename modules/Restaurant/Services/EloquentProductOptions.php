@@ -5,6 +5,7 @@ namespace Modules\Restaurant\Services;
 use Illuminate\Support\Facades\DB;
 use Modules\Orders\Contracts\ProductOptions;
 use Modules\Restaurant\Models\Option;
+use Modules\Restaurant\Models\OptionGroup;
 
 class EloquentProductOptions implements ProductOptions
 {
@@ -22,6 +23,19 @@ class EloquentProductOptions implements ProductOptions
         return [
             'extra' => (int) $options->sum('price'),
             'options' => $options->map(fn (Option $o) => ['id' => $o->id, 'name' => $o->name, 'price' => $o->price])->values()->all(),
+        ];
+    }
+
+    public function all(): array
+    {
+        $products = [];
+        foreach (DB::table('product_option_groups')->orderBy('sort')->get() as $row) {
+            $products[(int) $row->product_id][] = (int) $row->option_group_id;
+        }
+
+        return [
+            'groups' => OptionGroup::with('options')->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (OptionGroup $g) => [$g->id => $g->toPos()])->all(),
+            'products' => $products,
         ];
     }
 }

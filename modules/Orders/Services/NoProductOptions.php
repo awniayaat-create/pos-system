@@ -11,4 +11,9 @@ class NoProductOptions implements ProductOptions
     {
         return $optionIds === [] ? ['extra' => 0, 'options' => []] : null;
     }
+
+    public function all(): array
+    {
+        return ['groups' => [], 'products' => []];
+    }
 }

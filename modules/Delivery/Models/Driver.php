@@ -11,7 +11,7 @@ class Driver extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'is_online' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'located_at' => 'datetime'];
     }
 
     public function runs(): HasMany

@@ -9,7 +9,8 @@ use Modules\Channels\Support\ChannelOrderRejected;
 interface ChannelOrders
 {
     /**
-     * @param  array{external_id?: ?string, customer_id?: ?int, customer_name?: ?string, customer_phone?: ?string, address?: ?string, lat?: ?float, lng?: ?float, note?: ?string, prepaid?: bool, due_at?: ?string, delivery_fee?: bool, lines: list<array{product_id?: int, sku?: string, quantity: string|int|float, note?: ?string}>}  $order
+     * @param  array{external_id?: ?string, customer_id?: ?int, customer_name?: ?string, customer_phone?: ?string, address?: ?string, lat?: ?float, lng?: ?float, note?: ?string, prepaid?: bool, due_at?: ?string, delivery_fee?: bool, delivery_fee_amount?: int, service_only?: bool, lines: list<array{product_id?: int, sku?: string, quantity: string|int|float, note?: ?string, option_ids?: list<int>}>}  $order
+     *                                                                                                                                                                                                                                                                                                                                                                                                                    delivery_fee_amount replaces the fee product's own price (fees by distance); service_only orders carry just the fee (an errand)
      *
      * @throws ChannelOrderRejected
      */
@@ -25,6 +26,21 @@ interface ChannelOrders
 
     /** @return list<ChannelOrderData> today's orders of one channel, newest first */
     public function today(string $channel): array;
+
+    /**
+     * @param  list<string>  $uuids
+     * @return array<string, ChannelOrderData> keyed by uuid
+     */
+    public function findMany(array $uuids): array;
+
+    /** Taken by the shop: goes to the kitchen. @throws ChannelOrderRejected */
+    public function acceptOrder(string $uuid, ?string $by = null): ChannelOrderData;
+
+    /** Packed and waiting for its driver (or the customer). @throws ChannelOrderRejected */
+    public function markReady(string $uuid): ChannelOrderData;
+
+    /** @throws ChannelOrderRejected once it left the shop or was paid */
+    public function cancelOrder(string $uuid, string $reason, ?int $userId = null): ChannelOrderData;
 
     /** Handed to a driver or the app's courier. */
     public function dispatch(string $uuid, string $courier): ChannelOrderData;

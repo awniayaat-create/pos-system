@@ -59,6 +59,12 @@ class ChannelOrder extends Model
             externalId: $this->external_id,
             placedAt: $this->created_at->toImmutable(),
             dueAt: $this->due_at?->toImmutable(),
+            channelKind: $this->channel->kind,
+            cancelReason: $this->cancel_reason,
+            times: [
+                'accepted' => $this->accepted_at?->toIso8601String(), 'ready' => $this->ready_at?->toIso8601String(), 'out' => $this->out_at?->toIso8601String(),
+                'delivered' => $this->delivered_at?->toIso8601String(), 'cancelled' => $this->cancelled_at?->toIso8601String(),
+            ],
         );
     }
 
