@@ -7,7 +7,9 @@ on:
   push:
     branches: [main]
     paths: ['mobile/delivery/**', '.github/workflows/delivery-apps.yml']
+  # The iPhone job runs on a pull request once it has the build-apps label.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: ['mobile/delivery/**', '.github/workflows/delivery-apps.yml']
   workflow_dispatch:
 
