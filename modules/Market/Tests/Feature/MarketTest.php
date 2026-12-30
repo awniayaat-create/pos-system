@@ -296,4 +296,39 @@ class MarketTest extends TestCase
         $this->getJson(route('api.v1.market.stores.show', Store::where('name', 'برغر القلعة')->value('id')))->assertOk()->assertJsonPath('sections.0.items.0.name', 'برغر القلعة الدبل')->assertJsonCount(3, 'sections');
         $this->assertSame(0, MarketOrder::count());
     }
+
+    public function test_sample_stores_with_photos_and_orders_load_and_leave_without_a_trace(): void
+    {
+        Storage::fake('public');
+        $own = $this->shop(['name' => 'Own shop']);
+        $this->dish();
+        $hash = password_hash('try-it-out', PASSWORD_BCRYPT, ['cost' => 4]);
+
+        $this->artisan('market:sample', ['--password-hash' => $hash])->assertSuccessful();
+        $this->artisan('market:sample')->assertSuccessful(); // twice changes nothing
+        $this->assertSame(6, ChannelOrder::count());
+        $this->assertSame(0, Customer::count());
+
+        $home = $this->getJson(route('api.v1.market.home'))->assertOk();
+        $this->assertCount(9, $home->json('stores'));
+        $burger = collect($home->json('stores'))->firstWhere('name', 'برغر القلعة');
+        $this->assertStringContainsString('market/sample/', $burger['cover']);
+        $menu = $this->getJson(route('api.v1.market.stores.show', $burger['id']))->assertOk()->json('sections');
+        $this->assertStringContainsString('market/sample/', $menu[0]['items'][0]['image']);
+
+        $token = $this->postJson(route('api.v1.market.auth.login'), ['phone' => '07700000001', 'password' => 'try-it-out'])->assertOk()->json('token');
+        $this->assertCount(6, $this->getJson(route('api.v1.market.orders.index'), ['Authorization' => "Bearer $token"])->assertOk()->json('orders'));
+        $driver = User::where('email', 'driver@nuqta.test')->firstOrFail();
+        $this->assertTrue(password_verify('try-it-out', $driver->password));
+        $this->assertNull($driver->pin);
+
+        $this->artisan('market:sample', ['--remove' => true])->assertSuccessful();
+        $this->assertSame([$own->id], Store::pluck('id')->all());
+        $this->assertSame(0, ChannelOrder::count());
+        $this->assertSame(0, MarketOrder::count());
+        $this->assertFalse(password_verify('try-it-out', $driver->refresh()->password));
+        $this->assertSame([], Storage::disk('public')->allFiles('market/sample'));
+        $this->artisan('market:sample')->assertSuccessful(); // and it can come back
+        $this->assertSame(9, Store::count());
+    }
 }

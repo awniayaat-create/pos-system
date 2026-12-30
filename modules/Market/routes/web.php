@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Market\Http\Controllers\AdminController;
+use Modules\Market\Http\Controllers\PhotoCreditsController;
+
+Route::get('photo-credits', PhotoCreditsController::class)->name('market.photos');
 
 Route::middleware(['auth', 'permission:market.manage'])->prefix('admin/market')->name('admin.market.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');

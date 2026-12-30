@@ -70,7 +70,7 @@ Marker artMarker(LatLng at, String art, {double size = 46, Color? color}) => Mar
         builder: (context) => Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(color: context.c.surface, shape: BoxShape.circle, border: Border.all(color: color ?? context.c.brand, width: 2.5), boxShadow: [BoxShadow(color: context.c.shadow, blurRadius: 10, offset: const Offset(0, 3))]),
-          child: Art(art, size: size - 16),
+          child: Art(art, size: size - 18, color: color),
         ),
       ),
     );

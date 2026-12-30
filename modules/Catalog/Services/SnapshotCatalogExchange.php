@@ -95,6 +95,9 @@ class SnapshotCatalogExchange implements CatalogExchange
                 if ($prices || ! $product) {
                     $attributes['price'] = (int) $row['price'];
                 }
+                if (array_key_exists('image_path', $row)) {
+                    $attributes['image_path'] = $row['image_path']; // a file already on the public disk (demo photos)
+                }
                 $taxes = array_values(array_filter(array_map(fn ($name) => $taxIds[$name] ?? null, $row['taxes'] ?? [])));
                 $barcodes = $row['barcodes'] ?? [];
 

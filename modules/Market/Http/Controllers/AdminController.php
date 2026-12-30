@@ -24,7 +24,7 @@ use Modules\Market\Services\StoreMenu;
 /** Back office of the delivery app: its stores, banners and codes. */
 class AdminController extends Controller
 {
-    /** The app's own drawings (mobile/delivery/assets/art). */
+    /** The app's own icons (mobile/delivery/assets/icons). */
     public const ART = ['burger', 'pizza', 'wrap', 'kebab', 'chicken', 'rice', 'salad', 'fries', 'sandwich', 'pasta', 'soup', 'fish', 'egg', 'bread', 'cake', 'donut', 'icecream', 'cookie', 'chocolate', 'coffee', 'tea', 'juice', 'soda', 'water', 'milk', 'fruit', 'vegetables', 'basket', 'medicine', 'gift', 'scooter', 'package', 'castle'];
 
     public function index(ProductCatalog $catalog): Response

@@ -1,26 +1,52 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'format.dart';
 import 'theme.dart';
 
-/// One of the bundled 3D drawings (assets/art).
+/// One of the bundled two-tone icons (assets/icons): a line and a soft fill under it, in the theme's
+/// colours. Big ones have a thinner line, so the weight looks the same everywhere.
 class Art extends StatelessWidget {
-  const Art(this.name, {super.key, this.size = 64});
+  const Art(this.name, {super.key, this.size = 64, this.color, this.soft});
+
+  /// On the citadel wall, a banner or a store's colour.
+  const Art.light(this.name, {super.key, this.size = 64})
+      : color = Colors.white,
+        soft = const Color(0x47FFFFFF);
+
   final String name;
   final double size;
+  final Color? color, soft;
+
   @override
-  Widget build(BuildContext context) => Image.asset(
-        'assets/art/$name.png',
-        width: size,
-        height: size,
-        filterQuality: FilterQuality.medium,
-        excludeFromSemantics: true,
-        errorBuilder: (_, _, _) => Icon(Icons.restaurant_rounded, size: size * .6, color: context.c.muted),
-      );
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final weight = size >= 120 ? 'thin' : (size >= 60 ? 'light' : 'regular');
+    return SvgPicture.asset(
+      'assets/icons/$name-$weight.svg',
+      width: size,
+      height: size,
+      excludeFromSemantics: true,
+      colorMapper: _TwoTone(color ?? c.brand, soft ?? (color ?? c.gold).withValues(alpha: color == null ? .42 : .24)),
+      errorBuilder: (_, _, _) => Icon(Icons.restaurant_rounded, size: size * .6, color: color ?? c.muted),
+    );
+  }
+}
+
+/// The files hold the line in black and the fill in magenta.
+class _TwoTone extends ColorMapper {
+  const _TwoTone(this.line, this.fill);
+  final Color line, fill;
+  @override
+  Color substitute(String? id, String elementName, String attributeName, Color color) => color.r > .5 ? fill : line;
+  @override
+  bool operator ==(Object other) => other is _TwoTone && other.line == line && other.fill == fill;
+  @override
+  int get hashCode => Object.hash(line, fill);
 }
 
 /// A photo from the server, or the drawing on the store's colour while there is none.
@@ -62,10 +88,12 @@ class _ArtTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final base = color ?? c.gold;
+    // A store's own colour, lifted at night so it can be seen.
+    final line = color == null ? null : (Theme.of(context).brightness == Brightness.dark ? Color.lerp(color, Colors.white, .5) : color);
     return DecoratedBox(
       decoration: BoxDecoration(color: Color.alphaBlend(base.withValues(alpha: .16), c.sunken)),
       child: LayoutBuilder(
-        builder: (_, box) => Center(child: Art(art, size: math.min(size, box.biggest.shortestSide * .82))),
+        builder: (_, box) => Center(child: Art(art, size: math.min(size * .82, box.biggest.shortestSide * .66), color: line)),
       ),
     );
   }
@@ -426,7 +454,9 @@ class Blank extends StatelessWidget {
           padding: const EdgeInsets.all(32),
           child: Rise(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Floating(child: Art(art, size: 112)),
+              Floating(
+                child: Container(width: 148, height: 148, alignment: Alignment.center, decoration: BoxDecoration(color: context.c.brandSoft, shape: BoxShape.circle), child: Art(art, size: 88)),
+              ),
               const SizedBox(height: 18),
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
               if (text != null) ...[const SizedBox(height: 6), Text(text!, textAlign: TextAlign.center, style: TextStyle(color: context.c.muted, height: 1.6))],

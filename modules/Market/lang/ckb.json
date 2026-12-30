@@ -122,5 +122,7 @@
     "You have too many addresses: delete one first.": "ناونیشانت زۆرە: سەرەتا یەکێک بسڕەوە.",
     "You have used this code already.": "پێشتر ئەم کۆدەت بەکارهێناوە.",
     "Your address is outside this store's delivery area.": "ناونیشانەکەت لە دەرەوەی ناوچەی گەیاندنی ئەم فرۆشگایەیە.",
-    "Your code for :shop is :code": "کۆدەکەت لە :shop بریتییە لە :code"
+    "Your code for :shop is :code": "کۆدەکەت لە :shop بریتییە لە :code",
+    "Photo credits": "سەرچاوەی وێنەکان",
+    "Sample photos from Wikimedia Commons, cropped and resized.": "وێنەی نموونە لە ویکیمیدیا کۆمنز، بڕدراو و بچووککراوە."
 }

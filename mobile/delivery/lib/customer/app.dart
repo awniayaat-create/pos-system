@@ -122,9 +122,9 @@ class _WelcomeState extends State<Welcome> {
                               for (final (k, a) in around.indexed)
                                 Transform.translate(
                                   offset: Offset(const [-112.0, 116.0, -84.0][k] + s * (190 + k * 70), const [-96.0, -34.0, 104.0][k]),
-                                  child: Transform.rotate(angle: s * .8, child: Floating(by: 5.0 + k * 3, child: Art(a, size: const [68.0, 62.0, 58.0][k]))),
+                                  child: Transform.rotate(angle: s * .8, child: Floating(by: 5.0 + k * 3, child: Art.light(a, size: const [68.0, 62.0, 58.0][k]))),
                                 ),
-                              Transform.translate(offset: Offset(s * 60, 0), child: Transform.scale(scale: 1 - s.abs() * .3, child: Floating(child: Art(art, size: 186)))),
+                              Transform.translate(offset: Offset(s * 60, 0), child: Transform.scale(scale: 1 - s.abs() * .3, child: Floating(child: Art.light(art, size: 186)))),
                             ]);
                           },
                         ),
@@ -302,7 +302,7 @@ class _NavBar extends StatelessWidget {
                       height: 54,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: tab == 2 ? c.brandSoft : c.gold, borderRadius: BorderRadius.circular(19), border: Border.all(color: c.surface, width: 3)),
-                      child: const Art('scooter', size: 36),
+                      child: Art('scooter', size: 34, color: tab == 2 ? c.brand : const Color(0xFF3A1D12)),
                     ),
                     Padding(padding: const EdgeInsets.only(bottom: 8, top: 1), child: Text('الفزعة', style: TextStyle(fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w700, color: tab == 2 ? c.brand : c.muted))),
                   ]),

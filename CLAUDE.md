@@ -80,6 +80,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `model = "xprinter-label"`). Sources: `?products=id:qty`, categories, `products.price_changed_at`, hook `labels.source`
   (Purchasing). See `docs/adr/0018-label-printing.md`.
 
+- `php artisan market:sample --password-hash=…` fills the delivery app with sample stores, photos (`Database/Seeders/photos`, credited at `/photo-credits`)
+  and orders; `--remove` takes them away. On the live server: `server-task.yml`, tasks `sample` / `sample-remove`. App icons: two-tone SVG in
+  `mobile/delivery/assets/icons` (`Art`), three line weights each.
 - `modules/Market` (app customers with their own tokens, stores, addresses, banners, codes, errands) is the server of
   `mobile/delivery`: Flutter, two apps from one code (`lib/main.dart` customers, `lib/main_partner.dart` drivers and restaurants;
   flavors `customer`/`partner`; `DEMO=true` answers itself from `lib/demo`). An app order is a channel order on `qalaa`; prices the

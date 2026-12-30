@@ -122,5 +122,7 @@
     "You have too many addresses: delete one first.": "عندك عناوين هواية: احذف واحد أول.",
     "You have used this code already.": "استخدمت هذا الكود قبل.",
     "Your address is outside this store's delivery area.": "عنوانك خارج منطقة توصيل هذا المتجر.",
-    "Your code for :shop is :code": "كودك بـ :shop هو :code"
+    "Your code for :shop is :code": "كودك بـ :shop هو :code",
+    "Photo credits": "مصادر الصور",
+    "Sample photos from Wikimedia Commons, cropped and resized.": "صور للتجربة من ويكيميديا كومنز، مقصوصة ومصغرة."
 }

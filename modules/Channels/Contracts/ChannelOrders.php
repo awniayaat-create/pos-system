@@ -42,6 +42,9 @@ interface ChannelOrders
     /** @throws ChannelOrderRejected once it left the shop or was paid */
     public function cancelOrder(string $uuid, string $reason, ?int $userId = null): ChannelOrderData;
 
+    /** Takes unpaid sample orders away for good, telling the kitchen about the ones it has. Paid ones stay. @param list<string> $uuids */
+    public function discard(array $uuids): int;
+
     /** Handed to a driver or the app's courier. */
     public function dispatch(string $uuid, string $courier): ChannelOrderData;
 

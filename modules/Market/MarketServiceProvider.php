@@ -8,6 +8,7 @@ use App\Core\Settings\SettingsRegistry;
 use Illuminate\Support\Facades\Event;
 use Modules\Channels\Data\ChannelOrderData;
 use Modules\Channels\Events\ChannelOrderChanged;
+use Modules\Market\Console\SampleMarket;
 use Modules\Market\Models\MarketOrder;
 use Modules\Market\Services\MarketChannel;
 use Modules\Market\Services\OrderView;
@@ -21,6 +22,9 @@ class MarketServiceProvider extends ModuleServiceProvider
 
     protected function bootModule(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SampleMarket::class]);
+        }
         $settings = $this->app->make(SettingsRegistry::class);
         $settings->register('market.enabled', 'Qalaa delivery app', 'boolean', true, 'The customers\' app takes orders');
         $settings->register('market.support_phone', 'Qalaa delivery app', 'text', null, 'Phone number customers call for help');
