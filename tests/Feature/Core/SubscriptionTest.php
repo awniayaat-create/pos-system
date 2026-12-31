@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Core;
 
+use App\Core\Menu\MenuRegistry;
 use App\Core\Subscription\Subscription;
 use App\Core\Subscription\SubscriptionCode;
 use App\Models\Setting;
@@ -25,7 +26,7 @@ class SubscriptionTest extends TestCase
         parent::setUp();
         $this->keys = SubscriptionCode::keyPair();
         config(['subscription.enabled' => true, 'subscription.public_key' => $this->keys['public'], 'subscription.private_key' => $this->keys['private'],
-            'subscription.trial_days' => 14, 'subscription.grace_days' => 3]);
+            'subscription.trial_days' => 14, 'subscription.grace_days' => 3, 'subscription.free.enabled' => false]);
     }
 
     private function code(string $until, ?int $registers = null, ?string $key = null): string
@@ -100,5 +101,38 @@ class SubscriptionTest extends TestCase
         $this->actingAs(User::factory()->role('cashier')->create())->get(route('dashboard'))->assertOk();
         $this->get(route('subscription'))->assertNotFound();
         $this->assertSame('off', app(Subscription::class)->status()['state']);
+    }
+
+    public function test_the_free_plan_keeps_selling_and_locks_only_its_pages(): void
+    {
+        config(['subscription.free.enabled' => true]);
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(10, 0));
+        $this->assertSame('trial', app(Subscription::class)->status()['state']);
+        $owner = User::factory()->role('owner')->create();
+        $this->actingAs($owner)->get(route('admin.bills.index'))->assertOk();
+
+        $this->travelTo(now()->setDate(2026, 12, 15));
+        $status = app(Subscription::class)->status();
+        $this->assertSame(['free', 1, null], [$status['state'], $status['registers'], $status['until']]);
+        $this->get(route('admin.bills.index'))->assertRedirect(route('subscription'));
+        $this->get(route('admin.roles.index'))->assertRedirect(route('subscription'));
+        $this->getJson(route('admin.bills.index'))->assertStatus(402)->assertJsonPath('subscription', 'free');
+        $this->get(route('subscription'))->assertOk()->assertInertia(fn ($p) => $p->where('status.state', 'free'));
+        $routes = array_column(app(MenuRegistry::class)->for($owner), 'route');
+        $this->assertContains('admin.products.index', $routes);
+        $this->assertNotContains('admin.bills.index', $routes);
+        $this->assertNotContains('admin.roles.index', $routes);
+
+        // One register sells, a second does not open.
+        $this->actingAs(User::factory()->role('cashier')->create())->postJson(route('pos.sessions.open', $this->register('C01')), ['opening_cash' => 0])->assertSuccessful();
+        $this->postJson(route('pos.sessions.open', $this->register('C02')), ['opening_cash' => 0])->assertStatus(422);
+
+        // A code opens everything; when it ends there are grace days, then free again.
+        Setting::put('subscription.code', $this->code('2026-12-31'));
+        $this->actingAs($owner)->get(route('admin.bills.index'))->assertOk();
+        $this->travelTo(now()->setDate(2027, 1, 2));
+        $this->assertSame('grace', app(Subscription::class)->status()['state']);
+        $this->travelTo(now()->setDate(2027, 1, 5));
+        $this->assertSame(['free', 'Al-Noor'], [app(Subscription::class)->status()['state'], app(Subscription::class)->status()['shop']]);
     }
 }

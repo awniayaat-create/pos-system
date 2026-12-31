@@ -13,7 +13,7 @@ const apply = () => router.get(route('admin.shops.index'), { status: filter.stat
 
 const statusTone = { new: 'info', contacted: 'warning', active: 'success', rejected: 'neutral' };
 const statusLabel = { new: 'New', contacted: 'Contacted', active: 'Active', rejected: 'Rejected' };
-const planName = (p) => ({ basic: 'Basic', pro: 'Pro', chain: 'Chain' })[p] ?? p;
+const planName = (p) => ({ free: 'Free plan', basic: 'Basic', pro: 'Pro', chain: 'Chain' })[p] ?? p;
 const businessName = (b) => ({ shop: 'Shop', market: 'Supermarket', restaurant: 'Restaurant', cafe: 'Café', other: 'Other' })[b] ?? b;
 const statusOptions = Object.entries(statusLabel).map(([value, label]) => ({ value, label: t(label) }));
 
@@ -32,7 +32,7 @@ function open(shop) {
     editing.value = shop;
     form.status = shop.status;
     form.notes = shop.notes ?? '';
-    codeForm.plan = shop.plan;
+    codeForm.plan = props.plans.includes(shop.plan) ? shop.plan : 'basic';
     codeForm.months = 1;
     codeForm.registers = null;
 }

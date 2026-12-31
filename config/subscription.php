@@ -24,6 +24,16 @@ return [
     'vendor' => (bool) env('SUBSCRIPTION_VENDOR', false),
     'private_key' => env('SUBSCRIPTION_PRIVATE_KEY'),
 
+    // The free plan: where a copy goes when its trial or its paid period ends, instead of stopping. One register sells for
+    // good, with everything the shop entered; the back office pages of the locked modules open again with a code.
+    // What was set up in them before keeps working on the cashier screen, and nothing is deleted.
+    'free' => [
+        'enabled' => (bool) env('SUBSCRIPTION_FREE', true),
+        'registers' => 1,
+        'locked_modules' => ['Purchasing', 'Accounting', 'Invoices', 'Recipes', 'BranchSync', 'Staff', 'Pricelists', 'Loyalty', 'SelfOrder', 'Reservations', 'StoreMap', 'Market'],
+        'locked_routes' => ['admin.roles.*'],
+    ],
+
     // Plans offered on the sign-up page, prices in the local currency's minor units per month.
     'plans' => [
         'basic' => ['registers' => 1, 'price' => (int) env('SUBSCRIPTION_PRICE_BASIC', 25000)],

@@ -19,9 +19,11 @@ use Modules\Market\Actions\MakePartner;
 use Modules\Market\Actions\OpenStore;
 use Modules\Market\Models\Change;
 use Modules\Market\Models\Store;
+use Modules\Market\Models\StoreLink;
 use Modules\Market\Services\AccessCodes;
 use Modules\Market\Services\Dues;
 use Modules\Market\Services\SellerMenu;
+use Modules\Market\Services\StoreLinks;
 use Modules\Market\Support\MarketRejected;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -35,11 +37,13 @@ class SellerAdminController extends Controller
         $balances = $this->dues->balances();
         $stores = Store::with('users:id,name,email,role')->where('is_partner', true)->orderByRaw('open_requested_at is null')->orderBy('sort')->orderBy('id')->get();
         $waiting = SellerMenu::waiting($stores);
+        $links = StoreLink::whereIn('store_id', $stores->pluck('id'))->get()->keyBy('store_id');
 
         return Inertia::render('Market::Sellers', [
             'changes' => $this->changes(),
             'sellers' => $stores->map(fn (Store $s) => $s->only(['id', 'name', 'kind', 'phone', 'is_active', 'auto_approve', 'commission']) + [
                 'logo' => $s->logoUrl(), 'items' => count($this->menu->live($s)), 'waiting' => $waiting[$s->id]['pending'], 'balance' => $balances[$s->id] ?? 0, 'open_requested' => $s->open_requested_at !== null, 'has_place' => $s->lat !== null,
+                'link' => ($l = $links->get($s->id)) ? ['linked' => $l->installation !== null, 'seen_at' => $l->seen_at?->toIso8601String(), 'quiet' => $l->seen_at === null || $l->seen_at->lt(now()->subMinutes(5))] : null,
                 'people' => $s->users->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'phone' => AccessCodes::phoneOf($u), 'coded' => $u->role === Roles::SELLER && AccessCodes::phoneOf($u) !== null])->values(),
             ]),
             'others' => Store::where('is_partner', false)->orderBy('name')->get(['id', 'name']),
@@ -139,6 +143,21 @@ class SellerAdminController extends Controller
         abort_unless($store->users()->whereKey($user->id)->exists(), 404);
 
         return response()->json(['access' => $access->handOver($user)])->header('Cache-Control', 'no-store');
+    }
+
+    /** The code that links the store's own Nuqta, shown once. */
+    public function link(Request $request, Store $store, StoreLinks $links): JsonResponse
+    {
+        abort_unless($store->is_partner, 404);
+
+        return response()->json(['code' => $links->issue($store, $request->user()->id)])->header('Cache-Control', 'no-store');
+    }
+
+    public function unlink(Request $request, Store $store, StoreLinks $links): RedirectResponse
+    {
+        $links->remove($store, $request->user()->id);
+
+        return back()->with('success', __('The store is no longer linked: its menu stays as it is.'));
     }
 
     /** @return list<array> the oldest first, each beside what customers see now */

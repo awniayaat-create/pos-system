@@ -6,12 +6,14 @@ use Modules\Market\Http\Controllers\AccountController;
 use Modules\Market\Http\Controllers\AuthController;
 use Modules\Market\Http\Controllers\BrowseController;
 use Modules\Market\Http\Controllers\CareController;
+use Modules\Market\Http\Controllers\LinkController;
 use Modules\Market\Http\Controllers\OrderController;
 use Modules\Market\Http\Controllers\PartnerAuthController;
 use Modules\Market\Http\Controllers\PartnerController;
 use Modules\Market\Http\Controllers\SellerController;
 use Modules\Market\Http\Controllers\ServiceController;
 use Modules\Market\Http\Middleware\AuthenticateAccount;
+use Modules\Market\Http\Middleware\AuthenticateStoreLink;
 use Modules\Market\Http\Middleware\MarketOpen;
 
 // Limits are per address, and many phones share one on mobile networks: they are wide here, and signing in is also
@@ -100,4 +102,13 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class, 'permission:market
         Route::post('open', 'requestOpen')->name('open');
         Route::get('dues', 'dues')->name('dues');
     });
+});
+
+// A store's own copy of Nuqta (modules/WameedLink there): its menu comes up, its orders go down.
+Route::prefix('market-link')->name('market-link.')->middleware([AuthenticateStoreLink::class, 'throttle:240,1,market-link'])->controller(LinkController::class)->group(function () {
+    Route::post('hello', 'hello')->name('hello');
+    Route::post('menu', 'menu')->name('menu');
+    Route::post('photo', 'photo')->name('photo');
+    Route::post('orders', 'orders')->name('orders');
+    Route::post('orders/{uuid}', 'move')->whereUuid('uuid')->name('orders.move');
 });

@@ -1,0 +1,14 @@
+{
+    "name": "WameedLink",
+    "title": { "ar": "الربط بوميض", "en": "Wameed link" },
+    "version": "1.0.0",
+    "core": false,
+    "requires": ["Catalog", "Channels", "Inventory", "Payments", "Pricing"],
+    "provider": "Modules\\WameedLink\\WameedLinkServiceProvider",
+    "permissions": [
+        { "key": "wameed.link", "defaults": ["manager"] }
+    ],
+    "menu": [
+        { "key": "wameed-link", "route": "admin.wameed-link.show", "label": "Sell on Wameed", "icon": "refresh-cw", "group": "delivery", "section": "Setup", "permission": "wameed.link", "order": 82 }
+    ]
+}

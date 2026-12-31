@@ -2,6 +2,7 @@
 
 namespace App\Core\Menu;
 
+use App\Core\Subscription\Subscription;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,6 @@ class MenuRegistry
             'section' => $item['section'] ? __($item['section']) : null,
             'href' => route($item['route'], absolute: false),
             'route' => $item['route'],
-        ], array_filter($items, fn ($item) => Route::has($item['route']))));
+        ], array_filter($items, fn ($item) => ($route = Route::getRoutes()->getByName($item['route'])) && ! app(Subscription::class)->locks($route))));
     }
 }

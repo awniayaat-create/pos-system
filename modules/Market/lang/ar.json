@@ -372,5 +372,22 @@
     "Your commission": "عمولتك",
     "Your request was accepted": "انقبل طلبك",
     "waiting": "بالانتظار",
-    "Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "هلا :name، حسابك بتطبيق وميض شركاء جاهز.\n1. افتح التطبيق: :link\n2. اضغط \"أول مرة هنا\" واكتب رقم موبايلك وهذا الرمز: :code\n3. اختار كلمة سر خاصة بيك.\nالرمز يشتغل :days أيام. لا تنطيه لأحد."
+    "Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "هلا :name، حسابك بتطبيق وميض شركاء جاهز.\n1. افتح التطبيق: :link\n2. اضغط \"أول مرة هنا\" واكتب رقم موبايلك وهذا الرمز: :code\n3. اختار كلمة سر خاصة بيك.\nالرمز يشتغل :days أيام. لا تنطيه لأحد.",
+    "Code not used yet": "الرمز لم يُستخدم بعد",
+    "In the Nuqta of :name open Delivery, then “Sell on Wameed”, and paste this code.": "في نظام نقطة لدى :name افتح «التوصيل» ثم «البيع على وميض» والصق هذا الرمز.",
+    "It does not show again. Send it only to the owner: whoever has it reads the orders of this store.": "لا يظهر مرة أخرى. أرسله لصاحب المحل فقط: من يملكه يقرأ طلبات هذا المحل.",
+    "Its menu comes from its tills, and app orders reach its cashier by themselves.": "قائمته تأتي من صندوقه، وطلبات التطبيق تصل إلى الكاشير تلقائيًا.",
+    "Link its Nuqta": "اربط نظام نقطة",
+    "Linked": "مربوط",
+    "Make a new link code? The one before stops working.": "إنشاء رمز ربط جديد؟ الرمز السابق يتوقف عن العمل.",
+    "New link code": "رمز ربط جديد",
+    "Not answering": "لا يستجيب",
+    "Stop the link": "إيقاف الربط",
+    "Stop the link with this store's Nuqta?": "إيقاف الربط مع نظام نقطة لهذا المحل؟",
+    "The store is no longer linked: its menu stays as it is.": "المحل لم يعد مربوطًا: قائمته تبقى كما هي.",
+    "The store's own Nuqta": "نظام نقطة الخاص بالمحل",
+    "This Nuqta uses another currency than the app.": "نظام نقطة هذا يستخدم عملة غير عملة التطبيق.",
+    "This link code no longer works: ask for a new one.": "رمز الربط هذا لم يعد يعمل: اطلب رمزًا جديدًا.",
+    "This menu comes from the store's Nuqta: change it there and it changes here by itself.": "هذه القائمة تأتي من نظام نقطة في المحل: عدّلها هناك وتتغير هنا تلقائيًا.",
+    "This store has no one who runs it.": "لا يوجد شخص يدير هذا المحل."
 }

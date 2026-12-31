@@ -31,7 +31,7 @@ class VendorTest extends TestCase
     public function test_a_shop_signs_up_on_the_public_page(): void
     {
         $this->get(route('signup'))->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Vendor/Signup')->has('plans', 3)->where('done', false));
+            ->assertInertia(fn ($page) => $page->component('Vendor/Signup')->has('plans', 4)->where('done', false));
 
         $this->signup()->assertRedirect(route('signup'));
         $this->get(route('signup'))->assertInertia(fn ($page) => $page->where('done', true));
