@@ -372,5 +372,22 @@
     "Your commission": "کۆمیسیۆنەکەت",
     "Your request was accepted": "داواکارییەکەت پەسەندکرا",
     "waiting": "چاوەڕوان",
-    "Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "سڵاو :name، هەژمارت لە ئەپی وەمیض هاوبەشان ئامادەیە.\n1. ئەپەکە بکەرەوە: :link\n2. دەست لە «یەکەم جار لێرە» بدە و ژمارەی مۆبایلەکەت و ئەم کۆدە بنووسە: :code\n3. وشەیەکی نهێنی تایبەت بە خۆت هەڵبژێرە.\nکۆدەکە :days ڕۆژ کار دەکات. مەیدە بە کەس."
+    "Hello :name, your account in Wameed Partners is ready.\n1. Open the app: :link\n2. Tap “First time here” and enter your phone number and this code: :code\n3. Pick a password of your own.\nThe code works for :days days. Do not share it.": "سڵاو :name، هەژمارت لە ئەپی وەمیض هاوبەشان ئامادەیە.\n1. ئەپەکە بکەرەوە: :link\n2. دەست لە «یەکەم جار لێرە» بدە و ژمارەی مۆبایلەکەت و ئەم کۆدە بنووسە: :code\n3. وشەیەکی نهێنی تایبەت بە خۆت هەڵبژێرە.\nکۆدەکە :days ڕۆژ کار دەکات. مەیدە بە کەس.",
+    "Code not used yet": "کۆدەکە هێشتا بەکارنەهاتووە",
+    "In the Nuqta of :name open Delivery, then “Sell on Wameed”, and paste this code.": "لە نوقتەی :name بەشی گەیاندن بکەرەوە، پاشان «فرۆشتن لە وەمیض»، و ئەم کۆدە بلکێنە.",
+    "It does not show again. Send it only to the owner: whoever has it reads the orders of this store.": "جارێکی تر دەرناکەوێت. تەنها بۆ خاوەنەکەی بنێرە: هەرکەسێک هەیبێت داواکارییەکانی ئەم فرۆشگایە دەخوێنێتەوە.",
+    "Its menu comes from its tills, and app orders reach its cashier by themselves.": "لیستەکەی لە سندوقەکەیەوە دێت، و داواکارییەکانی ئەپ خۆکارانە دەگەنە کاشێرەکەی.",
+    "Link its Nuqta": "نوقتەکەی ببەستەوە",
+    "Linked": "بەستراوەتەوە",
+    "Make a new link code? The one before stops working.": "کۆدێکی نوێی بەستنەوە دروست بکرێت؟ کۆدی پێشوو لە کار دەکەوێت.",
+    "New link code": "کۆدی نوێی بەستنەوە",
+    "Not answering": "وەڵام ناداتەوە",
+    "Stop the link": "بەستنەوەکە بوەستێنە",
+    "Stop the link with this store's Nuqta?": "بەستنەوە لەگەڵ نوقتەی ئەم فرۆشگایە بوەستێنرێت؟",
+    "The store is no longer linked: its menu stays as it is.": "فرۆشگاکە چیتر نەبەستراوەتەوە: لیستەکەی وەک خۆی دەمێنێتەوە.",
+    "The store's own Nuqta": "نوقتەی تایبەتی فرۆشگاکە",
+    "This Nuqta uses another currency than the app.": "ئەم نوقتەیە دراوێکی جیاواز لە ئەپەکە بەکاردەهێنێت.",
+    "This link code no longer works: ask for a new one.": "ئەم کۆدی بەستنەوەیە چیتر کار ناکات: داوای کۆدێکی نوێ بکە.",
+    "This menu comes from the store's Nuqta: change it there and it changes here by itself.": "ئەم لیستە لە نوقتەی فرۆشگاکەوە دێت: لەوێ بیگۆڕە و لێرە خۆکارانە دەگۆڕێت.",
+    "This store has no one who runs it.": "کەس نییە ئەم فرۆشگایە بەڕێوە ببات."
 }

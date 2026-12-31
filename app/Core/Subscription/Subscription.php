@@ -3,6 +3,7 @@
 namespace App\Core\Subscription;
 
 use App\Models\Setting;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
 
 /**
@@ -11,7 +12,9 @@ use Illuminate\Support\Carbon;
  *   trial    a new copy, before the trial days run out
  *   active   a valid code covers today
  *   grace    the code (or the trial) ended less than grace_days ago: warnings, still selling
- *   expired  past the grace days: selling stops, the back office leads to the renewal page;
+ *   free     the trial or the paid period is over and the free plan is on: selling goes on at one register,
+ *            the pages of config subscription.free are locked
+ *   expired  without a free plan: past the grace days: selling stops, the back office leads to the renewal page;
  *            sales already made on the tills still sync
  */
 class Subscription
@@ -38,6 +41,7 @@ class Subscription
             $base = ['shop' => null, 'plan' => 'trial', 'registers' => null, 'id' => null];
         }
 
+        $free = config('subscription.free');
         $daysLeft = (int) $today->diffInDays($until, false);
         $state = match (true) {
             $daysLeft >= 0 => $code ? 'active' : 'trial',
@@ -45,12 +49,29 @@ class Subscription
             default => 'expired',
         };
 
+        // A trial that ends goes over to the free plan at once; a paid period has its grace days first.
+        if ($free['enabled'] && ($state === 'expired' || ($state === 'grace' && ! $code))) {
+            return ['state' => 'free', 'until' => null, 'days_left' => null, 'plan' => 'free', 'registers' => $free['registers']] + $base;
+        }
+
         return ['state' => $state, 'until' => $until->toDateString(), 'days_left' => $daysLeft] + $base;
     }
 
     public function canSell(): bool
     {
         return $this->status()['state'] !== 'expired';
+    }
+
+    /** Is this page left out of the free plan? The cashier screen never is: a sale must not stop at a locked feature. */
+    public function locks(?Route $route): bool
+    {
+        if (! $route || ! config('subscription.enabled') || str_starts_with($route->uri(), 'pos') || str_starts_with($route->uri(), 'api/v1/pos')) {
+            return false;
+        }
+        $module = preg_match('/^Modules\\\\(\w+)\\\\/', (string) $route->getControllerClass(), $m) ? $m[1] : null;
+        $free = config('subscription.free');
+
+        return (in_array($module, $free['locked_modules'], true) || $route->named(...$free['locked_routes'])) && $this->status()['state'] === 'free';
     }
 
     /** Takes a new code. @return ?array the code's payload, or null when it is not genuine */

@@ -104,6 +104,9 @@ The full plan (Arabic) is `docs/PLAN.ar.md`; decisions are in `docs/adr/`.
   `Slip` and sends it by the system's window/PDF, Wi-Fi (9100), Bluetooth or the hardware bridge. See `docs/adr/0023-delivery-web-and-printing.md`.
 - Photos: always save through `App\Core\Photos\PhotoStore` (small WebP on the public disk, no EXIF) and link with `PhotoStore::url` (optional CDN address).
   `/admin/photos`: Google Drive (scope `drive.file`) keeps originals (`photos:backup`) and a nightly encrypted database copy (`backup:drive`).
+- `modules/WameedLink`: a store's own copy of Nuqta linked to Wameed: `wameed:sync` (every 15 s) sends its menu and takes app orders into the channel
+  `wameed` (`ChannelOrders::takeIn`); the other side is `Market` (`LinkController`, `ReceiveMenu`, `LinkedOrders`, `/api/v1/market-link/*`). Free plan:
+  `subscription.free`, `Subscription::locks`. Both ends are tested in `tests/Feature/WameedLinkTest.php`. See `docs/adr/0025-stores-own-nuqta-and-free-plan.md`.
 
 ## Deploying
 - `deploy/aws/`: one server (Lightsail/EC2) with Docker Compose: app (nginx + PHP 8.3), worker, scheduler, MySQL, Caddy (HTTPS).

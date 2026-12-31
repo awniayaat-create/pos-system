@@ -74,5 +74,6 @@
     "Too many orders right now: try again in a few minutes.": "ئێستا داواکاری زۆرە: چەند خولەکێکی تر هەوڵ بدەرەوە.",
     "The delivery fee product is missing: check its SKU in the settings.": "بەرهەمی کرێی گەیاندن نییە: کۆدەکەی لە ڕێکخستنەکان بپشکنە.",
     "Sample order": "داواکاری نموونە",
-    "Channels": "کەناڵەکان"
+    "Channels": "کەناڵەکان",
+    "Other item (app order)": "کاڵای تر (داواکاری ئەپ)"
 }

@@ -12,7 +12,7 @@ const page = usePage();
 const form = useForm({ shop: '', owner: '', phone: '', city: '', email: '', business: 'shop', plan: props.plans[0]?.key ?? 'basic', branches: 1, website: '' });
 const submit = () => form.post(route('signup.store'), { preserveScroll: true });
 
-const planName = (p) => ({ basic: 'Basic', pro: 'Pro', chain: 'Chain' })[p] ?? p;
+const planName = (p) => ({ free: 'Free plan', basic: 'Basic', pro: 'Pro', chain: 'Chain' })[p] ?? p;
 const businesses = [
     { value: 'shop', label: t('Shop') },
     { value: 'market', label: t('Supermarket') },

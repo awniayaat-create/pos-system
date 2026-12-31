@@ -5,8 +5,10 @@ namespace Modules\Channels\Services;
 use App\Core\Audit\Audit;
 use App\Core\Money\Money;
 use App\Models\Setting;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Catalog\Contracts\CatalogExchange;
 use Modules\Catalog\Contracts\ProductCatalog;
 use Modules\Catalog\Data\ProductData;
 use Modules\Channels\Contracts\ChannelOrders;
@@ -70,6 +72,64 @@ class ChannelOrderBook implements ChannelOrders
         if (! $lines) {
             throw new ChannelOrderRejected('empty', __('The order has no items.'));
         }
+
+        return $this->write($ch, $order, $lines, $userId);
+    }
+
+    public function takeIn(string $channel, array $order): ChannelOrderData
+    {
+        $ch = Channel::where('code', $channel)->firstOrFail();
+        if ($existing = $ch->orders()->where('external_id', $order['external_id'])->first()) {
+            return $existing->toData();
+        }
+        $products = $this->catalog->findMany(array_values(array_filter(array_column($order['lines'], 'product_id'))));
+        $lines = array_map(function (array $l) use ($products) {
+            $product = $products[$l['product_id'] ?? 0] ?? null;
+            $note = $product ? (string) ($l['note'] ?? '') : implode(' · ', array_filter([$l['name'], $l['note'] ?? null]));
+
+            return $this->line($product ?? $this->otherItem(), (float) $l['quantity'], $note, price: (int) $l['unit_price']);
+        }, array_values($order['lines']));
+
+        return $this->write($ch, $order, $this->discounted($lines, (int) ($order['discount'] ?? 0)));
+    }
+
+    public function findExternal(string $channel, string $externalId): ?ChannelOrderData
+    {
+        return ChannelOrder::where('external_id', $externalId)->whereHas('channel', fn ($q) => $q->where('code', $channel))->first()?->toData();
+    }
+
+    public function pausedUntil(string $channel): ?CarbonImmutable
+    {
+        $ch = Channel::where('code', $channel)->first();
+
+        return $ch?->isPaused() ? $ch->paused_until->toImmutable() : null;
+    }
+
+    public function payWith(string $channel, ?int $methodId): void
+    {
+        Channel::where('code', $channel)->firstOrFail()->update(['payment_method_id' => $methodId]);
+    }
+
+    public function paidWith(string $channel): ?int
+    {
+        return Channel::where('code', $channel)->value('payment_method_id');
+    }
+
+    /** What an item the shop no longer has is sold as. */
+    private function otherItem(): ProductData
+    {
+        $find = fn () => $this->catalog->findBySkus(['APP-ITEM'])['APP-ITEM'] ?? null;
+        if (! $find()) {
+            app(CatalogExchange::class)->import(['products' => [[
+                'sku' => 'APP-ITEM', 'name' => __('Other item (app order)'), 'category' => null, 'type' => 'service', 'uom' => 'unit', 'price' => 0, 'is_active' => true, 'pos_visible' => false,
+            ]]]);
+        }
+
+        return $find();
+    }
+
+    private function write(Channel $ch, array $order, array $lines, ?int $userId = null): ChannelOrderData
+    {
         $priced = $this->prices->price(array_map(fn ($l) => PriceLine::fromArray($l), $lines));
 
         $made = DB::transaction(function () use ($ch, $order, $lines, $priced, $userId) {

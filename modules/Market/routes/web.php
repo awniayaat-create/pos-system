@@ -36,6 +36,8 @@ Route::middleware(['auth', 'permission:market.manage'])->prefix('admin/market')-
         Route::post('{store}/dues', 'dues')->whereNumber('store')->name('dues');
         Route::get('{store}/statement.xlsx', 'statement')->whereNumber('store')->name('statement');
         Route::post('{store}/import', 'import')->whereNumber('store')->name('import');
+        Route::post('{store}/link', 'link')->whereNumber('store')->name('link');
+        Route::delete('{store}/link', 'unlink')->whereNumber('store')->name('unlink');
         Route::post('{store}/access/{user}', 'access')->whereNumber('store')->name('access');
     });
     Route::post('services/problems/{problem}', [ServicesAdminController::class, 'answerProblem'])->name('problems.answer');

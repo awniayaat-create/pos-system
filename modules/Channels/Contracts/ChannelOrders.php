@@ -2,6 +2,7 @@
 
 namespace Modules\Channels\Contracts;
 
+use Carbon\CarbonImmutable;
 use Modules\Channels\Data\ChannelOrderData;
 use Modules\Channels\Support\ChannelOrderRejected;
 
@@ -49,6 +50,26 @@ interface ChannelOrders
     public function dispatch(string $uuid, string $courier): ChannelOrderData;
 
     public function delivered(string $uuid): ChannelOrderData;
+
+    /**
+     * Takes in an order the customer has already placed and agreed to elsewhere (the store's page in the Wameed app).
+     * It is never turned away: each line keeps its own price, sold out or busy does not stop it, and an item the shop no
+     * longer has is sold as "other item" with its name in the note.
+     *
+     * @param  array{external_id: string, customer_name?: ?string, customer_phone?: ?string, address?: ?string, note?: ?string, prepaid?: bool, due_at?: ?string, discount?: int, lines: list<array{product_id: ?int, name: string, unit_price: int, quantity: string|int|float, note?: ?string}>}  $order
+     */
+    public function takeIn(string $channel, array $order): ChannelOrderData;
+
+    /** An app's own number for an order → the order here. */
+    public function findExternal(string $channel, string $externalId): ?ChannelOrderData;
+
+    /** Until when the shop said "busy" on a channel; null when it takes orders. */
+    public function pausedUntil(string $channel): ?CarbonImmutable;
+
+    /** The payment method that orders already paid on a channel are recorded with. */
+    public function payWith(string $channel, ?int $methodId): void;
+
+    public function paidWith(string $channel): ?int;
 
     /** Makes a channel another module needs (self-ordering at the tables) if it is not there yet. */
     public function ensureChannel(string $code, string $name, string $kind = 'web', ?string $color = null): void;

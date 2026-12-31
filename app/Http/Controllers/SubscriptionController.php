@@ -33,6 +33,7 @@ class SubscriptionController extends Controller
                 'url' => config('subscription.vendor_url'),
             ],
             'plans' => config('subscription.plans'),
+            'free' => config('subscription.free.enabled') ? ['registers' => config('subscription.free.registers')] : null,
         ]);
     }
 

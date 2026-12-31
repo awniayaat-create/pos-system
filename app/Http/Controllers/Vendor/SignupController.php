@@ -18,7 +18,7 @@ class SignupController extends Controller
         abort_unless(config('subscription.vendor'), 404);
 
         return Inertia::render('Vendor/Signup', [
-            'plans' => collect(config('subscription.plans'))->map(fn ($p, $key) => ['key' => $key, 'registers' => $p['registers'], 'price' => $p['price']])->values(),
+            'plans' => collect($this->plans())->map(fn ($p, $key) => ['key' => $key, 'registers' => $p['registers'], 'price' => $p['price']])->values(),
             'trialDays' => (int) config('subscription.trial_days'),
             'contact' => ['phone' => config('subscription.vendor_phone'), 'url' => config('subscription.vendor_url')],
             'done' => (bool) $request->session()->get('signed_up'),
@@ -39,12 +39,20 @@ class SignupController extends Controller
             'city' => ['nullable', 'string', 'max:80'],
             'email' => ['nullable', 'email', 'max:190'],
             'business' => ['required', Rule::in(ShopSignup::BUSINESSES)],
-            'plan' => ['required', Rule::in(array_keys(config('subscription.plans')))],
+            'plan' => ['required', Rule::in(array_keys($this->plans()))],
             'branches' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
         ShopSignup::create($data + ['branches' => $data['branches'] ?? 1, 'ip' => $request->ip()]);
 
         return redirect()->route('signup')->with('signed_up', true);
+    }
+
+    /** The free plan first, while there is one. */
+    private function plans(): array
+    {
+        $free = config('subscription.free');
+
+        return ($free['enabled'] ? ['free' => ['registers' => $free['registers'], 'price' => 0]] : []) + config('subscription.plans');
     }
 }

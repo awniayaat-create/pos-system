@@ -49,7 +49,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'menu' => fn () => app(MenuRegistry::class)->for($user),
             // Warnings before the subscription runs out (null while subscriptions are off).
-            'subscription' => fn () => $user && config('subscription.enabled') ? array_intersect_key(app(Subscription::class)->status(), array_flip(['state', 'until', 'days_left'])) + ['grace' => config('subscription.grace_days')] : null,
+            'subscription' => fn () => $user && config('subscription.enabled') ? array_intersect_key(app(Subscription::class)->status(), array_flip(['state', 'until', 'days_left'])) + ['grace' => config('subscription.grace_days'), 'free' => (bool) config('subscription.free.enabled')] : null,
             'translations' => fn () => $this->translations($locale),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

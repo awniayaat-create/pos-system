@@ -319,5 +319,10 @@
     "Type your password to go on.": "اكتب كلمة المرور حتى تكمل.",
     "Confirm your email": "أكد بريدك",
     "Open the link we sent to your email. If it did not arrive, we can send it again.": "افتح الرابط اللي وصل لبريدك. إذا ما وصل، نكدر نرسله مرة ثانية.",
-    "A new link is on its way to your email.": "رابط جديد بالطريق لبريدك."
+    "A new link is on its way to your email.": "رابط جديد بالطريق لبريدك.",
+    "Free plan": "الخطة المجانية",
+    "This page is not part of the free plan. It opens with a subscription, with everything you had in it.": "هذه الصفحة ليست ضمن الخطة المجانية. تُفتح بالاشتراك، وكل ما كان لك فيها محفوظ.",
+    "Sell for free, for as long as you like": "بِع مجانًا بلا مدة محددة",
+    "A subscription opens more registers, staff permissions and hours, purchasing, accounting and invoices, recipes, branches, price lists, loyalty, self-ordering, bookings and the store map. What you had in them is kept.": "الاشتراك يفتح صناديق أكثر، وصلاحيات الموظفين ودوامهم، والمشتريات، والمحاسبة والفواتير، والوصفات، والفروع، وقوائم الأسعار، والولاء، والطلب الذاتي، والحجوزات، وخريطة المتجر. وما كان لك فيها يبقى محفوظًا.",
+    "The subscription ended. In :n days this copy moves to the free plan: renew to keep every page.": "انتهى الاشتراك. بعد :n يوم تنتقل هذه النسخة إلى الخطة المجانية: جدّد لتبقى كل الصفحات مفتوحة."
 }

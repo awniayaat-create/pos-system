@@ -35,7 +35,9 @@ const tabs = computed(() => [tab('orders'), tab('products') ?? tab('stock') ?? t
 const subWarning = computed(() => {
     const s = page.props.subscription;
     if (!s) return null;
+    if (s.state === 'free') return null;
     if (s.state === 'expired') return t('The subscription has ended. Renew it to keep selling.');
+    if (s.state === 'grace' && s.free) return t('The subscription ended. In :n days this copy moves to the free plan: renew to keep every page.', { n: Math.max(0, s.days_left + s.grace) });
     if (s.state === 'grace') return t('The subscription ended. Selling stops in :n days: renew now.', { n: Math.max(0, s.days_left + s.grace) });
     if (s.state === 'trial') return t('Free trial: :n days left.', { n: s.days_left });
     if (s.days_left <= 7) return t('The subscription ends in :n days.', { n: s.days_left });

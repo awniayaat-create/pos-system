@@ -319,5 +319,10 @@
     "Type your password to go on.": "وشەی نهێنی بنووسە بۆ بەردەوامبوون.",
     "Confirm your email": "ئیمەیڵەکەت پشتڕاست بکەرەوە",
     "Open the link we sent to your email. If it did not arrive, we can send it again.": "ئەو بەستەرە بکەرەوە کە بۆ ئیمەیڵەکەتمان نارد. ئەگەر نەگەیشت، دەتوانین دووبارە بینێرین.",
-    "A new link is on its way to your email.": "بەستەرێکی نوێ بەڕێوەیە بۆ ئیمەیڵەکەت."
+    "A new link is on its way to your email.": "بەستەرێکی نوێ بەڕێوەیە بۆ ئیمەیڵەکەت.",
+    "Free plan": "پلانی بێبەرامبەر",
+    "This page is not part of the free plan. It opens with a subscription, with everything you had in it.": "ئەم پەڕەیە لە پلانی بێبەرامبەردا نییە. بە بەشداریکردن دەکرێتەوە، هەموو ئەوەی تێیدا هەتبوو پارێزراوە.",
+    "Sell for free, for as long as you like": "بەبێبەرامبەر بفرۆشە، تا هەر کاتێک دەتەوێت",
+    "A subscription opens more registers, staff permissions and hours, purchasing, accounting and invoices, recipes, branches, price lists, loyalty, self-ordering, bookings and the store map. What you had in them is kept.": "بەشداریکردن سندوقی زیاتر، دەسەڵات و دەوامی کارمەندان، کڕین، ژمێریاری و پسوولە، ڕەچەتە، لقەکان، لیستی نرخ، دڵسۆزی، خۆداواکردن، حجزکردن و نەخشەی فرۆشگا دەکاتەوە. ئەوەی تێیاندا هەتبوو دەپارێزرێت.",
+    "The subscription ended. In :n days this copy moves to the free plan: renew to keep every page.": "بەشداریکردن تەواو بوو. دوای :n ڕۆژ ئەم وەشانە دەچێتە پلانی بێبەرامبەر: نوێی بکەرەوە بۆ ئەوەی هەموو پەڕەکان بمێننەوە."
 }

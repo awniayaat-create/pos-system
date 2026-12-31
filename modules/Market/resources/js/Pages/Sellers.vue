@@ -87,6 +87,21 @@ async function newCode(person) {
     access.value = (await axios.post(route('admin.market.sellers.access', [seller.value.id, person.id]))).data.access;
     seller.value = null;
 }
+// ---- the store's own Nuqta ----
+const link = ref(null);
+const copied = ref(false);
+const newLink = async (row) => {
+    if (row.link && !confirm(t('Make a new link code? The one before stops working.'))) return;
+    link.value = { name: row.name, code: (await axios.post(route('admin.market.sellers.link', row.id))).data.code };
+    seller.value = null;
+    router.reload({ only: ['sellers'] });
+};
+const copyLink = async () => {
+    await navigator.clipboard?.writeText(link.value.code);
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 1500);
+};
+const unlink = (row) => confirm(t('Stop the link with this store\'s Nuqta?')) && router.delete(route('admin.market.sellers.unlink', row.id), { preserveScroll: true, onSuccess: refresh });
 const file = ref(null);
 const kinds = computed(() => ({ sale: t('The order'), payment: t('Paid to the store'), correction: t('Correction') }));
 
@@ -185,6 +200,15 @@ const add = () => added.put(route('admin.market.sellers.update', added.store), {
                     <UiButton v-for="p in seller.people.filter((p) => p.coded)" :key="p.id" size="sm" variant="secondary" icon="key-round" @click="newCode(p)">{{ t('New code for :name', { name: p.name }) }}</UiButton>
                 </div>
 
+                <section class="flex flex-wrap items-center gap-3 rounded-control border border-line px-4 py-3" data-test="link">
+                    <div class="min-w-0 flex-1 basis-60">
+                        <h3 class="font-semibold">{{ t('The store\'s own Nuqta') }} <UiBadge v-if="seller.link" :tone="!seller.link.linked ? 'warning' : seller.link.quiet ? 'danger' : 'success'">{{ !seller.link.linked ? t('Code not used yet') : seller.link.quiet ? t('Not answering') : t('Linked') }}</UiBadge></h3>
+                        <p class="text-muted">{{ t('Its menu comes from its tills, and app orders reach its cashier by themselves.') }}</p>
+                    </div>
+                    <UiButton size="sm" variant="secondary" icon="key-round" data-test="new-link" @click="newLink(seller)">{{ seller.link ? t('New link code') : t('Link its Nuqta') }}</UiButton>
+                    <UiButton v-if="seller.link" size="sm" variant="ghost" @click="unlink(seller)">{{ t('Stop the link') }}</UiButton>
+                </section>
+
                 <section>
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <h3 class="text-base font-semibold">{{ t('The store\'s account') }}</h3>
@@ -216,6 +240,18 @@ const add = () => added.put(route('admin.market.sellers.update', added.store), {
                     </template>
                 </section>
             </div>
+        </UiModal>
+
+        <UiModal :model-value="!!link" :title="t('Link its Nuqta')" :dismissable="false">
+            <div v-if="link" class="space-y-3 text-sm">
+                <p>{{ t('In the Nuqta of :name open Delivery, then “Sell on Wameed”, and paste this code.', { name: link.name }) }}</p>
+                <p class="ui-field h-auto select-all break-all p-3 font-mono text-xs" dir="ltr" data-test="link-code">{{ link.code }}</p>
+                <p class="text-muted">{{ t('It does not show again. Send it only to the owner: whoever has it reads the orders of this store.') }}</p>
+            </div>
+            <template #footer>
+                <UiButton variant="ghost" @click="link = null">{{ t('Close') }}</UiButton>
+                <UiButton icon="copy" @click="copyLink">{{ copied ? t('Copied') : t('Copy') }}</UiButton>
+            </template>
         </UiModal>
 
         <UiModal :model-value="!!refused" :title="t('Send back to the seller')" @update:model-value="refused = null">

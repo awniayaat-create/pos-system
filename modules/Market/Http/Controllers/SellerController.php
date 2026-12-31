@@ -14,6 +14,7 @@ use Modules\Market\Actions\SubmitChange;
 use Modules\Market\Models\Store;
 use Modules\Market\Services\Dues;
 use Modules\Market\Services\SellerMenu;
+use Modules\Market\Services\StoreLinks;
 use Symfony\Component\HttpFoundation\Response;
 
 /** "My menu" in the partners' app: an outside seller fills in their own store, and only theirs. */
@@ -28,7 +29,7 @@ class SellerController extends Controller
 
     public function saveItem(Request $request, int $store): JsonResponse
     {
-        $row = $this->own($request, $store);
+        $row = $this->byHand($request, $store);
         $this->decode($request, ['sizes']);
         $data = $request->validate([
             'product_id' => ['nullable', 'integer'],
@@ -55,7 +56,7 @@ class SellerController extends Controller
     /** Taking something off the menu needs nobody's approval. */
     public function destroyItem(Request $request, int $store, int $product, ProductEditor $catalog): JsonResponse
     {
-        $row = $this->own($request, $store);
+        $row = $this->byHand($request, $store);
         abort_unless(isset($this->menu->live($row)[$product]), 404);
         $row->changes()->open()->where('kind', 'item')->where('target_id', $product)->get()->each->discard();
         $catalog->deleteProduct($product);
@@ -65,7 +66,7 @@ class SellerController extends Controller
 
     public function destroyChange(Request $request, int $store, int $change): JsonResponse
     {
-        $row = $this->own($request, $store);
+        $row = $this->byHand($request, $store);
         $row->changes()->open()->findOrFail($change)->discard();
 
         return $this->answer($row);
@@ -73,7 +74,7 @@ class SellerController extends Controller
 
     public function renameSection(Request $request, int $store, int $category): JsonResponse
     {
-        $row = $this->own($request, $store);
+        $row = $this->byHand($request, $store);
         $this->submit->section($row, $request->user()->id, $category, $request->validate(['name' => ['required', 'string', 'max:40']])['name']);
 
         return $this->answer($row);
@@ -132,7 +133,7 @@ class SellerController extends Controller
 
     public function import(Request $request, int $store, ImportMenu $import): JsonResponse
     {
-        $row = $this->own($request, $store);
+        $row = $this->byHand($request, $store);
         $data = $request->validate(['file' => ['required', 'file', 'max:5120'], 'save' => ['nullable', 'boolean']]);
 
         return response()->json($import($row, $request->user()->id, $request->file('file')->getRealPath(), (bool) ($data['save'] ?? false)));
@@ -170,6 +171,15 @@ class SellerController extends Controller
     private function own(Request $request, int $store): Store
     {
         return Store::runBy($request->user())->where('is_partner', true)->findOrFail($store);
+    }
+
+    /** A linked store's items come from its own tills: changed here they would be changed back. */
+    private function byHand(Request $request, int $store): Store
+    {
+        $row = $this->own($request, $store);
+        abort_if(StoreLinks::linked($row), 422, __('This menu comes from the store\'s Nuqta: change it there and it changes here by itself.'));
+
+        return $row;
     }
 
     private function answer(Store $store): JsonResponse
