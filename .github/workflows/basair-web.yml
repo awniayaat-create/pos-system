@@ -1,0 +1,53 @@
+name: Deploy Basair web
+
+# Puts site/ on https://basair.azoclinic.duckdns.org. Lives only on the basair-web branch; it does not touch Nuqta POS.
+on:
+  push: { branches: [basair-web] }
+permissions: { contents: read }
+concurrency: { group: basair-web, cancel-in-progress: false }
+
+env:
+  DOMAIN: basair.azoclinic.duckdns.org
+  APP: /home/ubuntu/basair
+  VPS_HOST: ${{ secrets.VPS_HOST || '16.16.76.126' }}
+  VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY is not set."; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps_key
+          # A key pasted on one line (line breaks turned into spaces) is put back into PEM shape.
+          if [ "$(grep -c . ~/.ssh/vps_key)" -le 2 ] && grep -q -- '-----BEGIN' ~/.ssh/vps_key; then
+            python3 - <<'PY'
+          import os, re
+          p = os.path.expanduser('~/.ssh/vps_key')
+          m = re.match(r'(-----BEGIN [A-Z ]+-----)(.*?)(-----END [A-Z ]+-----)', open(p).read().strip(), re.S)
+          if m:
+              body = ''.join(m.group(2).split())
+              open(p, 'w').write(m.group(1) + '\n' + '\n'.join(body[i:i+64] for i in range(0, len(body), 64)) + '\n' + m.group(3) + '\n')
+          PY
+          fi
+          chmod 600 ~/.ssh/vps_key
+          ssh-keygen -y -P '' -f ~/.ssh/vps_key >/dev/null || { echo "::error::VPS_SSH_KEY is not a valid private key."; exit 1; }
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Send and switch over
+        run: |
+          S="ssh -i $HOME/.ssh/vps_key $VPS_USER@$VPS_HOST"
+          $S "df -h / | tail -1; free -m | head -2; test \$(df --output=avail -m / | tail -1) -gt 1000 || { echo 'Less than 1 GB free on the server, stopping.'; exit 1; }"
+          tar czf - -C site . | $S "rm -rf '$APP/site.new' && mkdir -p '$APP/site.new' && tar xzf - -C '$APP/site.new'"
+          tar czf - -C deploy Caddyfile deploy.sh | $S "tar xzf - -C '$APP'"
+          $S "bash '$APP/deploy.sh' '$DOMAIN'"
+      - name: Check the live site
+        run: bash deploy/check.sh "https://$DOMAIN" site
+      - name: Check the point of sale still answers
+        if: always()
+        run: curl -fsS -o /dev/null -w '%{http_code}\n' https://pos.azoclinic.duckdns.org/login

@@ -1,0 +1,21 @@
+# Serves the built web app inside the basair-web container. HTTPS is done by the server's shared Caddy.
+{
+	admin off
+	auto_https off
+}
+:80 {
+	root * /srv/basair/site
+	@fresh path / /index.html /sw.js /manifest.webmanifest
+	header @fresh Cache-Control no-cache
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header *.wasm Content-Type application/wasm
+	header /manifest.webmanifest Content-Type application/manifest+json
+	header Permissions-Policy "microphone=(self)"
+	header X-Content-Type-Options nosniff
+	file_server
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_code}" {err.status_code}
+	}
+}

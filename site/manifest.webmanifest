@@ -1,0 +1,8 @@
+{
+  "id": "./", "name": "بصيرة: مراجعة الحفظ", "short_name": "بصيرة", "description": "مراجعة حفظ القرآن ومتابعة التلاوة بصوتك، على جهازك وبدون إنترنت",
+  "lang": "ar", "dir": "rtl", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#07120f", "theme_color": "#ffffff", "categories": ["education", "books"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }, { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
